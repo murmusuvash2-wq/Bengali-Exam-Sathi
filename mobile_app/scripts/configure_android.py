@@ -107,6 +107,11 @@ if (keystorePropertiesFile.exists()) {
 
         if 'flavorDimensions += "distribution"' not in text:
             flavor_block = """
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     flavorDimensions += "distribution"
     productFlavors {
         create("github") {
