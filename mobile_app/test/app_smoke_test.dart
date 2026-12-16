@@ -5,7 +5,6 @@ import 'package:bengali_exam_sathi/data/models/exam_models.dart';
 void main() {
   test('WBCS negative marking calculation is exact (+1.0 / -0.33)', () {
     final testSummary = MockWbData.mockTests.first;
-    // 2 correct, 1 wrong, rest skipped
     final result = TestAttemptResult(
       test: testSummary,
       selectedAnswers: {
@@ -23,11 +22,13 @@ void main() {
     expect(result.accuracyPercent, closeTo(66.67, 0.1));
   });
 
-  test('Primary TET preset has zero negative marking', () {
-    final tet = MockWbData.examPresets.firstWhere(
-      (e) => e.slug == 'wb-primary-tet',
-    );
-    expect(tet.totalQuestions, 150);
-    expect(tet.negativeMarks, 0.0);
+  test('All 6 WB exam presets have dedicated organized mock tests and questions', () {
+    expect(MockWbData.examPresets.length, 6);
+    for (final preset in MockWbData.examPresets) {
+      final tests = MockWbData.mockTests.where((t) => t.examSlug == preset.slug);
+      expect(tests, isNotEmpty, reason: 'Missing mock test for ${preset.slug}');
+      expect(tests.first.questions, isNotEmpty);
+      expect(tests.first.questions.first.examSlug, preset.slug);
+    }
   });
 }

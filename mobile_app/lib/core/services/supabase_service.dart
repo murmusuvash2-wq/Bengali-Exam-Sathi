@@ -16,6 +16,7 @@ class AppState extends ChangeNotifier {
   bool _darkMode = false;
   StudyLanguage _language = StudyLanguage.both;
   String _selectedExamSlug = 'wbcs-prelims';
+  String _testsFilterSlug = 'all';
   int _streakDays = 12;
   int _dailyAnswered = 12;
   final int _dailyGoal = 20;
@@ -31,6 +32,7 @@ class AppState extends ChangeNotifier {
   bool get darkMode => _darkMode;
   StudyLanguage get language => _language;
   String get selectedExamSlug => _selectedExamSlug;
+  String get testsFilterSlug => _testsFilterSlug;
   int get streakDays => _streakDays;
   int get dailyAnswered => _dailyAnswered;
   int get dailyGoal => _dailyGoal;
@@ -151,10 +153,18 @@ class AppState extends ChangeNotifier {
     setLanguage(next);
   }
 
-  Future<void> setSelectedExam(String slug) async {
+  Future<void> setSelectedExam(String slug, {bool alsoFilterTests = false}) async {
     _selectedExamSlug = slug;
+    if (alsoFilterTests) {
+      _testsFilterSlug = slug;
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('target_exam', slug);
+    notifyListeners();
+  }
+
+  void setTestsFilter(String slug) {
+    _testsFilterSlug = slug;
     notifyListeners();
   }
 
