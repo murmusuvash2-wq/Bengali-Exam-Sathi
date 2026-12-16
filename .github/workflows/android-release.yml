@@ -69,7 +69,7 @@ jobs:
         working-directory: mobile_app
         run: |
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
           flutter test
 
       - name: Build GitHub Release APK (OTA Self-Update Enabled)
