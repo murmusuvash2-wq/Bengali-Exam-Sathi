@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../core/services/ota_update_service.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
-import '../../data/mock_wb_data.dart';
 import '../../data/models/exam_models.dart';
 import '../alerts/wb_alerts_screen.dart';
 import '../alerts/settings_screen.dart';
@@ -19,6 +19,14 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) OtaUpdateService.checkOnStartup(context);
+    });
+  }
 
   IconData _iconForExam(String slug) {
     switch (slug) {
@@ -51,7 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
               style: Theme.of(ctx).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
-            ...MockWbData.examPresets.map((preset) {
+            ...AppState.instance.exams.map((preset) {
               final selected = preset.slug == AppState.instance.selectedExamSlug;
               return ListTile(
                 shape: RoundedRectangleBorder(
@@ -77,9 +85,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _startQuickMock(BuildContext context) {
-    final targetTest = MockWbData.mockTests.firstWhere(
+    final tests = AppState.instance.mockTests;
+    final targetTest = tests.firstWhere(
       (t) => t.examSlug == AppState.instance.selectedExamSlug,
-      orElse: () => MockWbData.mockTests.first,
+      orElse: () => tests.first,
     );
     Navigator.push(
       context,
@@ -97,7 +106,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, _) {
         final preset = state.activePreset;
         final q = _searchQuery.trim().toLowerCase();
-        final filteredPresets = MockWbData.examPresets.where((e) {
+        final filteredPresets = state.exams.where((e) {
           if (q.isEmpty) return true;
           return e.titleEn.toLowerCase().contains(q) ||
               e.subtitle.toLowerCase().contains(q) ||
@@ -106,7 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
         final matchingTests = q.isEmpty
             ? <MockTestSummary>[]
-            : MockWbData.mockTests.where((t) {
+            : state.mockTests.where((t) {
                 return t.title.toLowerCase().contains(q) ||
                     t.badge.toLowerCase().contains(q);
               }).toList();
@@ -115,7 +124,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
         return Scaffold(
           body: SafeArea(
-            child: ListView(
+            child: RefreshIndicator(
+              onRefresh: state.refreshLiveContent,
+              child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
               children: [
                 // Top App Bar (Single-line crisp brand title)
@@ -493,6 +504,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ],
+            ),
             ),
           ),
         );

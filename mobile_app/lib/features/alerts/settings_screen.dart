@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../core/config/app_config.dart';
 import '../../core/services/ota_update_service.dart';
 import '../../core/services/supabase_service.dart';
-import '../../core/theme/theme.dart';
 import '../../data/models/exam_models.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -14,66 +13,13 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _checking = false;
-  double? _downloadProgress;
 
   Future<void> _checkUpdates() async {
     setState(() => _checking = true);
     final info = await OtaUpdateService.checkForUpdate();
     if (!mounted) return;
     setState(() => _checking = false);
-
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                info.hasUpdate
-                    ? 'Update Available (v${info.latestVersion})'
-                    : 'App is Up to Date',
-                style: Theme.of(ctx).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Installed: v${info.currentVersion} (${AppConfig.distributionFlavor})',
-                style: AppTheme.monoStyle(size: 12.5, color: AppColors.slateMuted),
-              ),
-              const SizedBox(height: 10),
-              Text(info.releaseNotes),
-              if (_downloadProgress != null) ...[
-                const SizedBox(height: 12),
-                LinearProgressIndicator(value: _downloadProgress),
-              ],
-              const SizedBox(height: 16),
-              if (info.hasUpdate && info.apkDownloadUrl != null)
-                ElevatedButton.icon(
-                  onPressed: () async {
-                    Navigator.pop(ctx);
-                    await OtaUpdateService.downloadAndInstallApk(
-                      info.apkDownloadUrl!,
-                      onProgress: (p) {
-                        if (mounted) setState(() => _downloadProgress = p);
-                      },
-                    );
-                  },
-                  icon: const Icon(Icons.system_update_alt_rounded),
-                  label: const Text('Download & Install GitHub APK'),
-                )
-              else
-                OutlinedButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Close'),
-                ),
-            ],
-          ),
-        );
-      },
-    );
+    await OtaUpdateService.showUpdateModal(context, info);
   }
 
   @override

@@ -1,4 +1,14 @@
-import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
 
 const SYSTEM_PROMPT = `You are "AI Sathi", an expert mentor for West Bengal State Government Exams (WBCS, WBP Constable/SI, WBPSC Food SI, Clerkship, Miscellaneous, Primary TET).
 Rules:

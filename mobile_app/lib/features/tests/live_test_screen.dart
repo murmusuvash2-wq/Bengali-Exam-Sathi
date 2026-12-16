@@ -96,6 +96,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
       markedForReview: Set<int>.from(_markedForReview),
       timeSpentSeconds: (_totalSeconds - _remainingSeconds).clamp(1, _totalSeconds),
     );
+    AppState.instance.saveTestAttempt(result);
     Navigator.pushReplacement(
       context,
       MaterialPageRoute<void>(

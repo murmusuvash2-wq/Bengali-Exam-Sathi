@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
-import '../../data/mock_wb_data.dart';
 import '../../data/models/exam_models.dart';
 import 'live_test_screen.dart';
 
@@ -40,7 +39,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
           ('sectional', 'Sectional'),
         ];
 
-        final tests = MockWbData.mockTests.where((t) {
+        final tests = state.mockTests.where((t) {
           final examOk = selectedExam == 'all' || t.examSlug == selectedExam;
           final typeOk = _selectedType == 'all' || t.testType == _selectedType;
           return examOk && typeOk;
@@ -48,9 +47,9 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
 
         final selectedPreset = selectedExam == 'all'
             ? null
-            : MockWbData.examPresets.firstWhere(
+            : state.exams.firstWhere(
                 (e) => e.slug == selectedExam,
-                orElse: () => MockWbData.examPresets.first,
+                orElse: () => state.exams.first,
               );
 
         return Scaffold(
@@ -207,7 +206,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                                 context,
                                 MaterialPageRoute<void>(
                                   builder: (_) => LiveTestScreen(
-                                    test: MockWbData.mockTests.first,
+                                    test: state.mockTests.first,
                                   ),
                                 ),
                               );

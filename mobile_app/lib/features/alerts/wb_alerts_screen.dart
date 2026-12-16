@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
-import '../../data/mock_wb_data.dart';
 
 class WbAlertsScreen extends StatefulWidget {
   const WbAlertsScreen({super.key});
@@ -16,11 +16,15 @@ class _WbAlertsScreenState extends State<WbAlertsScreen> {
   @override
   Widget build(BuildContext context) {
     final filters = ['All', 'Form Out', 'Admit Card', 'Upcoming'];
-    final list = MockWbData.alerts.where((a) {
-      return _filter == 'All' || a.statusBadge == _filter;
-    }).toList();
+    final state = AppState.instance;
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) {
+        final list = state.alerts.where((a) {
+          return _filter == 'All' || a.statusBadge == _filter;
+        }).toList();
 
-    return Scaffold(
+        return Scaffold(
       appBar: AppBar(title: const Text('WB Exam Alerts')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -158,6 +162,8 @@ class _WbAlertsScreenState extends State<WbAlertsScreen> {
           }),
         ],
       ),
+    );
+      },
     );
   }
 }

@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:in_app_update/in_app_update.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_config.dart';
+import '../theme/theme.dart';
+import 'supabase_service.dart';
 
 class UpdateInfo {
   final String currentVersion;
@@ -14,6 +17,7 @@ class UpdateInfo {
   final String releaseNotes;
   final String? apkDownloadUrl;
   final bool hasUpdate;
+  final bool forceUpdate;
 
   const UpdateInfo({
     required this.currentVersion,
@@ -21,11 +25,12 @@ class UpdateInfo {
     required this.releaseNotes,
     required this.apkDownloadUrl,
     required this.hasUpdate,
+    this.forceUpdate = false,
   });
 }
 
 /// Dual-flavor update service:
-/// - `github` flavor checks GitHub Releases API and downloads + opens the signed APK.
+/// - `github` flavor checks GitHub Releases API (+ optional Supabase force_update flag) and downloads + opens the signed APK.
 /// - `playstore` flavor uses Google Play In-App Updates (100% Play policy compliant).
 class OtaUpdateService {
   OtaUpdateService._();
@@ -33,6 +38,7 @@ class OtaUpdateService {
   static Future<UpdateInfo> checkForUpdate() async {
     final pkg = await PackageInfo.fromPlatform();
     final current = pkg.version;
+    final buildCode = int.tryParse(pkg.buildNumber) ?? 1;
 
     if (AppConfig.isPlayStoreFlavor) {
       try {
@@ -63,46 +69,203 @@ class OtaUpdateService {
       }
     }
 
+    bool forceFromSupabase = false;
+    if (AppConfig.hasSupabase) {
+      try {
+        final rows = await Supabase.instance.client
+            .from('app_releases')
+            .select()
+            .eq('channel', 'github')
+            .order('version_code', ascending: false)
+            .limit(1);
+        if (rows.isNotEmpty) {
+          final minCode = (rows.first['min_supported_code'] as num?)?.toInt() ?? 1;
+          final isForced = rows.first['force_update'] as bool? ?? false;
+          if (isForced || buildCode < minCode) {
+            forceFromSupabase = true;
+          }
+        }
+      } catch (_) {}
+    }
+
     // GitHub Releases API check for `github` APK flavor
     final uri = Uri.parse(
       'https://api.github.com/repos/${AppConfig.githubOwner}/${AppConfig.githubRepo}/releases/latest',
     );
-    final res = await http.get(
-      uri,
-      headers: {'Accept': 'application/vnd.github+json'},
-    );
+    try {
+      final res = await http.get(
+        uri,
+        headers: {'Accept': 'application/vnd.github+json'},
+      );
 
-    if (res.statusCode != 200) {
+      if (res.statusCode != 200) {
+        return UpdateInfo(
+          currentVersion: current,
+          latestVersion: current,
+          releaseNotes: 'No published GitHub release found yet.',
+          apkDownloadUrl: null,
+          hasUpdate: false,
+        );
+      }
+
+      final json = jsonDecode(res.body) as Map<String, dynamic>;
+      final rawTag = (json['tag_name'] as String? ?? current).replaceFirst('v', '');
+      final notes = json['body'] as String? ?? 'Bug fixes & new WB mock sets.';
+      final assets = (json['assets'] as List<dynamic>? ?? [])
+          .cast<Map<String, dynamic>>();
+
+      String? apkUrl;
+      for (final asset in assets) {
+        final name = (asset['name'] as String? ?? '').toLowerCase();
+        if (name.endsWith('.apk')) {
+          apkUrl = asset['browser_download_url'] as String?;
+          break;
+        }
+      }
+
+      return UpdateInfo(
+        currentVersion: current,
+        latestVersion: rawTag,
+        releaseNotes: notes,
+        apkDownloadUrl: apkUrl,
+        hasUpdate: _isNewerVersion(rawTag, current) && apkUrl != null,
+        forceUpdate: forceFromSupabase,
+      );
+    } catch (_) {
       return UpdateInfo(
         currentVersion: current,
         latestVersion: current,
-        releaseNotes: 'No published GitHub release found yet.',
+        releaseNotes: 'Unable to check updates while offline.',
         apkDownloadUrl: null,
         hasUpdate: false,
       );
     }
+  }
 
-    final json = jsonDecode(res.body) as Map<String, dynamic>;
-    final rawTag = (json['tag_name'] as String? ?? current).replaceFirst('v', '');
-    final notes = json['body'] as String? ?? 'Bug fixes & new WB mock sets.';
-    final assets = (json['assets'] as List<dynamic>? ?? [])
-        .cast<Map<String, dynamic>>();
+  /// Checks once per session on startup and opens an interactive in-app update sheet if a newer version exists.
+  static Future<void> checkOnStartup(BuildContext context) async {
+    if (AppState.instance.checkedUpdateThisSession) return;
+    AppState.instance.markUpdateChecked();
 
-    String? apkUrl;
-    for (final asset in assets) {
-      final name = (asset['name'] as String? ?? '').toLowerCase();
-      if (name.endsWith('.apk')) {
-        apkUrl = asset['browser_download_url'] as String?;
-        break;
-      }
-    }
+    final info = await checkForUpdate();
+    if (!info.hasUpdate || !context.mounted) return;
+    await showUpdateModal(context, info);
+  }
 
-    return UpdateInfo(
-      currentVersion: current,
-      latestVersion: rawTag,
-      releaseNotes: notes,
-      apkDownloadUrl: apkUrl,
-      hasUpdate: _isNewerVersion(rawTag, current) && apkUrl != null,
+  static Future<void> showUpdateModal(BuildContext context, UpdateInfo info) {
+    double? progress;
+    bool downloading = false;
+    String? errorMsg;
+
+    return showModalBottomSheet<void>(
+      context: context,
+      isDismissible: !info.forceUpdate,
+      enableDrag: !info.forceUpdate,
+      showDragHandle: !info.forceUpdate,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    info.hasUpdate
+                        ? 'Update Available (v${info.latestVersion})'
+                        : 'App is Up to Date',
+                    style: Theme.of(ctx).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Installed: v${info.currentVersion} (${AppConfig.distributionFlavor})',
+                    style: AppTheme.monoStyle(
+                      size: 12.5,
+                      color: AppColors.slateMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(info.releaseNotes, maxLines: 5, overflow: TextOverflow.ellipsis),
+                  if (downloading) ...[
+                    const SizedBox(height: 14),
+                    LinearProgressIndicator(value: progress),
+                    const SizedBox(height: 6),
+                    Text(
+                      progress != null
+                          ? 'Downloading APK ${(progress! * 100).toStringAsFixed(0)}%...'
+                          : 'Preparing download...',
+                      style: AppTheme.monoStyle(size: 12, color: AppColors.bengalIndigo),
+                    ),
+                  ],
+                  if (errorMsg != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      errorMsg!,
+                      style: const TextStyle(color: AppColors.wrongCrimson, fontSize: 12),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  if (info.hasUpdate && info.apkDownloadUrl != null)
+                    Row(
+                      children: [
+                        if (!info.forceUpdate && !downloading) ...[
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text('Later'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton.icon(
+                            onPressed: downloading
+                                ? null
+                                : () async {
+                                    setModalState(() {
+                                      downloading = true;
+                                      errorMsg = null;
+                                    });
+                                    try {
+                                      await downloadAndInstallApk(
+                                        info.apkDownloadUrl!,
+                                        onProgress: (p) {
+                                          if (ctx.mounted) {
+                                            setModalState(() => progress = p);
+                                          }
+                                        },
+                                      );
+                                      if (ctx.mounted && !info.forceUpdate) {
+                                        Navigator.pop(ctx);
+                                      }
+                                    } catch (e) {
+                                      if (ctx.mounted) {
+                                        setModalState(() {
+                                          downloading = false;
+                                          errorMsg = 'Download failed: $e';
+                                        });
+                                      }
+                                    }
+                                  },
+                            icon: const Icon(Icons.system_update_alt_rounded),
+                            label: Text(downloading ? 'Downloading...' : 'Update Now'),
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    OutlinedButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Close'),
+                    ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

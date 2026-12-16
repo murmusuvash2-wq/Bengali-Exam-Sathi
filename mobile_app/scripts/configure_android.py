@@ -128,14 +128,17 @@ if (keystorePropertiesFile.exists()) {
         create("release") {
             keyAlias = keystoreProperties.getProperty("keyAlias")
             keyPassword = keystoreProperties.getProperty("keyPassword")
-            storeFile = file(keystoreProperties.getProperty("storeFile"))
+            storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
             storePassword = keystoreProperties.getProperty("storePassword")
         }
     }
 """ + flavor_block
+                assert 'signingConfig = signingConfigs.getByName("debug")' in text, (
+                    "Expected debug signingConfig line in generated build.gradle.kts"
+                )
                 text = text.replace(
-                    "signingConfig = signingConfigs.getByName(\"debug\")",
-                    "signingConfig = signingConfigs.getByName(\"release\")",
+                    'signingConfig = signingConfigs.getByName("debug")',
+                    'signingConfig = signingConfigs.getByName("release")',
                 )
 
             text = text.replace(

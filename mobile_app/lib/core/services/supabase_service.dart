@@ -5,13 +5,14 @@ import '../config/app_config.dart';
 import '../../data/models/exam_models.dart';
 import '../../data/mock_wb_data.dart';
 
-/// Central application state & Supabase connector.
-/// Falls back seamlessly to local/offline WB exam data if Supabase keys are not yet configured.
+/// Central application state & Supabase live sync connector.
+/// Uses live Supabase data when tables are available, falling back seamlessly to offline MockWbData.
 class AppState extends ChangeNotifier {
   AppState._();
   static final AppState instance = AppState._();
 
   bool _initialized = false;
+  bool _checkedUpdateThisSession = false;
   bool _isGuest = false;
   bool _darkMode = false;
   StudyLanguage _language = StudyLanguage.both;
@@ -23,7 +24,14 @@ class AppState extends ChangeNotifier {
   final Set<String> _bookmarkedQuestionIds = {};
   final Set<String> _downloadedPdfIds = {'pdf-1', 'pdf-3'};
 
+  List<WbExamPreset> _exams = MockWbData.examPresets;
+  List<MockTestSummary> _mockTests = MockWbData.mockTests;
+  CurrentAffairCapsule _todayCapsule = MockWbData.todayCapsule;
+  List<WbExamAlert> _alerts = MockWbData.alerts;
+  List<StudyPdfItem> _pdfNotes = MockWbData.pdfNotes;
+
   bool get initialized => _initialized;
+  bool get checkedUpdateThisSession => _checkedUpdateThisSession;
   bool get isGuest => _isGuest;
   bool get isLoggedIn =>
       _isGuest ||
@@ -39,10 +47,20 @@ class AppState extends ChangeNotifier {
   Set<String> get bookmarkedQuestionIds => _bookmarkedQuestionIds;
   Set<String> get downloadedPdfIds => _downloadedPdfIds;
 
-  WbExamPreset get activePreset => MockWbData.examPresets.firstWhere(
+  List<WbExamPreset> get exams => _exams;
+  List<MockTestSummary> get mockTests => _mockTests;
+  CurrentAffairCapsule get todayCapsule => _todayCapsule;
+  List<WbExamAlert> get alerts => _alerts;
+  List<StudyPdfItem> get pdfNotes => _pdfNotes;
+
+  WbExamPreset get activePreset => _exams.firstWhere(
         (e) => e.slug == _selectedExamSlug,
-        orElse: () => MockWbData.examPresets.first,
+        orElse: () => _exams.first,
       );
+
+  void markUpdateChecked() {
+    _checkedUpdateThisSession = true;
+  }
 
   Future<void> init() async {
     if (_initialized) return;
@@ -62,6 +80,192 @@ class AppState extends ChangeNotifier {
     _dailyAnswered = prefs.getInt('daily_answered') ?? 12;
     _initialized = true;
     notifyListeners();
+
+    if (AppConfig.hasSupabase) {
+      await refreshLiveContent();
+    }
+  }
+
+  /// Syncs live exams, mock tests, questions, current affairs, alerts, and PDFs from Supabase.
+  /// Silently preserves offline fallback data if tables are not yet created or network is offline.
+  Future<void> refreshLiveContent() async {
+    if (!AppConfig.hasSupabase) return;
+    final client = Supabase.instance.client;
+
+    try {
+      final examRows = await client
+          .from('exams')
+          .select()
+          .eq('is_active', true)
+          .order('sort_order');
+
+      if (examRows.isNotEmpty) {
+        final Map<String, String> examIdToSlug = {};
+        final parsedExams = <WbExamPreset>[];
+        for (final row in examRows) {
+          final slug = row['slug'] as String;
+          examIdToSlug[row['id'] as String] = slug;
+          final fallback = MockWbData.examPresets.firstWhere(
+            (e) => e.slug == slug,
+            orElse: () => MockWbData.examPresets.first,
+          );
+          parsedExams.add(
+            WbExamPreset(
+              slug: slug,
+              titleEn: row['title_en'] as String? ?? fallback.titleEn,
+              titleBn: row['title_bn'] as String? ?? fallback.titleBn,
+              subtitle: fallback.subtitle,
+              conductingBody: row['conducting_body'] as String? ?? 'WBPSC',
+              totalQuestions: (row['total_questions'] as num?)?.toInt() ?? 100,
+              durationMinutes: (row['duration_minutes'] as num?)?.toInt() ?? 90,
+              positiveMarks: (row['positive_marks'] as num?)?.toDouble() ?? 1.0,
+              negativeMarks: (row['negative_marks'] as num?)?.toDouble() ?? 0.25,
+            ),
+          );
+        }
+        _exams = parsedExams;
+
+        final testRows = await client
+            .from('mock_tests')
+            .select()
+            .eq('is_published', true)
+            .order('created_at', ascending: false);
+
+        final questionRows = await client
+            .from('questions')
+            .select()
+            .eq('status', 'published');
+
+        final parsedQuestions = questionRows.map((q) {
+          final optsBn = List<String>.from(q['options_bn'] as List? ?? []);
+          final optsEn = List<String>.from(q['options_en'] as List? ?? []);
+          return ExamQuestion(
+            id: q['id'].toString(),
+            examSlug: q['exam_slug'] as String? ?? 'wbcs-prelims',
+            sectionName: q['section_slug'] as String? ?? 'General',
+            topic: q['topic'] as String? ?? 'WB Exam',
+            format: q['question_format'] as String? ?? 'mcq',
+            difficulty: q['difficulty'] as String? ?? 'moderate',
+            questionBn: q['question_bn'] as String? ?? '',
+            questionEn: q['question_en'] as String? ?? '',
+            optionsBn: optsBn.length == 4 ? optsBn : const ['A', 'B', 'C', 'D'],
+            optionsEn: optsEn.length == 4 ? optsEn : const ['A', 'B', 'C', 'D'],
+            correctIndex: (q['correct_index'] as num?)?.toInt() ?? 0,
+            explanationBn: q['explanation_bn'] as String? ?? '',
+            explanationEn: q['explanation_en'] as String? ?? '',
+            sourceTag: q['source_tag'] as String? ?? 'WBPSC Standard',
+          );
+        }).toList();
+
+        if (testRows.isNotEmpty) {
+          final syncedTests = <MockTestSummary>[];
+          for (final t in testRows) {
+            final slug = examIdToSlug[t['exam_id']] ?? 'wbcs-prelims';
+            final matchingQs = parsedQuestions.where((q) => q.examSlug == slug).toList();
+            if (matchingQs.isEmpty) continue;
+            syncedTests.add(
+              MockTestSummary(
+                id: t['id'].toString(),
+                examSlug: slug,
+                badge: slug.toUpperCase(),
+                title: t['title_en'] as String? ?? 'WB Mock Test',
+                testType: t['test_type'] as String? ?? 'full_mock',
+                totalQuestions: (t['total_questions'] as num?)?.toInt() ?? 100,
+                durationMinutes: (t['duration_minutes'] as num?)?.toInt() ?? 90,
+                positiveMarks: (t['positive_marks'] as num?)?.toDouble() ?? 1.0,
+                negativeMarks: (t['negative_marks'] as num?)?.toDouble() ?? 0.25,
+                estimatedCutoff: (t['estimated_cutoff'] as num?)?.toDouble() ?? 60.0,
+                questions: matchingQs,
+              ),
+            );
+          }
+          if (syncedTests.isNotEmpty) {
+            _mockTests = syncedTests;
+          }
+        }
+      }
+
+      final caRows = await client
+          .from('current_affairs')
+          .select()
+          .eq('is_published', true)
+          .order('published_date', ascending: false)
+          .limit(1);
+      if (caRows.isNotEmpty) {
+        final ca = caRows.first;
+        _todayCapsule = CurrentAffairCapsule(
+          id: ca['id'].toString(),
+          dateLabel: '${ca['published_date']} • ${ca['category']}',
+          title: ca['title_en'] as String? ?? 'WB Daily Capsule',
+          bulletsEn: List<String>.from(ca['bullets_en'] as List? ?? []),
+          bulletsBn: List<String>.from(ca['bullets_bn'] as List? ?? []),
+        );
+      }
+
+      final alertRows = await client
+          .from('wb_exam_alerts')
+          .select()
+          .eq('is_published', true)
+          .order('created_at', ascending: false);
+      if (alertRows.isNotEmpty) {
+        _alerts = alertRows.map((a) {
+          return WbExamAlert(
+            id: a['id'].toString(),
+            body: a['conducting_body'] as String? ?? 'WBPSC',
+            title: a['title'] as String? ?? '',
+            statusBadge: a['status_badge'] as String? ?? 'Upcoming',
+            summary: a['summary'] as String? ?? '',
+            deadlineLabel: a['deadline_date']?.toString() ?? 'Check Notice',
+            examDateLabel: a['exam_date']?.toString() ?? 'TBA',
+            officialUrl: a['official_url'] as String? ?? 'https://psc.wb.gov.in',
+          );
+        }).toList();
+      }
+
+      final pdfRows = await client
+          .from('study_pdfs')
+          .select()
+          .eq('is_published', true)
+          .order('created_at', ascending: false);
+      if (pdfRows.isNotEmpty) {
+        _pdfNotes = pdfRows.map((p) {
+          final id = p['id'].toString();
+          return StudyPdfItem(
+            id: id,
+            title: p['title_en'] as String? ?? 'Study PDF',
+            sizeLabel: p['file_size_label'] as String? ?? '1.5 MB',
+            examTag: p['exam_slug'] as String? ?? 'WB Exams',
+            isSavedOffline: _downloadedPdfIds.contains(id),
+          );
+        }).toList();
+      }
+
+      notifyListeners();
+    } catch (_) {
+      // Preserve offline fallback silently
+    }
+  }
+
+  Future<void> saveTestAttempt(TestAttemptResult result) async {
+    if (!AppConfig.hasSupabase) return;
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    try {
+      await Supabase.instance.client.from('test_attempts').insert({
+        'user_id': user.id,
+        'mock_test_id': result.test.id,
+        'score': result.score,
+        'correct_count': result.correctCount,
+        'wrong_count': result.wrongCount,
+        'skipped_count': result.skippedCount,
+        'accuracy_percent': result.accuracyPercent,
+        'time_spent_seconds': result.timeSpentSeconds,
+        'status': 'submitted',
+        'submitted_at': DateTime.now().toUtc().toIso8601String(),
+      });
+    } catch (_) {
+      // Ignore for offline mock IDs not yet in Supabase UUID format
+    }
   }
 
   Future<void> enterAsGuest() async {
@@ -194,7 +398,6 @@ class AppState extends ChangeNotifier {
   }
 
   /// Calls the Supabase `ai-tutor` Edge Function (Gemini API stays server-side).
-  /// When Supabase is not yet connected, returns a structured bilingual offline explanation.
   Future<String> askAiSathi({
     required String prompt,
     String mode = 'doubt',
@@ -230,11 +433,11 @@ class AppState extends ChangeNotifier {
       return 'WBCS / Clerkship Mains Evaluation (Preview):\n'
           '• Structure: 7.5/10 — Clear opening & factual body.\n'
           '• বাংলা ও ইংরেজি শব্দচয়ন আরও আনুষ্ঠানিক (formal) রাখুন।\n'
-          '• Connect Supabase + GEMINI_API_KEY for live full-essay AI grading.';
+          '• Live Gemini AI যুক্ত করতে Supabase Edge Function (`ai-tutor`) ডিপ্লয় করুন।';
     }
     return 'AI Sathi (Offline Preview Mode):\n'
         'প্রশ্ন: "$prompt"\n\n'
         '• Exam Shortcut: প্রথমে প্রশ্নটি কোন WBCS / WBP / Food SI টপিকের তা চিহ্নিত করুন এবং অঙ্কের ক্ষেত্রে unit ratio বা 18/5 rule ব্যবহার করুন।\n'
-        '• Live Gemini AI যুক্ত করতে Supabase Edge Function (`ai-tutor`) কনফিগার করুন।';
+        '• Live Gemini AI যুক্ত করতে Supabase Edge Function (`ai-tutor`) ডিপ্লয় করুন।';
   }
 }

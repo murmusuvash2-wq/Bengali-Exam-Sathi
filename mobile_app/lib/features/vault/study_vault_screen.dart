@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
-import '../../data/mock_wb_data.dart';
 import '../ai_sathi/ai_sathi_screen.dart';
 import '../tests/live_test_screen.dart';
 
@@ -41,7 +40,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
     }
     setState(() => _speaking = true);
     await _tts.setLanguage('bn-IN');
-    final text = MockWbData.todayCapsule.bulletsBn.join('. ');
+    final text = AppState.instance.todayCapsule.bulletsBn.join('. ');
     await _tts.speak(text);
     _tts.setCompletionHandler(() {
       if (mounted) setState(() => _speaking = false);
@@ -141,7 +140,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
   }
 
   Widget _buildCurrentAffairsCard(BuildContext context) {
-    final capsule = MockWbData.todayCapsule;
+    final capsule = AppState.instance.todayCapsule;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -198,7 +197,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                         context,
                         MaterialPageRoute<void>(
                           builder: (_) => LiveTestScreen(
-                            test: MockWbData.mockTests.first,
+                            test: AppState.instance.mockTests.first,
                           ),
                         ),
                       );
@@ -275,7 +274,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
       children: [
         Text('Downloadable Revision PDFs', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 10),
-        ...MockWbData.pdfNotes.map((pdf) {
+        ...state.pdfNotes.map((pdf) {
           final saved = state.downloadedPdfIds.contains(pdf.id);
           return Card(
             margin: const EdgeInsets.only(bottom: 8),
