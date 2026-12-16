@@ -16,5 +16,7 @@ admin_panel/out/
 .env
 .env.local
 
-# OS
+# OS & Python
 .DS_Store
+__pycache__/
+*.pyc
