@@ -1,0 +1,67 @@
+import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
+
+const SYSTEM_PROMPT = `You are "AI Sathi", an expert mentor for West Bengal State Government Exams (WBCS, WBP Constable/SI, WBPSC Food SI, Clerkship, Miscellaneous, Primary TET).
+Rules:
+1. Reply clearly in bilingual Bengali + English (or match the student's requested language).
+2. For Arithmetic/Reasoning, give the shortest exam-hall shortcut trick step-by-step.
+3. For GK/History/Polity/WB Geography, cite accurate constitutional articles, dates, or West Bengal district facts.
+4. For WBCS Mains / Clerkship Part-II descriptive drafts, evaluate structure, grammar, and give a score out of 10 with concrete improvements.
+5. Keep tone encouraging, concise, and exam-focused.`;
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
+  }
+
+  try {
+    const apiKey = Deno.env.get('GEMINI_API_KEY');
+    if (!apiKey) {
+      return jsonResponse({ error: 'GEMINI_API_KEY secret is not configured in Supabase.' }, 500);
+    }
+
+    const { prompt, mode = 'doubt', language = 'bn', imageBase64, imageMimeType } = await req.json();
+    if (!prompt && !imageBase64) {
+      return jsonResponse({ error: 'Prompt or image is required.' }, 400);
+    }
+
+    const parts: Array<Record<string, unknown>> = [
+      {
+        text: `${SYSTEM_PROMPT}\nMode: ${mode}\nPreferred Language: ${language === 'bn' ? 'Bengali with English terms' : 'English with Bengali key terms'}\nStudent Query:\n${prompt ?? 'Solve the question shown in this image step by step.'}`,
+      },
+    ];
+
+    if (imageBase64) {
+      parts.push({
+        inline_data: {
+          mime_type: imageMimeType || 'image/jpeg',
+          data: imageBase64,
+        },
+      });
+    }
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: 1200 },
+        }),
+      }
+    );
+
+    const data = await res.json();
+    if (!res.ok) {
+      return jsonResponse({ error: data?.error?.message || 'Gemini API error' }, res.status);
+    }
+
+    const reply =
+      data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('\n').trim() ||
+      'No response generated.';
+
+    return jsonResponse({ reply });
+  } catch (err) {
+    return jsonResponse({ error: String(err) }, 500);
+  }
+});

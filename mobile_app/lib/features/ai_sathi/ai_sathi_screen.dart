@@ -1,0 +1,326 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../core/services/supabase_service.dart';
+import '../../core/theme/theme.dart';
+import '../shared/widgets.dart';
+
+class _ChatMessage {
+  final bool isUser;
+  final String text;
+  final String? tag;
+
+  const _ChatMessage({
+    required this.isUser,
+    required this.text,
+    this.tag,
+  });
+}
+
+class AiSathiScreen extends StatefulWidget {
+  final String? initialPrompt;
+
+  const AiSathiScreen({super.key, this.initialPrompt});
+
+  @override
+  State<AiSathiScreen> createState() => _AiSathiScreenState();
+}
+
+class _AiSathiScreenState extends State<AiSathiScreen> {
+  final _inputController = TextEditingController();
+  final _picker = ImagePicker();
+  String _mode = 'doubt'; // doubt | photo | mains_eval
+  bool _sending = false;
+  final List<_ChatMessage> _messages = [
+    const _ChatMessage(
+      isUser: false,
+      tag: 'Shortcut Method',
+      text:
+          'নমস্কার! আমি AI Sathi। WBCS, WBP, Food SI, Clerkship বা Primary TET-এর যেকোনো অঙ্ক, রিজনিং, বাংলা-ইংরেজি বা জিকে প্রশ্ন জিজ্ঞাসা করুন — বাংলা ও ইংরেজিতে শর্টকাট সহ উত্তর পাবেন।',
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialPrompt != null && widget.initialPrompt!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _sendMessage(widget.initialPrompt!);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _inputController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendMessage(String text, {String? imgB64, String? mime}) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty && imgB64 == null) return;
+
+    _inputController.clear();
+    setState(() {
+      _messages.add(
+        _ChatMessage(
+          isUser: true,
+          text: trimmed.isEmpty ? '[Uploaded Question Photo]' : trimmed,
+        ),
+      );
+      _sending = true;
+    });
+
+    final reply = await AppState.instance.askAiSathi(
+      prompt: trimmed.isEmpty ? 'Solve this question photo step-by-step.' : trimmed,
+      mode: _mode,
+      imageBase64: imgB64,
+      imageMimeType: mime,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      _messages.add(_ChatMessage(isUser: false, tag: 'AI Sathi', text: reply));
+    });
+  }
+
+  Future<void> _pickPhotoDoubt() async {
+    final file = await _picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1280,
+      imageQuality: 80,
+    );
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    final b64 = base64Encode(bytes);
+    setState(() => _mode = 'photo');
+    await _sendMessage(
+      'Solve this West Bengal exam question with shortcut steps in Bengali & English.',
+      imgB64: b64,
+      mime: 'image/jpeg',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final modes = [
+      ('doubt', 'Doubt Chat'),
+      ('photo', 'Photo Solve'),
+      ('mains_eval', 'Mains Grader'),
+    ];
+    final quickChips = [
+      'Explain train speed shortcut in বাংলা',
+      'List 5 key WB Govt Schemes for WBCS',
+      'Check my Clerkship Part-II report draft',
+    ];
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Header Bar
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Row(
+                children: [
+                  const CircleAvatar(
+                    backgroundColor: AppColors.indigoSoftTint,
+                    child: Icon(Icons.smart_toy_outlined, color: AppColors.bengalIndigo),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'AI Sathi Tutor',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        Text(
+                          'WBCS & WBP Smart Coach',
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const LanguageTogglePill(),
+                ],
+              ),
+            ),
+
+            // Mode Switcher
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: modes.map((m) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(m.$2),
+                      selected: _mode == m.$1,
+                      onSelected: (_) => setState(() => _mode = m.$1),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+
+            // 7-Day AI Weak Area Card
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.bengalIndigo,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '7-Day AI Revision Focus',
+                            style: TextStyle(color: Colors.white70, fontSize: 12),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Weak Area: WB Geography & Arithmetic',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.saffronAccent,
+                        minimumSize: const Size(0, 38),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      onPressed: () => _sendMessage(
+                        'Create a focused 7-day revision plan for WB Geography & Arithmetic speed.',
+                      ),
+                      child: const Text('7-Day Plan'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Chat Thread
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                itemCount: _messages.length + (_sending ? 1 : 0),
+                itemBuilder: (context, idx) {
+                  if (_sending && idx == _messages.length) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: LinearProgressIndicator(minHeight: 3),
+                    );
+                  }
+                  final msg = _messages[idx];
+                  return Align(
+                    alignment: msg.isUser
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(14),
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.of(context).size.width * 0.84,
+                      ),
+                      decoration: BoxDecoration(
+                        color: msg.isUser
+                            ? AppColors.bengalIndigo
+                            : Theme.of(context).cardTheme.color,
+                        borderRadius: BorderRadius.circular(16),
+                        border: msg.isUser
+                            ? null
+                            : Border.all(color: AppColors.whisperHairline),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (msg.tag != null) ...[
+                            Text(
+                              msg.tag!,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(color: AppColors.saffronAccent),
+                            ),
+                            const SizedBox(height: 6),
+                          ],
+                          Text(
+                            msg.text,
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                  color: msg.isUser ? Colors.white : null,
+                                  fontSize: 15,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            // Quick Prompt Chips
+            SizedBox(
+              height: 36,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: quickChips.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, i) => ActionChip(
+                  label: Text(quickChips[i], style: const TextStyle(fontSize: 12)),
+                  onPressed: () => _sendMessage(quickChips[i]),
+                ),
+              ),
+            ),
+
+            // Composer Bar
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Solve by Photo',
+                    onPressed: _pickPhotoDoubt,
+                    icon: const Icon(Icons.camera_alt_outlined),
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: _inputController,
+                      decoration: const InputDecoration(
+                        hintText: 'Ask doubt in বাংলা / EN...',
+                      ),
+                      onSubmitted: _sendMessage,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    onPressed: _sending
+                        ? null
+                        : () => _sendMessage(_inputController.text),
+                    icon: const Icon(Icons.send_rounded),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

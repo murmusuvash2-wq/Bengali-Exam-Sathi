@@ -1,0 +1,85 @@
+{
+  "projectId": "13788180774771248836",
+  "projectTitle": "Bengali Exam Sathi",
+  "designSystemAsset": "assets/5344544093694764097",
+  "screens": [
+    {
+      "id": "14c10d47c9e142c38f0732592c36deed",
+      "title": "Splash Screen - Bengali Exam Sathi",
+      "deviceType": "MOBILE",
+      "screenshot": ".stitch/designs/13_splash_screen.png"
+    },
+    {
+      "id": "edc2d8bc2acc4967b6799983a1f04e4c",
+      "title": "Login & Onboarding - Bengali Exam Sathi (Minimal)",
+      "deviceType": "MOBILE",
+      "screenshot": ".stitch/designs/09_login_onboarding.png"
+    },
+    {
+      "id": "fded37d12494405ebe91595deb538010",
+      "title": "Bengali Exam Sathi - Home Dashboard (Refined)",
+      "deviceType": "MOBILE",
+      "screenshot": ".stitch/designs/01_home_dashboard.png"
+    },
+    {
+      "id": "2da79f3ecc0a4e19a05351f928e4be78",
+      "title": "Mock Tests & PYP - Bengali Exam Sathi",
+      "deviceType": "MOBILE",
+      "screenshot": ".stitch/designs/04_mock_tests_hub.png"
+    },
+    {
+      "id": "ce2faefc8dca4347a8b3594538e4e821",
+      "title": "WBCS Prelims Full Mock 04 - Live Test (Refined)",
+      "deviceType": "MOBILE",
+      "screenshot": ".stitch/designs/02_live_mock_test.png"
+    },
+    {
+      "id": "e4b497a8cdd143109f7b47e7008c31ff",
+      "title": "Question Palette • WBCS Mock 04 - Bengali Exam Sathi",
+      "deviceType": "MOBILE",
+      "screenshot": ".stitch/designs/11_question_palette.png"
+    },
+    {
+      "id": "23297bef1dba417182c6ef38a02e9755",
+      "title": "WBCS Full Mock 04 Result - Bengali Exam Sathi (Refined)",
+      "deviceType": "MOBILE",
+      "screenshot": ".stitch/designs/05_result_analytics.png"
+    },
+    {
+      "id": "d776b10743cb480db3ab5ed3480d36ad",
+      "title": "Solutions • WBCS Mock 04 - Bengali Exam Sathi",
+      "deviceType": "MOBILE",
+      "screenshot": ".stitch/designs/10_detailed_solutions.png"
+    },
+    {
+      "id": "8f97bacd96704085a6b95abe81379980",
+      "title": "AI Sathi Tutor - Bilingual AI Coach",
+      "deviceType": "MOBILE",
+      "screenshot": ".stitch/designs/03_ai_sathi_tutor.png"
+    },
+    {
+      "id": "b31995a1973a4ce7888bedc56cde66cb",
+      "title": "Study Vault - Bengali Exam Sathi (Refined)",
+      "deviceType": "MOBILE",
+      "screenshot": ".stitch/designs/06_study_vault.png"
+    },
+    {
+      "id": "3040c31f466f4b6280a46a04c1b51b09",
+      "title": "WB Exam Alerts - Bengali Exam Sathi",
+      "deviceType": "MOBILE",
+      "screenshot": ".stitch/designs/08_wb_exam_alerts.png"
+    },
+    {
+      "id": "3550e0e3cefb4dfa9759d2a6728f12e7",
+      "title": "Exam Sathi Admin - Overview & AI Question Studio",
+      "deviceType": "DESKTOP",
+      "screenshot": ".stitch/designs/07_admin_dashboard.png"
+    },
+    {
+      "id": "b12f31b491f444f6bdab6df4a1cdcc5a",
+      "title": "Exam Sathi Admin - Mock Test Pattern Builder",
+      "deviceType": "DESKTOP",
+      "screenshot": ".stitch/designs/12_admin_test_builder.png"
+    }
+  ]
+}

@@ -1,0 +1,262 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+/// Unified design tokens from DESIGN.md for Bengali Exam Sathi.
+/// Primary: Deep Bengal Indigo (#1E3A8A)
+/// Accent: Saffron Amber (#D97706)
+class AppColors {
+  AppColors._();
+
+  // Light Palette
+  static const Color scholarCanvas = Color(0xFFF7F8FA);
+  static const Color purePaper = Color(0xFFFFFFFF);
+  static const Color charcoalInk = Color(0xFF141824);
+  static const Color slateMuted = Color(0xFF5C6476);
+  static const Color whisperHairline = Color(0xFFE3E7F0);
+
+  // Dark Palette
+  static const Color darkCanvas = Color(0xFF0F1420);
+  static const Color darkCard = Color(0xFF182032);
+  static const Color darkInk = Color(0xFFE8ECF4);
+  static const Color darkMuted = Color(0xFF9AA5BC);
+  static const Color darkBorder = Color(0xFF283248);
+
+  // Brand & Semantic
+  static const Color bengalIndigo = Color(0xFF1E3A8A);
+  static const Color indigoSoftTint = Color(0xFFE8EEFF);
+  static const Color saffronAccent = Color(0xFFD97706);
+  static const Color saffronSoftTint = Color(0xFFFFF4E5);
+
+  static const Color correctGreen = Color(0xFF15803D);
+  static const Color correctTint = Color(0xFFDCFCE7);
+  static const Color wrongCrimson = Color(0xFFB91C1C);
+  static const Color wrongTint = Color(0xFFFEE2E2);
+  static const Color reviewAmber = Color(0xFFB45309);
+  static const Color reviewTint = Color(0xFFFEF3C7);
+}
+
+class AppTheme {
+  AppTheme._();
+
+  static TextTheme _buildTextTheme(TextTheme base, Color ink, Color muted) {
+    final bodyBase = GoogleFonts.hindSiliguriTextTheme(base);
+    return bodyBase.copyWith(
+      headlineLarge: GoogleFonts.outfit(
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
+        color: ink,
+        letterSpacing: -0.3,
+      ),
+      headlineMedium: GoogleFonts.outfit(
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        color: ink,
+        letterSpacing: -0.2,
+      ),
+      titleLarge: GoogleFonts.outfit(
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        color: ink,
+      ),
+      titleMedium: GoogleFonts.hindSiliguri(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: ink,
+        height: 1.4,
+      ),
+      bodyLarge: GoogleFonts.hindSiliguri(
+        fontSize: 16,
+        fontWeight: FontWeight.w400,
+        color: ink,
+        height: 1.55,
+      ),
+      bodyMedium: GoogleFonts.hindSiliguri(
+        fontSize: 15,
+        fontWeight: FontWeight.w400,
+        color: muted,
+        height: 1.5,
+      ),
+      labelLarge: GoogleFonts.plusJakartaSans(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: ink,
+      ),
+      labelMedium: GoogleFonts.plusJakartaSans(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: muted,
+      ),
+    );
+  }
+
+  static TextStyle monoStyle({
+    double size = 14,
+    FontWeight weight = FontWeight.w600,
+    Color? color,
+  }) {
+    return GoogleFonts.jetBrainsMono(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+  }
+
+  static ThemeData light() {
+    final base = ThemeData.light(useMaterial3: true);
+    return base.copyWith(
+      scaffoldBackgroundColor: AppColors.scholarCanvas,
+      colorScheme: const ColorScheme.light(
+        primary: AppColors.bengalIndigo,
+        secondary: AppColors.saffronAccent,
+        surface: AppColors.purePaper,
+        error: AppColors.wrongCrimson,
+        onPrimary: Colors.white,
+        onSurface: AppColors.charcoalInk,
+      ),
+      textTheme: _buildTextTheme(
+        base.textTheme,
+        AppColors.charcoalInk,
+        AppColors.slateMuted,
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: AppColors.scholarCanvas,
+        foregroundColor: AppColors.charcoalInk,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        titleTextStyle: GoogleFonts.outfit(
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: AppColors.charcoalInk,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: AppColors.purePaper,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: AppColors.whisperHairline, width: 1),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.bengalIndigo,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(0, 48),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: GoogleFonts.plusJakartaSans(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.bengalIndigo,
+          minimumSize: const Size(0, 48),
+          side: const BorderSide(color: AppColors.whisperHairline),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: GoogleFonts.plusJakartaSans(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.purePaper,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.whisperHairline),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.whisperHairline),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.bengalIndigo, width: 1.5),
+        ),
+      ),
+    );
+  }
+
+  static ThemeData dark() {
+    final base = ThemeData.dark(useMaterial3: true);
+    return base.copyWith(
+      scaffoldBackgroundColor: AppColors.darkCanvas,
+      colorScheme: const ColorScheme.dark(
+        primary: Color(0xFF4F74E8),
+        secondary: AppColors.saffronAccent,
+        surface: AppColors.darkCard,
+        error: Color(0xFFEF4444),
+        onPrimary: Colors.white,
+        onSurface: AppColors.darkInk,
+      ),
+      textTheme: _buildTextTheme(
+        base.textTheme,
+        AppColors.darkInk,
+        AppColors.darkMuted,
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: AppColors.darkCanvas,
+        foregroundColor: AppColors.darkInk,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        titleTextStyle: GoogleFonts.outfit(
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: AppColors.darkInk,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: AppColors.darkCard,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: AppColors.darkBorder, width: 1),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF3B5BDB),
+          foregroundColor: Colors.white,
+          minimumSize: const Size(0, 48),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.darkInk,
+          minimumSize: const Size(0, 48),
+          side: const BorderSide(color: AppColors.darkBorder),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.darkCard,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.darkBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.darkBorder),
+        ),
+      ),
+    );
+  }
+}

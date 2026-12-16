@@ -1,0 +1,360 @@
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import '../../core/theme/theme.dart';
+import '../../data/models/exam_models.dart';
+import '../ai_sathi/ai_sathi_screen.dart';
+import 'live_test_screen.dart';
+import 'solutions_screen.dart';
+
+class ResultAnalyticsScreen extends StatelessWidget {
+  final TestAttemptResult result;
+
+  const ResultAnalyticsScreen({super.key, required this.result});
+
+  @override
+  Widget build(BuildContext context) {
+    final avgSec = (result.timeSpentSeconds /
+            result.test.questions.length.clamp(1, 999))
+        .round();
+    final subjectEntries = result.subjectAccuracy.entries.toList();
+    final wrongIndices = <int>[];
+    for (var i = 0; i < result.test.questions.length; i++) {
+      final chosen = result.selectedAnswers[i];
+      if (chosen != null && chosen != result.test.questions[i].correctIndex) {
+        wrongIndices.add(i);
+      }
+    }
+
+    final cutoffPercent =
+        (result.test.estimatedCutoff / 200.0).clamp(0.0, 1.0);
+    final scorePercent = (result.score / result.maxScore.clamp(1, 999)) * 100;
+    final clearedDelta = scorePercent - (cutoffPercent * 100);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('${result.test.badge} Result'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        children: [
+          // Hero Score Card (Single baseline score readout)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Total Score',
+                              style: Theme.of(context).textTheme.labelMedium,
+                            ),
+                            const SizedBox(height: 4),
+                            RichText(
+                              text: TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: result.score.toStringAsFixed(2),
+                                    style: AppTheme.monoStyle(
+                                      size: 30,
+                                      weight: FontWeight.w800,
+                                      color: AppColors.bengalIndigo,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text:
+                                        ' / ${result.maxScore.toStringAsFixed(0)}',
+                                    style: AppTheme.monoStyle(
+                                      size: 16,
+                                      color: AppColors.slateMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.indigoSoftTint,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          'Accuracy ${result.accuracyPercent.toStringAsFixed(1)}%',
+                          style: AppTheme.monoStyle(
+                            size: 12,
+                            color: AppColors.bengalIndigo,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _StatChip(
+                        label: '${result.correctCount} Correct',
+                        bg: AppColors.correctTint,
+                        fg: AppColors.correctGreen,
+                      ),
+                      _StatChip(
+                        label: '${result.wrongCount} Wrong',
+                        bg: AppColors.wrongTint,
+                        fg: AppColors.wrongCrimson,
+                      ),
+                      _StatChip(
+                        label: '${result.skippedCount} Skipped',
+                        bg: AppColors.scholarCanvas,
+                        fg: AppColors.slateMuted,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Cutoff & Rank Comparison Strip
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  Text(
+                    'Target Cutoff: ${(cutoffPercent * 100).toStringAsFixed(0)}%',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: clearedDelta >= 0
+                          ? AppColors.correctTint
+                          : AppColors.reviewTint,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      clearedDelta >= 0
+                          ? '+${clearedDelta.toStringAsFixed(1)}% Above'
+                          : '${clearedDelta.toStringAsFixed(1)}% Below',
+                      style: AppTheme.monoStyle(
+                        size: 11.5,
+                        color: clearedDelta >= 0
+                            ? AppColors.correctGreen
+                            : AppColors.reviewAmber,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '$avgSec sec/Q',
+                    style: AppTheme.monoStyle(
+                      size: 12.5,
+                      color: AppColors.slateMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Subject Breakdown Chart (`fl_chart`)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Subject Breakdown',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 180,
+                    child: BarChart(
+                      BarChartData(
+                        maxY: 100,
+                        borderData: FlBorderData(show: false),
+                        gridData: const FlGridData(show: false),
+                        titlesData: FlTitlesData(
+                          topTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
+                          ),
+                          rightTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
+                          ),
+                          bottomTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              getTitlesWidget: (val, _) {
+                                final idx = val.toInt();
+                                if (idx < 0 || idx >= subjectEntries.length) {
+                                  return const SizedBox.shrink();
+                                }
+                                return Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Text(
+                                    subjectEntries[idx].key,
+                                    style: const TextStyle(fontSize: 10.5),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                        barGroups: List.generate(subjectEntries.length, (i) {
+                          final pct = subjectEntries[i].value;
+                          return BarChartGroupData(
+                            x: i,
+                            barRods: [
+                              BarChartRodData(
+                                toY: pct,
+                                width: 20,
+                                borderRadius: BorderRadius.circular(6),
+                                color: pct >= 70
+                                    ? AppColors.bengalIndigo
+                                    : AppColors.saffronAccent,
+                              ),
+                            ],
+                          );
+                        }),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // AI Quick Insight Banner
+          Card(
+            color: AppColors.saffronSoftTint,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  const CircleAvatar(
+                    backgroundColor: AppColors.saffronAccent,
+                    child: Icon(Icons.auto_awesome, color: Colors.white),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'AI Insight: Review your ${result.wrongCount} wrong answers to recover lost negative marks.',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: AppColors.charcoalInk,
+                              ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => AiSathiScreen(
+                                  initialPrompt:
+                                      'My accuracy in ${result.test.title} was ${result.accuracyPercent.toStringAsFixed(0)}%. Suggest a 7-day WB revision strategy.',
+                                ),
+                              ),
+                            );
+                          },
+                          child: const Text('Ask AI Sathi →'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: wrongIndices.isEmpty
+                      ? null
+                      : () {
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => LiveTestScreen(
+                                test: result.test,
+                                onlyIndices: wrongIndices,
+                              ),
+                            ),
+                          );
+                        },
+                  child: Text('Re-Attempt Wrong (${wrongIndices.length})'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => SolutionsScreen(result: result),
+                      ),
+                    );
+                  },
+                  child: const Text('View Solutions'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatChip extends StatelessWidget {
+  final String label;
+  final Color bg;
+  final Color fg;
+
+  const _StatChip({required this.label, required this.bg, required this.fg});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: fg),
+      ),
+    );
+  }
+}

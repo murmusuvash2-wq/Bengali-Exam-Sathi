@@ -1,0 +1,206 @@
+enum StudyLanguage { bn, en, both }
+
+class WbExamPreset {
+  final String slug;
+  final String titleEn;
+  final String titleBn;
+  final String subtitle;
+  final String conductingBody;
+  final int totalQuestions;
+  final int durationMinutes;
+  final double positiveMarks;
+  final double negativeMarks;
+
+  const WbExamPreset({
+    required this.slug,
+    required this.titleEn,
+    required this.titleBn,
+    required this.subtitle,
+    required this.conductingBody,
+    required this.totalQuestions,
+    required this.durationMinutes,
+    required this.positiveMarks,
+    required this.negativeMarks,
+  });
+}
+
+class ExamQuestion {
+  final String id;
+  final String examSlug;
+  final String sectionName;
+  final String topic;
+  final String format; // multi_statement, match_list, mcq, numerical, pedagogy
+  final String difficulty;
+  final String questionBn;
+  final String questionEn;
+  final List<String> optionsBn;
+  final List<String> optionsEn;
+  final int correctIndex;
+  final String explanationBn;
+  final String explanationEn;
+  final String sourceTag;
+
+  const ExamQuestion({
+    required this.id,
+    required this.examSlug,
+    required this.sectionName,
+    required this.topic,
+    required this.format,
+    required this.difficulty,
+    required this.questionBn,
+    required this.questionEn,
+    required this.optionsBn,
+    required this.optionsEn,
+    required this.correctIndex,
+    required this.explanationBn,
+    required this.explanationEn,
+    required this.sourceTag,
+  });
+}
+
+class MockTestSummary {
+  final String id;
+  final String examSlug;
+  final String badge;
+  final String title;
+  final String testType; // full_mock, pyp, sectional, live_sunday
+  final int totalQuestions;
+  final int durationMinutes;
+  final double positiveMarks;
+  final double negativeMarks;
+  final double estimatedCutoff;
+  final int? resumeQuestionIndex;
+  final List<ExamQuestion> questions;
+
+  const MockTestSummary({
+    required this.id,
+    required this.examSlug,
+    required this.badge,
+    required this.title,
+    required this.testType,
+    required this.totalQuestions,
+    required this.durationMinutes,
+    required this.positiveMarks,
+    required this.negativeMarks,
+    required this.estimatedCutoff,
+    this.resumeQuestionIndex,
+    required this.questions,
+  });
+}
+
+class CurrentAffairCapsule {
+  final String id;
+  final String dateLabel;
+  final String title;
+  final List<String> bulletsEn;
+  final List<String> bulletsBn;
+
+  const CurrentAffairCapsule({
+    required this.id,
+    required this.dateLabel,
+    required this.title,
+    required this.bulletsEn,
+    required this.bulletsBn,
+  });
+}
+
+class WbExamAlert {
+  final String id;
+  final String body;
+  final String title;
+  final String statusBadge;
+  final String summary;
+  final String deadlineLabel;
+  final String examDateLabel;
+  final String officialUrl;
+
+  const WbExamAlert({
+    required this.id,
+    required this.body,
+    required this.title,
+    required this.statusBadge,
+    required this.summary,
+    required this.deadlineLabel,
+    required this.examDateLabel,
+    required this.officialUrl,
+  });
+}
+
+class StudyPdfItem {
+  final String id;
+  final String title;
+  final String sizeLabel;
+  final String examTag;
+  final bool isSavedOffline;
+
+  const StudyPdfItem({
+    required this.id,
+    required this.title,
+    required this.sizeLabel,
+    required this.examTag,
+    required this.isSavedOffline,
+  });
+}
+
+class TestAttemptResult {
+  final MockTestSummary test;
+  final Map<int, int> selectedAnswers;
+  final Set<int> markedForReview;
+  final int timeSpentSeconds;
+
+  const TestAttemptResult({
+    required this.test,
+    required this.selectedAnswers,
+    required this.markedForReview,
+    required this.timeSpentSeconds,
+  });
+
+  int get correctCount {
+    var count = 0;
+    selectedAnswers.forEach((idx, chosen) {
+      if (idx < test.questions.length &&
+          test.questions[idx].correctIndex == chosen) {
+        count++;
+      }
+    });
+    return count;
+  }
+
+  int get wrongCount {
+    var count = 0;
+    selectedAnswers.forEach((idx, chosen) {
+      if (idx < test.questions.length &&
+          test.questions[idx].correctIndex != chosen) {
+        count++;
+      }
+    });
+    return count;
+  }
+
+  int get skippedCount => test.questions.length - selectedAnswers.length;
+
+  double get score =>
+      (correctCount * test.positiveMarks) - (wrongCount * test.negativeMarks);
+
+  double get maxScore => test.questions.length * test.positiveMarks;
+
+  double get accuracyPercent {
+    final attempted = correctCount + wrongCount;
+    if (attempted == 0) return 0;
+    return (correctCount / attempted) * 100;
+  }
+
+  Map<String, double> get subjectAccuracy {
+    final Map<String, List<bool>> grouped = {};
+    for (var i = 0; i < test.questions.length; i++) {
+      final q = test.questions[i];
+      final chosen = selectedAnswers[i];
+      grouped.putIfAbsent(q.sectionName, () => []);
+      grouped[q.sectionName]!.add(chosen != null && chosen == q.correctIndex);
+    }
+    return grouped.map((sec, outcomes) {
+      final passed = outcomes.where((e) => e).length;
+      return MapEntry(sec, (passed / outcomes.length) * 100);
+    });
+  }
+}

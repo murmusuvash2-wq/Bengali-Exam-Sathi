@@ -1,0 +1,127 @@
+name: Build & Release Android APK + Play Store AAB
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'App version name (e.g. 1.0.0)'
+        required: false
+        default: '1.0.0'
+      build_number:
+        description: 'Build number (integer)'
+        required: false
+        default: '1'
+      flavor:
+        description: 'Build flavor (both, github, playstore)'
+        required: false
+        default: 'both'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install Pillow for Launcher Icons
+        run: python3 -m pip install --quiet pillow
+
+      - name: Prepare Android Project & Signing
+        working-directory: mobile_app
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          flutter create . --platforms android --org com.bengaliexamsathi --project-name bengali_exam_sathi
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > android/release-keystore.jks
+            cat <<EOF > android/key.properties
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=release-keystore.jks
+          EOF
+          fi
+          python3 scripts/configure_android.py
+
+      - name: Resolve Dependencies, Analyze & Test
+        working-directory: mobile_app
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      - name: Build GitHub Release APK (OTA Self-Update Enabled)
+        if: ${{ github.event.inputs.flavor != 'playstore' }}
+        working-directory: mobile_app
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          VERSION_NAME="${{ github.event.inputs.version_name || format('1.0.{0}', github.run_number) }}"
+          BUILD_NUM="${{ github.event.inputs.build_number || github.run_number }}"
+          flutter build apk --release --flavor github \
+            --build-name="$VERSION_NAME" \
+            --build-number="$BUILD_NUM" \
+            --dart-define=APP_FLAVOR=github \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          cp build/app/outputs/flutter-apk/app-github-release.apk ../BengaliExamSathi-v${VERSION_NAME}-github.apk
+
+      - name: Build Play Store AAB (Play Compliant)
+        if: ${{ github.event.inputs.flavor != 'github' }}
+        working-directory: mobile_app
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          VERSION_NAME="${{ github.event.inputs.version_name || format('1.0.{0}', github.run_number) }}"
+          BUILD_NUM="${{ github.event.inputs.build_number || github.run_number }}"
+          flutter build appbundle --release --flavor playstore \
+            --build-name="$VERSION_NAME" \
+            --build-number="$BUILD_NUM" \
+            --dart-define=APP_FLAVOR=playstore \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          cp build/app/outputs/bundle/playstoreRelease/app-playstore-release.aab ../BengaliExamSathi-v${VERSION_NAME}-playstore.aab
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bengali-exam-sathi-android-builds
+          path: |
+            BengaliExamSathi-*.apk
+            BengaliExamSathi-*.aab
+
+      - name: Publish GitHub Release (for Direct APK & In-App OTA Updates)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.event.inputs.version_name || format('1.0.{0}', github.run_number) }}
+          name: Bengali Exam Sathi v${{ github.event.inputs.version_name || format('1.0.{0}', github.run_number) }}
+          body: |
+            Automated build from GitHub Actions:
+            - `BengaliExamSathi-*.apk`: Direct Android install with GitHub Releases OTA update check
+            - `BengaliExamSathi-*.aab`: Google Play Console upload bundle
+          files: |
+            BengaliExamSathi-*.apk
+            BengaliExamSathi-*.aab
