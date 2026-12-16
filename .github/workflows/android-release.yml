@@ -3,6 +3,13 @@ name: Build & Release Android APK + Play Store AAB
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'admin_panel/**'
+      - 'supabase/**'
+      - '.github/workflows/supabase-deploy.yml'
+      - '.github/workflows/admin-ci.yml'
+      - 'README.md'
+      - 'DESIGN.md'
     tags: ['v*']
   workflow_dispatch:
     inputs:
