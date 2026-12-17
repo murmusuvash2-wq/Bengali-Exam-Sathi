@@ -266,3 +266,53 @@ class TestAttemptResult {
     });
   }
 }
+
+class LeaderboardEntry {
+  final int rank;
+  final String name;
+  final String district;
+  final String examSlug;
+  final int totalXp;
+  final int streakDays;
+  final double accuracyPercent;
+  final int testsTaken;
+  final bool isCurrentUser;
+
+  const LeaderboardEntry({
+    required this.rank,
+    required this.name,
+    required this.district,
+    required this.examSlug,
+    required this.totalXp,
+    required this.streakDays,
+    required this.accuracyPercent,
+    required this.testsTaken,
+    this.isCurrentUser = false,
+  });
+
+  LeaderboardEntry copyWith({int? rank}) {
+    return LeaderboardEntry(
+      rank: rank ?? this.rank,
+      name: name,
+      district: district,
+      examSlug: examSlug,
+      totalXp: totalXp,
+      streakDays: streakDays,
+      accuracyPercent: accuracyPercent,
+      testsTaken: testsTaken,
+      isCurrentUser: isCurrentUser,
+    );
+  }
+}
+
+class DailyStudyStat {
+  final String dayLabel;
+  final int solvedCount;
+  final int goalCount;
+
+  const DailyStudyStat({
+    required this.dayLabel,
+    required this.solvedCount,
+    required this.goalCount,
+  });
+}

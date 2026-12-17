@@ -4,6 +4,7 @@ import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/exam_models.dart';
 import '../alerts/wb_alerts_screen.dart';
+import '../profile/profile_leaderboard_screen.dart';
 import '../shared/widgets.dart';
 import '../tests/live_test_screen.dart';
 import '../vault/descriptive_exam_screen.dart';
@@ -187,6 +188,18 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Leaderboard & Report',
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          smoothRoute(
+                            const ProfileLeaderboardScreen(initialTab: 1),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.emoji_events_outlined, size: 22),
+                    ),
+                    IconButton(
                       tooltip: 'WB Exam Alerts',
                       onPressed: () {
                         Navigator.push(
@@ -301,22 +314,49 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.saffronSoftTint,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  '🔥 ${state.streakDays} Days Streak',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelMedium
-                                      ?.copyWith(color: AppColors.reviewAmber),
-                                ),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.saffronSoftTint,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      '🔥 ${state.streakDays} Days Streak',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelMedium
+                                          ?.copyWith(color: AppColors.reviewAmber),
+                                    ),
+                                  ),
+                                  InkWell(
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        smoothRoute(
+                                          const ProfileLeaderboardScreen(
+                                            initialTab: 0,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    child: Text(
+                                      'Report →',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelMedium
+                                          ?.copyWith(
+                                            color: AppColors.bengalIndigo,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 8),
                               Text(

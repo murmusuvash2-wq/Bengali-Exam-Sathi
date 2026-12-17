@@ -9,6 +9,7 @@ import 'features/alerts/settings_screen.dart';
 import 'features/alerts/wb_alerts_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/profile/profile_leaderboard_screen.dart';
 import 'features/shared/widgets.dart';
 import 'features/splash/splash_screen.dart';
 import 'features/tests/revision_hub_screen.dart';
@@ -94,6 +95,7 @@ class _MainShellState extends State<_MainShell> {
       const TestsHubScreen(),
       const AiSathiScreen(),
       const StudyVaultScreen(),
+      const ProfileLeaderboardScreen(),
     ];
 
     return ListenableBuilder(
@@ -136,12 +138,17 @@ class _MainShellState extends State<_MainShell> {
               NavigationDestination(
                 icon: Icon(Icons.school_outlined),
                 selectedIcon: Icon(Icons.school_rounded),
-                label: 'Sathi Mentor',
+                label: 'Mentor',
               ),
               NavigationDestination(
                 icon: Icon(Icons.folder_special_outlined),
                 selectedIcon: Icon(Icons.folder_special_rounded),
                 label: 'Vault',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.emoji_events_outlined),
+                selectedIcon: Icon(Icons.emoji_events_rounded),
+                label: 'Rank',
               ),
             ],
           ),
@@ -189,7 +196,9 @@ class _AppLeftDrawer extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          state.isGuest ? 'Guest Aspirant' : 'Synced Account',
+                          '${state.userName} • ${state.userDistrict}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.labelMedium?.copyWith(
                                 color: AppColors.slateMuted,
                               ),
@@ -221,6 +230,12 @@ class _AppLeftDrawer extends StatelessWidget {
               title: const Text('Dark Mode'),
               value: state.darkMode,
               onChanged: state.setDarkMode,
+            ),
+            ListTile(
+              leading: const Icon(Icons.emoji_events_outlined),
+              title: const Text('Weekly Report & Leaderboard'),
+              subtitle: Text('${state.totalXp} XP • Grade ${state.weeklyGrade}'),
+              onTap: () => onSelectTab(4),
             ),
             ListTile(
               leading: const Icon(Icons.bookmarks_outlined),

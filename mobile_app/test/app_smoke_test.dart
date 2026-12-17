@@ -38,4 +38,22 @@ void main() {
     expect(MockWbData.mathChapters.length, greaterThanOrEqualTo(5));
     expect(MockWbData.staticGkTopics.length, greaterThanOrEqualTo(4));
   });
+
+  test('LeaderboardEntry copyWith preserves fields and updates rank', () {
+    const entry = LeaderboardEntry(
+      rank: 5,
+      name: 'Test Aspirant',
+      district: 'Bankura',
+      examSlug: 'wbcs-prelims',
+      totalXp: 850,
+      streakDays: 10,
+      accuracyPercent: 81.5,
+      testsTaken: 7,
+      isCurrentUser: true,
+    );
+    final updated = entry.copyWith(rank: 2);
+    expect(updated.rank, 2);
+    expect(updated.district, 'Bankura');
+    expect(updated.isCurrentUser, isTrue);
+  });
 }

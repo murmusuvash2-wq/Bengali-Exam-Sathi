@@ -20,7 +20,11 @@ class AppState extends ChangeNotifier {
   String _testsFilterSlug = 'all';
   int _streakDays = 12;
   int _dailyAnswered = 12;
-  final int _dailyGoal = 20;
+  int _dailyGoal = 20;
+  String _userName = 'WB Aspirant';
+  String _userDistrict = 'Kolkata';
+  int _totalXp = 480;
+  List<int> _weeklyDailyCounts = [14, 18, 22, 16, 25, 19, 12];
   final Set<String> _bookmarkedQuestionIds = {};
   final Set<String> _wrongQuestionIds = {};
   final List<TestAttemptResult> _attemptHistory = [];
@@ -46,6 +50,9 @@ class AppState extends ChangeNotifier {
   int get streakDays => _streakDays;
   int get dailyAnswered => _dailyAnswered;
   int get dailyGoal => _dailyGoal;
+  String get userName => _userName;
+  String get userDistrict => _userDistrict;
+  int get totalXp => _totalXp;
   Set<String> get bookmarkedQuestionIds => _bookmarkedQuestionIds;
   Set<String> get wrongQuestionIds => _wrongQuestionIds;
   List<TestAttemptResult> get attemptHistory => List.unmodifiable(_attemptHistory);
@@ -56,6 +63,60 @@ class AppState extends ChangeNotifier {
   CurrentAffairCapsule get todayCapsule => _todayCapsule;
   List<WbExamAlert> get alerts => _alerts;
   List<StudyPdfItem> get pdfNotes => _pdfNotes;
+
+  List<DailyStudyStat> get weeklyDailyStats {
+    const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return List.generate(7, (i) {
+      final count = i < _weeklyDailyCounts.length ? _weeklyDailyCounts[i] : 0;
+      return DailyStudyStat(
+        dayLabel: labels[i],
+        solvedCount: count,
+        goalCount: _dailyGoal,
+      );
+    });
+  }
+
+  int get weeklySolvedTotal =>
+      _weeklyDailyCounts.fold(0, (sum, val) => sum + val);
+
+  double get weeklyAccuracyPercent {
+    if (_attemptHistory.isEmpty) return 74.0;
+    final sum = _attemptHistory.fold<double>(
+      0,
+      (acc, r) => acc + r.accuracyPercent,
+    );
+    return sum / _attemptHistory.length;
+  }
+
+  String get weeklyGrade {
+    final acc = weeklyAccuracyPercent;
+    if (acc >= 85) return 'A+';
+    if (acc >= 75) return 'A';
+    if (acc >= 60) return 'B+';
+    return 'B';
+  }
+
+  Map<String, double> get subjectMasteryMap {
+    if (_attemptHistory.isEmpty) {
+      return {
+        'WB Geography': 82,
+        'Indian History': 76,
+        'Arithmetic': 64,
+        'Polity & Economy': 71,
+        'Current Affairs': 79,
+      };
+    }
+    final Map<String, List<double>> grouped = {};
+    for (final attempt in _attemptHistory) {
+      attempt.subjectAccuracy.forEach((sec, pct) {
+        grouped.putIfAbsent(sec, () => []).add(pct);
+      });
+    }
+    return grouped.map((sec, list) {
+      final avg = list.reduce((a, b) => a + b) / list.length;
+      return MapEntry(sec, avg);
+    });
+  }
 
   WbExamPreset get activePreset => _exams.firstWhere(
         (e) => e.slug == _selectedExamSlug,
@@ -82,6 +143,15 @@ class AppState extends ChangeNotifier {
     _language = StudyLanguage.values[langIdx.clamp(0, 2)];
     _streakDays = prefs.getInt('streak_days') ?? 12;
     _dailyAnswered = prefs.getInt('daily_answered') ?? 12;
+    _dailyGoal = prefs.getInt('daily_goal') ?? 20;
+    _userName = prefs.getString('user_name') ?? 'WB Aspirant';
+    _userDistrict = prefs.getString('user_district') ?? 'Kolkata';
+    _totalXp = prefs.getInt('total_xp') ?? 480;
+    final savedCounts = prefs.getStringList('weekly_daily_counts');
+    if (savedCounts != null && savedCounts.length == 7) {
+      _weeklyDailyCounts =
+          savedCounts.map((e) => int.tryParse(e) ?? 0).toList();
+    }
     _bookmarkedQuestionIds.addAll(prefs.getStringList('bookmarked_q_ids') ?? []);
     _wrongQuestionIds.addAll(prefs.getStringList('wrong_q_ids') ?? []);
     _initialized = true;
@@ -164,14 +234,43 @@ class AppState extends ChangeNotifier {
         }).toList();
 
         if (testRows.isNotEmpty) {
+          final Map<String, List<String>> linkedQuestionIds = {};
+          try {
+            final linkRows = await client
+                .from('mock_test_questions')
+                .select('mock_test_id, question_id, question_order')
+                .order('question_order');
+            for (final link in linkRows) {
+              final testId = link['mock_test_id']?.toString();
+              final qId = link['question_id']?.toString();
+              if (testId != null && qId != null) {
+                linkedQuestionIds.putIfAbsent(testId, () => []).add(qId);
+              }
+            }
+          } catch (_) {
+            // Fall back to exam_slug grouping if table not readable
+          }
+
+          final Map<String, ExamQuestion> byId = {
+            for (final q in parsedQuestions) q.id: q,
+          };
+
           final syncedTests = <MockTestSummary>[];
           for (final t in testRows) {
+            final testId = t['id'].toString();
             final slug = examIdToSlug[t['exam_id']] ?? 'wbcs-prelims';
-            final matchingQs = parsedQuestions.where((q) => q.examSlug == slug).toList();
+            final linkedIds = linkedQuestionIds[testId] ?? [];
+            final linkedQs = linkedIds
+                .map((id) => byId[id])
+                .whereType<ExamQuestion>()
+                .toList();
+            final matchingQs = linkedQs.isNotEmpty
+                ? linkedQs
+                : parsedQuestions.where((q) => q.examSlug == slug).toList();
             if (matchingQs.isEmpty) continue;
             syncedTests.add(
               MockTestSummary(
-                id: t['id'].toString(),
+                id: testId,
                 examSlug: slug,
                 badge: slug.toUpperCase(),
                 title: t['title_en'] as String? ?? 'WB Mock Test',
@@ -265,14 +364,30 @@ class AppState extends ChangeNotifier {
       }
     });
     _dailyAnswered += result.selectedAnswers.length;
+    _totalXp += (result.correctCount * 10) + 25;
+    final dayIdx = (DateTime.now().weekday - 1).clamp(0, 6);
+    _weeklyDailyCounts[dayIdx] += result.selectedAnswers.length;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('daily_answered', _dailyAnswered);
+    await prefs.setInt('total_xp', _totalXp);
+    await prefs.setStringList(
+      'weekly_daily_counts',
+      _weeklyDailyCounts.map((e) => e.toString()).toList(),
+    );
     await prefs.setStringList('wrong_q_ids', _wrongQuestionIds.toList());
     notifyListeners();
 
     if (!AppConfig.hasSupabase) return;
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
+    try {
+      await Supabase.instance.client
+          .from('profiles')
+          .update({'total_xp': _totalXp, 'streak_days': _streakDays})
+          .eq('id', user.id);
+    } catch (_) {
+      // Ignore profile sync errors offline
+    }
     try {
       await Supabase.instance.client.from('test_attempts').insert({
         'user_id': user.id,
@@ -441,9 +556,191 @@ class AppState extends ChangeNotifier {
 
   Future<void> recordAnsweredQuestions(int count) async {
     _dailyAnswered += count;
+    _totalXp += count * 5;
+    final dayIdx = (DateTime.now().weekday - 1).clamp(0, 6);
+    _weeklyDailyCounts[dayIdx] += count;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('daily_answered', _dailyAnswered);
+    await prefs.setInt('total_xp', _totalXp);
+    await prefs.setStringList(
+      'weekly_daily_counts',
+      _weeklyDailyCounts.map((e) => e.toString()).toList(),
+    );
     notifyListeners();
+  }
+
+  Future<void> updateUserProfile({
+    String? name,
+    String? district,
+    String? targetExamSlug,
+    int? dailyGoal,
+  }) async {
+    if (name != null && name.trim().isNotEmpty) {
+      _userName = name.trim();
+    }
+    if (district != null && district.trim().isNotEmpty) {
+      _userDistrict = district.trim();
+    }
+    if (targetExamSlug != null) {
+      _selectedExamSlug = targetExamSlug;
+    }
+    if (dailyGoal != null && dailyGoal >= 5) {
+      _dailyGoal = dailyGoal;
+    }
+    notifyListeners();
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('user_name', _userName);
+    await prefs.setString('user_district', _userDistrict);
+    await prefs.setString('target_exam', _selectedExamSlug);
+    await prefs.setInt('daily_goal', _dailyGoal);
+
+    if (AppConfig.hasSupabase) {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user != null) {
+        try {
+          await Supabase.instance.client.from('profiles').upsert({
+            'id': user.id,
+            'full_name': _userName,
+            'district': _userDistrict,
+            'target_exam_slug': _selectedExamSlug,
+            'daily_goal_qs': _dailyGoal,
+            'total_xp': _totalXp,
+            'streak_days': _streakDays,
+          });
+        } catch (_) {
+          // Keep local updates even if schema migration 004 hasn't run yet
+        }
+      }
+    }
+  }
+
+  Future<List<LeaderboardEntry>> fetchLeaderboard({String examSlug = 'all'}) async {
+    final List<LeaderboardEntry> entries = [];
+    final currentUserId = AppConfig.hasSupabase
+        ? Supabase.instance.client.auth.currentUser?.id
+        : null;
+
+    if (AppConfig.hasSupabase) {
+      try {
+        final rows = await Supabase.instance.client.rpc(
+          'get_weekly_leaderboard',
+          params: {'p_exam_slug': examSlug == 'all' ? null : examSlug},
+        );
+        if (rows is List) {
+          for (final r in rows) {
+            final row = r as Map<String, dynamic>;
+            final uid = row['user_id']?.toString();
+            entries.add(
+              LeaderboardEntry(
+                rank: 0,
+                name: row['display_name'] as String? ?? 'WB Aspirant',
+                district: row['district'] as String? ?? 'Kolkata',
+                examSlug: row['target_exam_slug'] as String? ?? 'wbcs-prelims',
+                totalXp: (row['total_xp'] as num?)?.toInt() ?? 0,
+                streakDays: (row['streak_days'] as num?)?.toInt() ?? 0,
+                accuracyPercent: (row['avg_accuracy'] as num?)?.toDouble() ?? 0,
+                testsTaken: (row['tests_taken'] as num?)?.toInt() ?? 0,
+                isCurrentUser: currentUserId != null && uid == currentUserId,
+              ),
+            );
+          }
+        }
+      } catch (_) {
+        // Fallback to curated WB benchmark leaderboard if RPC not yet deployed
+      }
+    }
+
+    if (entries.isEmpty) {
+      const seed = [
+        LeaderboardEntry(
+          rank: 1,
+          name: 'Anirban Chatterjee',
+          district: 'Howrah',
+          examSlug: 'wbcs-prelims',
+          totalXp: 1420,
+          streakDays: 24,
+          accuracyPercent: 89.5,
+          testsTaken: 14,
+        ),
+        LeaderboardEntry(
+          rank: 2,
+          name: 'Subhamita Das',
+          district: 'Nadia',
+          examSlug: 'anm-gnm',
+          totalXp: 1290,
+          streakDays: 19,
+          accuracyPercent: 86.0,
+          testsTaken: 12,
+        ),
+        LeaderboardEntry(
+          rank: 3,
+          name: 'Souvik Mondal',
+          district: 'Murshidabad',
+          examSlug: 'wbp-constable',
+          totalXp: 1140,
+          streakDays: 16,
+          accuracyPercent: 83.2,
+          testsTaken: 11,
+        ),
+        LeaderboardEntry(
+          rank: 4,
+          name: 'Pritam Mahato',
+          district: 'Purulia',
+          examSlug: 'wbpsc-food-si',
+          totalXp: 960,
+          streakDays: 14,
+          accuracyPercent: 79.4,
+          testsTaken: 9,
+        ),
+        LeaderboardEntry(
+          rank: 5,
+          name: 'Riya Roy',
+          district: 'Darjeeling',
+          examSlug: 'wb-primary-tet',
+          totalXp: 820,
+          streakDays: 11,
+          accuracyPercent: 77.0,
+          testsTaken: 8,
+        ),
+        LeaderboardEntry(
+          rank: 6,
+          name: 'Argha Sen',
+          district: 'Paschim Bardhaman',
+          examSlug: 'wbpsc-clerkship',
+          totalXp: 650,
+          streakDays: 9,
+          accuracyPercent: 74.5,
+          testsTaken: 6,
+        ),
+      ];
+      entries.addAll(
+        seed.where((e) => examSlug == 'all' || e.examSlug == examSlug),
+      );
+    }
+
+    if (!entries.any((e) => e.isCurrentUser) &&
+        (examSlug == 'all' || examSlug == _selectedExamSlug)) {
+      entries.add(
+        LeaderboardEntry(
+          rank: 0,
+          name: '$_userName (You)',
+          district: _userDistrict,
+          examSlug: _selectedExamSlug,
+          totalXp: _totalXp,
+          streakDays: _streakDays,
+          accuracyPercent: weeklyAccuracyPercent,
+          testsTaken: _attemptHistory.length,
+          isCurrentUser: true,
+        ),
+      );
+    }
+
+    entries.sort((a, b) => b.totalXp.compareTo(a.totalXp));
+    return List.generate(
+      entries.length,
+      (i) => entries[i].copyWith(rank: i + 1),
+    );
   }
 
   /// Calls the Supabase `ai-tutor` Edge Function (Gemini API stays server-side).

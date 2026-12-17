@@ -6,8 +6,8 @@ import { AdminShell } from '@/components/AdminShell';
 import { supabase } from '@/lib/supabase';
 
 export default function ReleasesPage() {
-  const [versionName, setVersionName] = useState('1.0.1');
-  const [buildNumber, setBuildNumber] = useState('2');
+  const [versionName, setVersionName] = useState('1.0.12');
+  const [buildNumber, setBuildNumber] = useState('12');
   const [releaseFlavor, setReleaseFlavor] = useState('both');
   const [forceUpdate, setForceUpdate] = useState(false);
   const [status, setStatus] = useState('');
@@ -28,17 +28,17 @@ export default function ReleasesPage() {
 
   return (
     <AdminShell
-      title="GitHub Releases & Play Store OTA"
-      subtitle="Build signed GitHub APK (OTA auto-update) and Play Store AAB from GitHub Actions"
+      title="GitHub Releases & OTA"
+      subtitle="Build signed GitHub APK (OTA auto-update) and Play Store AAB"
     >
-      <div className="bg-white rounded-2xl border border-[#E3E7F0] p-6 max-w-xl space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+      <div className="bg-white rounded-2xl border border-[#E3E7F0] p-4 sm:p-6 max-w-xl space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold mb-1">Version Name</label>
             <input
               value={versionName}
               onChange={(e) => setVersionName(e.target.value)}
-              className="w-full rounded-xl border border-[#E3E7F0] px-3 py-2 text-sm font-mono"
+              className="w-full min-h-[44px] rounded-xl border border-[#E3E7F0] px-3 py-2 text-base sm:text-sm font-mono"
             />
           </div>
           <div>
@@ -46,7 +46,7 @@ export default function ReleasesPage() {
             <input
               value={buildNumber}
               onChange={(e) => setBuildNumber(e.target.value)}
-              className="w-full rounded-xl border border-[#E3E7F0] px-3 py-2 text-sm font-mono"
+              className="w-full min-h-[44px] rounded-xl border border-[#E3E7F0] px-3 py-2 text-base sm:text-sm font-mono"
             />
           </div>
         </div>
@@ -56,7 +56,7 @@ export default function ReleasesPage() {
           <select
             value={releaseFlavor}
             onChange={(e) => setReleaseFlavor(e.target.value)}
-            className="w-full rounded-xl border border-[#E3E7F0] px-3 py-2 text-sm bg-white"
+            className="w-full min-h-[44px] rounded-xl border border-[#E3E7F0] px-3 py-2 text-base sm:text-sm bg-white"
           >
             <option value="both">Both (GitHub Release APK + Play Store AAB)</option>
             <option value="github">GitHub Release APK only (OTA enabled)</option>
@@ -64,24 +64,26 @@ export default function ReleasesPage() {
           </select>
         </div>
 
-        <label className="flex items-center gap-2 text-xs font-medium">
+        <label className="flex items-center gap-2.5 text-xs sm:text-sm font-medium min-h-[40px]">
           <input
             type="checkbox"
             checked={forceUpdate}
             onChange={(e) => setForceUpdate(e.target.checked)}
+            className="w-4 h-4"
           />
           Mark this release as Force Update in Supabase
         </label>
 
         <button
+          type="button"
           onClick={triggerBuild}
-          className="inline-flex items-center gap-2 bg-[#1E3A8A] text-white text-sm font-semibold px-5 py-2.5 rounded-xl"
+          className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 bg-[#1E3A8A] text-white text-sm font-semibold px-5 py-2.5 rounded-xl"
         >
           <Rocket className="w-4 h-4" />
           Trigger GitHub Actions Build
         </button>
 
-        {status && <p className="text-xs text-[#1E3A8A] font-medium">{status}</p>}
+        {status && <p className="text-xs sm:text-sm text-[#1E3A8A] font-medium">{status}</p>}
       </div>
     </AdminShell>
   );
