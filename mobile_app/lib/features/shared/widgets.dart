@@ -99,6 +99,7 @@ class BilingualQuestionText extends StatelessWidget {
   final StudyLanguage language;
   final TextStyle? bnStyle;
   final TextStyle? enStyle;
+  final double? fontScale;
 
   const BilingualQuestionText({
     super.key,
@@ -107,18 +108,20 @@ class BilingualQuestionText extends StatelessWidget {
     required this.language,
     this.bnStyle,
     this.enStyle,
+    this.fontScale,
   });
 
   @override
   Widget build(BuildContext context) {
+    final scale = fontScale ?? AppState.instance.questionFontScale;
     final defaultBn = bnStyle ??
         Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontSize: 16.5,
+              fontSize: 16.5 * scale,
               height: 1.55,
             );
     final defaultEn = enStyle ??
         Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontSize: 15,
+              fontSize: 15 * scale,
               height: 1.5,
             );
 

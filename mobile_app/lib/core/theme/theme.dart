@@ -32,6 +32,30 @@ class AppColors {
   static const Color wrongTint = Color(0xFFFEE2E2);
   static const Color reviewAmber = Color(0xFFB45309);
   static const Color reviewTint = Color(0xFFFEF3C7);
+
+  static bool isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color indigoTintFor(BuildContext context) =>
+      isDark(context) ? const Color(0xFF1D2842) : indigoSoftTint;
+
+  static Color saffronTintFor(BuildContext context) =>
+      isDark(context) ? const Color(0xFF2D2315) : saffronSoftTint;
+
+  static Color correctTintFor(BuildContext context) =>
+      isDark(context) ? const Color(0xFF123020) : correctTint;
+
+  static Color wrongTintFor(BuildContext context) =>
+      isDark(context) ? const Color(0xFF33181A) : wrongTint;
+
+  static Color inkFor(BuildContext context) =>
+      isDark(context) ? darkInk : charcoalInk;
+
+  static Color mutedFor(BuildContext context) =>
+      isDark(context) ? darkMuted : slateMuted;
+
+  static Color borderFor(BuildContext context) =>
+      isDark(context) ? darkBorder : whisperHairline;
 }
 
 class AppTheme {
@@ -39,24 +63,26 @@ class AppTheme {
 
   static TextTheme _buildTextTheme(TextTheme base, Color ink, Color muted) {
     final bengaliBase = GoogleFonts.notoSansBengaliTextTheme(base);
+    final bnFallback = GoogleFonts.notoSansBengali().fontFamily;
+    final fallback = bnFallback != null ? <String>[bnFallback] : null;
     return bengaliBase.copyWith(
       headlineLarge: GoogleFonts.outfit(
         fontSize: 24,
         fontWeight: FontWeight.w700,
         color: ink,
         letterSpacing: -0.3,
-      ),
+      ).copyWith(fontFamilyFallback: fallback),
       headlineMedium: GoogleFonts.outfit(
         fontSize: 20,
         fontWeight: FontWeight.w700,
         color: ink,
         letterSpacing: -0.2,
-      ),
+      ).copyWith(fontFamilyFallback: fallback),
       titleLarge: GoogleFonts.outfit(
         fontSize: 18,
         fontWeight: FontWeight.w600,
         color: ink,
-      ),
+      ).copyWith(fontFamilyFallback: fallback),
       titleMedium: GoogleFonts.notoSansBengali(
         fontSize: 16,
         fontWeight: FontWeight.w600,
@@ -79,12 +105,12 @@ class AppTheme {
         fontSize: 14,
         fontWeight: FontWeight.w600,
         color: ink,
-      ),
+      ).copyWith(fontFamilyFallback: fallback),
       labelMedium: GoogleFonts.plusJakartaSans(
         fontSize: 12,
         fontWeight: FontWeight.w600,
         color: muted,
-      ),
+      ).copyWith(fontFamilyFallback: fallback),
     );
   }
 

@@ -1,5 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/exam_models.dart';
 import '../ai_sathi/ai_sathi_screen.dart';
@@ -25,14 +27,43 @@ class ResultAnalyticsScreen extends StatelessWidget {
       }
     }
 
+    final preset = AppState.instance.exams.firstWhere(
+      (e) => e.slug == result.test.examSlug,
+      orElse: () => AppState.instance.activePreset,
+    );
+    final officialTotal = preset.totalQuestions.clamp(1, 999);
     final cutoffPercent =
-        (result.test.estimatedCutoff / 200.0).clamp(0.0, 1.0);
+        (result.test.estimatedCutoff / officialTotal).clamp(0.0, 1.0);
     final scorePercent = (result.score / result.maxScore.clamp(1, 999)) * 100;
     final clearedDelta = scorePercent - (cutoffPercent * 100);
+    final slowestIdx = result.slowestQuestionIndex;
+    final slowestSec = slowestIdx != null ? result.timeForQuestion(slowestIdx) : 0;
 
     return Scaffold(
       appBar: AppBar(
         title: Text('${result.test.badge} Result'),
+        actions: [
+          IconButton(
+            tooltip: 'Copy Score Card',
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () async {
+              final summary =
+                  'Bengali Exam Sathi Score Card\n'
+                  '${result.test.title}\n'
+                  'Score: ${result.score.toStringAsFixed(2)}/${result.maxScore.toStringAsFixed(0)} '
+                  '(${result.accuracyPercent.toStringAsFixed(1)}% Accuracy)\n'
+                  'Correct: ${result.correctCount} | Wrong: ${result.wrongCount} | Avg: ${avgSec}s/Q';
+              await Clipboard.setData(ClipboardData(text: summary));
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Score Card copied! WhatsApp বা Telegram-এ পেস্ট করুন।'),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -132,44 +163,56 @@ class ResultAnalyticsScreen extends StatelessWidget {
           Card(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Target Cutoff: ${(cutoffPercent * 100).toStringAsFixed(0)}%',
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: clearedDelta >= 0
-                          ? AppColors.correctTint
-                          : AppColors.reviewTint,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      clearedDelta >= 0
-                          ? '+${clearedDelta.toStringAsFixed(1)}% Above'
-                          : '${clearedDelta.toStringAsFixed(1)}% Below',
-                      style: AppTheme.monoStyle(
-                        size: 11.5,
-                        color: clearedDelta >= 0
-                            ? AppColors.correctGreen
-                            : AppColors.reviewAmber,
+                  Row(
+                    children: [
+                      Text(
+                        'Target Cutoff: ${(cutoffPercent * 100).toStringAsFixed(0)}%',
+                        style: Theme.of(context).textTheme.labelLarge,
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: clearedDelta >= 0
+                              ? AppColors.correctTintFor(context)
+                              : AppColors.wrongTintFor(context),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          clearedDelta >= 0
+                              ? '+${clearedDelta.toStringAsFixed(1)}% Above'
+                              : '${clearedDelta.toStringAsFixed(1)}% Below',
+                          style: AppTheme.monoStyle(
+                            size: 11.5,
+                            color: clearedDelta >= 0
+                                ? AppColors.correctGreen
+                                : AppColors.wrongCrimson,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '$avgSec sec/Q',
+                        style: AppTheme.monoStyle(
+                          size: 12.5,
+                          color: AppColors.mutedFor(context),
+                        ),
+                      ),
+                    ],
                   ),
-                  const Spacer(),
-                  Text(
-                    '$avgSec sec/Q',
-                    style: AppTheme.monoStyle(
-                      size: 12.5,
-                      color: AppColors.slateMuted,
+                  if (slowestIdx != null && slowestSec > 0) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'Time Analytics: Slowest was Q.${slowestIdx + 1} (${slowestSec}s)',
+                      style: Theme.of(context).textTheme.labelMedium,
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -248,14 +291,14 @@ class ResultAnalyticsScreen extends StatelessWidget {
 
           // Smart Insight Banner
           Card(
-            color: AppColors.saffronSoftTint,
+            color: AppColors.saffronTintFor(context),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
                   const CircleAvatar(
                     backgroundColor: AppColors.saffronAccent,
-                    child: Icon(Icons.auto_awesome, color: Colors.white),
+                    child: Icon(Icons.lightbulb_outline_rounded, color: Colors.white),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -265,7 +308,7 @@ class ResultAnalyticsScreen extends StatelessWidget {
                         Text(
                           'Smart Insight: Review your ${result.wrongCount} wrong answers to recover lost negative marks.',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: AppColors.charcoalInk,
+                                color: AppColors.inkFor(context),
                               ),
                         ),
                         TextButton(

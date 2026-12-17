@@ -10,11 +10,15 @@ import 'result_analytics_screen.dart';
 class LiveTestScreen extends StatefulWidget {
   final MockTestSummary test;
   final List<int>? onlyIndices;
+  final bool isPracticeMode;
+  final bool restoreSavedDraft;
 
   const LiveTestScreen({
     super.key,
     required this.test,
     this.onlyIndices,
+    this.isPracticeMode = false,
+    this.restoreSavedDraft = false,
   });
 
   @override
@@ -26,9 +30,11 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
   final Map<int, int> _selectedAnswers = {};
   final Set<int> _markedForReview = {};
   final Set<int> _visited = {0};
+  final Map<int, int> _questionTimeSeconds = {};
   int _currentIndex = 0;
   late int _remainingSeconds;
   late final int _totalSeconds;
+  int _elapsedSeconds = 0;
   Timer? _timer;
 
   @override
@@ -44,12 +50,55 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
     }
     _totalSeconds = widget.test.durationMinutes * 60;
     _remainingSeconds = _totalSeconds;
+
+    if (widget.restoreSavedDraft) {
+      final draft = AppState.instance.loadDraftFor(widget.test.id);
+      if (draft != null) {
+        _currentIndex = ((draft['currentIndex'] as num?)?.toInt() ?? 0)
+            .clamp(0, (_questions.length - 1).clamp(0, 999));
+        _remainingSeconds =
+            ((draft['remainingSeconds'] as num?)?.toInt() ?? _totalSeconds)
+                .clamp(10, _totalSeconds);
+        final rawSel = draft['selectedAnswers'];
+        if (rawSel is Map) {
+          rawSel.forEach((k, v) {
+            final idx = int.tryParse(k.toString());
+            final ans = (v as num?)?.toInt();
+            if (idx != null && ans != null) _selectedAnswers[idx] = ans;
+          });
+        }
+        final rawMarked = draft['markedForReview'];
+        if (rawMarked is List) {
+          for (final item in rawMarked) {
+            final idx = (item as num?)?.toInt();
+            if (idx != null) _markedForReview.add(idx);
+          }
+        }
+        final rawTimes = draft['questionTimeSeconds'];
+        if (rawTimes is Map) {
+          rawTimes.forEach((k, v) {
+            final idx = int.tryParse(k.toString());
+            final sec = (v as num?)?.toInt();
+            if (idx != null && sec != null) _questionTimeSeconds[idx] = sec;
+          });
+        }
+        _visited.add(_currentIndex);
+      }
+    }
+
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      if (_remainingSeconds <= 1) {
-        _submitTest();
+      _questionTimeSeconds[_currentIndex] =
+          (_questionTimeSeconds[_currentIndex] ?? 0) + 1;
+      _elapsedSeconds++;
+      if (!widget.isPracticeMode) {
+        if (_remainingSeconds <= 1) {
+          _submitTest();
+        } else {
+          setState(() => _remainingSeconds--);
+        }
       } else {
-        setState(() => _remainingSeconds--);
+        setState(() {});
       }
     });
   }
@@ -74,8 +123,70 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
     });
   }
 
+  Future<void> _pauseAndExit() async {
+    if (!widget.isPracticeMode && _selectedAnswers.isNotEmpty) {
+      await AppState.instance.saveTestDraft(
+        testId: widget.test.id,
+        currentIndex: _currentIndex,
+        remainingSeconds: _remainingSeconds,
+        selectedAnswers: _selectedAnswers,
+        markedForReview: _markedForReview,
+        questionTimeSeconds: _questionTimeSeconds,
+      );
+    }
+    if (mounted) Navigator.pop(context);
+  }
+
+  void _openReportDialog(ExamQuestion q) {
+    final reasons = [
+      'Wrong Answer Key',
+      'Bengali / English Typo',
+      'Outdated Fact / Syllabus',
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Report Question Error (প্রশ্ন রিপোর্ট)',
+                style: Theme.of(ctx).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              ...reasons.map(
+                (r) => ListTile(
+                  leading: const Icon(Icons.flag_outlined, color: AppColors.wrongCrimson),
+                  title: Text(r),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final msg = await AppState.instance.reportQuestionIssue(
+                      question: q,
+                      reason: r,
+                    );
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(msg)),
+                      );
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _submitTest() {
     _timer?.cancel();
+    if (!widget.isPracticeMode) {
+      AppState.instance.clearTestDraft(widget.test.id);
+    }
     AppState.instance.recordAnsweredQuestions(_selectedAnswers.length);
     final effectiveTest = MockTestSummary(
       id: widget.test.id,
@@ -90,11 +201,15 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
       estimatedCutoff: widget.test.estimatedCutoff,
       questions: _questions,
     );
+    final spent = widget.isPracticeMode
+        ? _elapsedSeconds.clamp(1, 7200)
+        : (_totalSeconds - _remainingSeconds).clamp(1, _totalSeconds);
     final result = TestAttemptResult(
       test: effectiveTest,
       selectedAnswers: Map<int, int>.from(_selectedAnswers),
       markedForReview: Set<int>.from(_markedForReview),
-      timeSpentSeconds: (_totalSeconds - _remainingSeconds).clamp(1, _totalSeconds),
+      timeSpentSeconds: spent,
+      questionTimeSeconds: Map<int, int>.from(_questionTimeSeconds),
     );
     AppState.instance.saveTestAttempt(result);
     Navigator.pushReplacement(
@@ -255,7 +370,8 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                     children: [
                       IconButton(
                         visualDensity: VisualDensity.compact,
-                        onPressed: () => Navigator.pop(context),
+                        tooltip: 'Pause & Save',
+                        onPressed: _pauseAndExit,
                         icon: const Icon(Icons.pause_circle_outline_rounded),
                       ),
                       Container(
@@ -264,7 +380,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.indigoSoftTint,
+                          color: AppColors.indigoTintFor(context),
                           borderRadius: BorderRadius.circular(18),
                         ),
                         child: Row(
@@ -277,7 +393,9 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              _formatClock(_remainingSeconds),
+                              widget.isPracticeMode
+                                  ? 'Practice'
+                                  : _formatClock(_remainingSeconds),
                               style: AppTheme.monoStyle(
                                 size: 12.5,
                                 weight: FontWeight.w700,
@@ -291,6 +409,12 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                       const LanguageTogglePill(),
                       IconButton(
                         visualDensity: VisualDensity.compact,
+                        tooltip: 'Font Size (A- / A+)',
+                        onPressed: state.cycleQuestionFontScale,
+                        icon: const Icon(Icons.text_fields_rounded, size: 20),
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
                         onPressed: () => state.toggleBookmark(q.id),
                         icon: Icon(
                           isBookmarked
@@ -302,8 +426,8 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                       ),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(64, 36),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          minimumSize: const Size(60, 36),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
                         ),
                         onPressed: _submitTest,
                         child: const Text('Submit'),
@@ -432,10 +556,23 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      'Q.${_currentIndex + 1}',
+                                      'Q.${_currentIndex + 1} • ${_questionTimeSeconds[_currentIndex] ?? 0}s',
                                       style: AppTheme.monoStyle(
                                         size: 12,
-                                        color: AppColors.slateMuted,
+                                        color: AppColors.mutedFor(context),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    InkWell(
+                                      onTap: () => _openReportDialog(q),
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(4),
+                                        child: Icon(
+                                          Icons.outlined_flag_rounded,
+                                          size: 17,
+                                          color: AppColors.slateMuted,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -454,10 +591,29 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
 
                         ...List.generate(4, (optIdx) {
                           final isSelected = chosen == optIdx;
+                          final showReveal = widget.isPracticeMode && chosen != null;
+                          final isCorrectOpt = optIdx == q.correctIndex;
                           final letter = String.fromCharCode(65 + optIdx);
                           final text = state.language == StudyLanguage.en
                               ? q.optionsEn[optIdx]
                               : q.optionsBn[optIdx];
+
+                          Color cardBg = Theme.of(context).cardTheme.color!;
+                          Color borderCol = AppColors.borderFor(context);
+                          Color? labelColor;
+                          if (showReveal && isCorrectOpt) {
+                            cardBg = AppColors.correctTintFor(context);
+                            borderCol = AppColors.correctGreen;
+                            labelColor = AppColors.correctGreen;
+                          } else if (showReveal && isSelected && !isCorrectOpt) {
+                            cardBg = AppColors.wrongTintFor(context);
+                            borderCol = AppColors.wrongCrimson;
+                            labelColor = AppColors.wrongCrimson;
+                          } else if (isSelected) {
+                            cardBg = AppColors.indigoTintFor(context);
+                            borderCol = AppColors.bengalIndigo;
+                            labelColor = AppColors.bengalIndigo;
+                          }
 
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 10),
@@ -475,30 +631,32 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                   vertical: 14,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? AppColors.indigoSoftTint
-                                      : Theme.of(context).cardTheme.color,
+                                  color: cardBg,
                                   borderRadius: BorderRadius.circular(16),
                                   border: Border.all(
-                                    color: isSelected
-                                        ? AppColors.bengalIndigo
-                                        : AppColors.whisperHairline,
-                                    width: isSelected ? 1.8 : 1,
+                                    color: borderCol,
+                                    width: (isSelected || (showReveal && isCorrectOpt))
+                                        ? 1.8
+                                        : 1,
                                   ),
                                 ),
                                 child: Row(
                                   children: [
                                     CircleAvatar(
                                       radius: 15,
-                                      backgroundColor: isSelected
-                                          ? AppColors.bengalIndigo
-                                          : AppColors.scholarCanvas,
+                                      backgroundColor: (showReveal && isCorrectOpt)
+                                          ? AppColors.correctGreen
+                                          : (showReveal && isSelected && !isCorrectOpt)
+                                              ? AppColors.wrongCrimson
+                                              : isSelected
+                                                  ? AppColors.bengalIndigo
+                                                  : AppColors.scholarCanvas,
                                       child: Text(
                                         letter,
                                         style: AppTheme.monoStyle(
                                           size: 13,
                                           weight: FontWeight.w700,
-                                          color: isSelected
+                                          color: (isSelected || (showReveal && isCorrectOpt))
                                               ? Colors.white
                                               : AppColors.charcoalInk,
                                         ),
@@ -512,16 +670,25 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                             .textTheme
                                             .bodyLarge
                                             ?.copyWith(
-                                              color: isSelected
-                                                  ? AppColors.bengalIndigo
-                                                  : null,
-                                              fontWeight: isSelected
+                                              fontSize: 15.5 * state.questionFontScale,
+                                              color: labelColor,
+                                              fontWeight: (isSelected || (showReveal && isCorrectOpt))
                                                   ? FontWeight.w600
                                                   : FontWeight.w400,
                                             ),
                                       ),
                                     ),
-                                    if (isSelected)
+                                    if (showReveal && isCorrectOpt)
+                                      const Icon(
+                                        Icons.check_circle_rounded,
+                                        color: AppColors.correctGreen,
+                                      )
+                                    else if (showReveal && isSelected && !isCorrectOpt)
+                                      const Icon(
+                                        Icons.cancel_rounded,
+                                        color: AppColors.wrongCrimson,
+                                      )
+                                    else if (isSelected)
                                       const Icon(
                                         Icons.check_circle_outline_rounded,
                                         color: AppColors.bengalIndigo,
@@ -532,6 +699,38 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                             ),
                           );
                         }),
+
+                        // Instant Practice Explanation Card
+                        if (widget.isPracticeMode && chosen != null) ...[
+                          const SizedBox(height: 4),
+                          Card(
+                            color: AppColors.correctTintFor(context),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    state.tr('ব্যাখ্যা ও শর্টকাট', 'Solution & Concept'),
+                                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                          color: AppColors.correctGreen,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    state.language == StudyLanguage.en
+                                        ? q.explanationEn
+                                        : q.explanationBn,
+                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                          color: AppColors.inkFor(context),
+                                          fontSize: 14 * state.questionFontScale,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

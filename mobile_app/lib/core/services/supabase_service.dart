@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -25,6 +26,8 @@ class AppState extends ChangeNotifier {
   String _userDistrict = 'Kolkata';
   int _totalXp = 480;
   List<int> _weeklyDailyCounts = [14, 18, 22, 16, 25, 19, 12];
+  double _questionFontScale = 1.0;
+  final Map<String, Map<String, dynamic>> _savedTestDrafts = {};
   final Set<String> _bookmarkedQuestionIds = {};
   final Set<String> _wrongQuestionIds = {};
   final List<TestAttemptResult> _attemptHistory = [];
@@ -53,7 +56,25 @@ class AppState extends ChangeNotifier {
   String get userName => _userName;
   String get userDistrict => _userDistrict;
   int get totalXp => _totalXp;
+  double get questionFontScale => _questionFontScale;
   Set<String> get bookmarkedQuestionIds => _bookmarkedQuestionIds;
+
+  String tr(String bn, String en) =>
+      _language == StudyLanguage.en ? en : bn;
+
+  double get readinessPercent {
+    final dailyRatio = (_dailyAnswered / _dailyGoal.clamp(1, 500)).clamp(0.0, 1.0);
+    final accRatio = (weeklyAccuracyPercent / 100.0).clamp(0.0, 1.0);
+    final historyBonus = (_attemptHistory.length * 0.04).clamp(0.0, 0.16);
+    return ((0.45 * dailyRatio) + (0.45 * accRatio) + historyBonus).clamp(0.15, 0.99);
+  }
+
+  bool hasDraftFor(String testId) => _savedTestDrafts.containsKey(testId);
+
+  int? savedDraftIndexFor(String testId) =>
+      (_savedTestDrafts[testId]?['currentIndex'] as num?)?.toInt();
+
+  Map<String, dynamic>? loadDraftFor(String testId) => _savedTestDrafts[testId];
   Set<String> get wrongQuestionIds => _wrongQuestionIds;
   List<TestAttemptResult> get attemptHistory => List.unmodifiable(_attemptHistory);
   Set<String> get downloadedPdfIds => _downloadedPdfIds;
@@ -154,6 +175,18 @@ class AppState extends ChangeNotifier {
     }
     _bookmarkedQuestionIds.addAll(prefs.getStringList('bookmarked_q_ids') ?? []);
     _wrongQuestionIds.addAll(prefs.getStringList('wrong_q_ids') ?? []);
+    _questionFontScale = prefs.getDouble('q_font_scale') ?? 1.0;
+    final rawDrafts = prefs.getString('active_test_drafts');
+    if (rawDrafts != null && rawDrafts.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawDrafts) as Map<String, dynamic>;
+        decoded.forEach((k, v) {
+          if (v is Map<String, dynamic>) {
+            _savedTestDrafts[k] = v;
+          }
+        });
+      } catch (_) {}
+    }
     _initialized = true;
     notifyListeners();
 
@@ -341,6 +374,7 @@ class AppState extends ChangeNotifier {
             sizeLabel: p['file_size_label'] as String? ?? '1.5 MB',
             examTag: p['exam_slug'] as String? ?? 'WB Exams',
             isSavedOffline: _downloadedPdfIds.contains(id),
+            fileUrl: p['file_url'] as String?,
           );
         }).toList();
       }
@@ -552,6 +586,68 @@ class AppState extends ChangeNotifier {
       _downloadedPdfIds.add(pdfId);
     }
     notifyListeners();
+  }
+
+  Future<void> cycleQuestionFontScale() async {
+    if (_questionFontScale < 1.1) {
+      _questionFontScale = 1.15;
+    } else if (_questionFontScale < 1.22) {
+      _questionFontScale = 1.28;
+    } else {
+      _questionFontScale = 1.0;
+    }
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble('q_font_scale', _questionFontScale);
+  }
+
+  Future<void> saveTestDraft({
+    required String testId,
+    required int currentIndex,
+    required int remainingSeconds,
+    required Map<int, int> selectedAnswers,
+    required Set<int> markedForReview,
+    required Map<int, int> questionTimeSeconds,
+  }) async {
+    _savedTestDrafts[testId] = {
+      'currentIndex': currentIndex,
+      'remainingSeconds': remainingSeconds,
+      'selectedAnswers': selectedAnswers.map((k, v) => MapEntry('$k', v)),
+      'markedForReview': markedForReview.toList(),
+      'questionTimeSeconds': questionTimeSeconds.map((k, v) => MapEntry('$k', v)),
+    };
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('active_test_drafts', jsonEncode(_savedTestDrafts));
+  }
+
+  Future<void> clearTestDraft(String testId) async {
+    if (_savedTestDrafts.remove(testId) != null) {
+      notifyListeners();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('active_test_drafts', jsonEncode(_savedTestDrafts));
+    }
+  }
+
+  Future<String> reportQuestionIssue({
+    required ExamQuestion question,
+    required String reason,
+  }) async {
+    if (AppConfig.hasSupabase) {
+      try {
+        await Supabase.instance.client.from('ai_chat_messages').insert({
+          if (Supabase.instance.client.auth.currentUser != null)
+            'user_id': Supabase.instance.client.auth.currentUser!.id,
+          'role': 'user',
+          'mode': 'doubt',
+          'content': 'REPORTED QUESTION [${question.id}]: $reason — ${question.questionEn}',
+        });
+      } catch (_) {}
+    }
+    return tr(
+      'ধন্যবাদ! প্রশ্নটি রিভিউয়ের জন্য পাঠানো হয়েছে।',
+      'Reported! Our team will review and fix this question.',
+    );
   }
 
   Future<void> recordAnsweredQuestions(int count) async {

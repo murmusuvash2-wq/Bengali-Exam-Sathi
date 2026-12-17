@@ -132,6 +132,7 @@ class StudyPdfItem {
   final String sizeLabel;
   final String examTag;
   final bool isSavedOffline;
+  final String? fileUrl;
 
   const StudyPdfItem({
     required this.id,
@@ -139,6 +140,7 @@ class StudyPdfItem {
     required this.sizeLabel,
     required this.examTag,
     required this.isSavedOffline,
+    this.fileUrl,
   });
 }
 
@@ -209,13 +211,30 @@ class TestAttemptResult {
   final Map<int, int> selectedAnswers;
   final Set<int> markedForReview;
   final int timeSpentSeconds;
+  final Map<int, int> questionTimeSeconds;
 
   const TestAttemptResult({
     required this.test,
     required this.selectedAnswers,
     required this.markedForReview,
     required this.timeSpentSeconds,
+    this.questionTimeSeconds = const {},
   });
+
+  int timeForQuestion(int index) => questionTimeSeconds[index] ?? 0;
+
+  int? get slowestQuestionIndex {
+    if (questionTimeSeconds.isEmpty) return null;
+    int? maxIdx;
+    int maxSec = -1;
+    questionTimeSeconds.forEach((idx, sec) {
+      if (sec > maxSec) {
+        maxSec = sec;
+        maxIdx = idx;
+      }
+    });
+    return maxIdx;
+  }
 
   int get correctCount {
     var count = 0;

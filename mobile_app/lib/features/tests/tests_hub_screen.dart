@@ -67,16 +67,11 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Mock Tests & PYP',
+                        state.tr('মক টেস্ট ও প্রশ্নপত্র', 'Mock Tests & PYP'),
                         style: Theme.of(context).textTheme.headlineMedium,
                       ),
                     ),
-                    Text(
-                      '6 WB Tracks',
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: AppColors.bengalIndigo,
-                          ),
-                    ),
+                    const LanguageTogglePill(),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -122,7 +117,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                 // Official Pattern Card when a specific WB exam is selected
                 if (selectedPreset != null) ...[
                   Card(
-                    color: AppColors.indigoSoftTint,
+                    color: AppColors.indigoTintFor(context),
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(
@@ -147,7 +142,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                                   '${selectedPreset.totalQuestions} Qs • ${selectedPreset.durationMinutes} mins • +${selectedPreset.positiveMarks} / ${selectedPreset.negativeMarks > 0 ? '-${selectedPreset.negativeMarks}' : 'No Negative'}',
                                   style: AppTheme.monoStyle(
                                     size: 11.5,
-                                    color: AppColors.charcoalInk,
+                                    color: AppColors.inkFor(context),
                                   ),
                                 ),
                               ],
@@ -260,7 +255,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Organized WB Exam Series',
+                      state.tr('পশ্চিমবঙ্গ মক টেস্ট সিরিজ', 'Organized WB Exam Series'),
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     Text(
@@ -308,12 +303,20 @@ class _TestSeriesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final state = AppState.instance;
+    final hasDraft = state.hasDraftFor(test.id);
+    final draftQ = (state.savedDraftIndexFor(test.id) ?? 0) + 1;
     final negText = test.negativeMarks > 0
         ? '-${test.negativeMarks} Neg'
         : 'No Negative';
     return TactileScaleTap(
       onTap: () {
-        Navigator.push(context, smoothRoute(LiveTestScreen(test: test)));
+        Navigator.push(
+          context,
+          smoothRoute(
+            LiveTestScreen(test: test, restoreSavedDraft: hasDraft),
+          ),
+        );
       },
       child: Card(
         margin: const EdgeInsets.only(bottom: 12),
@@ -328,7 +331,7 @@ class _TestSeriesCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.indigoSoftTint,
+                      color: AppColors.indigoTintFor(context),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -342,7 +345,7 @@ class _TestSeriesCard extends StatelessWidget {
                     'Cutoff: ${test.estimatedCutoff.toStringAsFixed(1)}',
                     style: AppTheme.monoStyle(
                       size: 12,
-                      color: AppColors.slateMuted,
+                      color: AppColors.mutedFor(context),
                     ),
                   ),
                 ],
@@ -360,21 +363,43 @@ class _TestSeriesCard extends StatelessWidget {
                     ),
               ),
               const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      smoothRoute(LiveTestScreen(test: test)),
-                    );
-                  },
-                  child: Text(
-                    test.resumeQuestionIndex != null
-                        ? 'Resume Practice'
-                        : 'Start Test →',
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          smoothRoute(
+                            LiveTestScreen(test: test, isPracticeMode: true),
+                          ),
+                        );
+                      },
+                      child: Text(state.tr('প্র্যাকটিস মোড', 'Practice')),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          smoothRoute(
+                            LiveTestScreen(
+                              test: test,
+                              restoreSavedDraft: hasDraft,
+                            ),
+                          ),
+                        );
+                      },
+                      child: Text(
+                        hasDraft
+                            ? 'Resume Q.$draftQ →'
+                            : state.tr('মক টেস্ট দিন →', 'Start Exam →'),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

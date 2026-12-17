@@ -124,31 +124,31 @@ class _MainShellState extends State<_MainShell> {
               HapticFeedback.selectionClick();
               setState(() => _tab = i);
             },
-            destinations: const [
+            destinations: [
               NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
-                label: 'Home',
+                icon: const Icon(Icons.home_outlined),
+                selectedIcon: const Icon(Icons.home_rounded),
+                label: state.tr('হোম', 'Home'),
               ),
               NavigationDestination(
-                icon: Icon(Icons.quiz_outlined),
-                selectedIcon: Icon(Icons.quiz_rounded),
-                label: 'Tests',
+                icon: const Icon(Icons.quiz_outlined),
+                selectedIcon: const Icon(Icons.quiz_rounded),
+                label: state.tr('টেস্ট', 'Tests'),
               ),
               NavigationDestination(
-                icon: Icon(Icons.school_outlined),
-                selectedIcon: Icon(Icons.school_rounded),
-                label: 'Mentor',
+                icon: const Icon(Icons.school_outlined),
+                selectedIcon: const Icon(Icons.school_rounded),
+                label: state.tr('মেন্টর', 'Mentor'),
               ),
               NavigationDestination(
-                icon: Icon(Icons.folder_special_outlined),
-                selectedIcon: Icon(Icons.folder_special_rounded),
-                label: 'Vault',
+                icon: const Icon(Icons.folder_special_outlined),
+                selectedIcon: const Icon(Icons.folder_special_rounded),
+                label: state.tr('ভল্ট', 'Vault'),
               ),
               NavigationDestination(
-                icon: Icon(Icons.emoji_events_outlined),
-                selectedIcon: Icon(Icons.emoji_events_rounded),
-                label: 'Rank',
+                icon: const Icon(Icons.emoji_events_outlined),
+                selectedIcon: const Icon(Icons.emoji_events_rounded),
+                label: state.tr('র‍্যাংক', 'Rank'),
               ),
             ],
           ),

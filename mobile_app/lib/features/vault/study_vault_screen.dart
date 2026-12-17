@@ -331,12 +331,57 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              leading: const CircleAvatar(
-                backgroundColor: AppColors.wrongTint,
-                child: Icon(Icons.picture_as_pdf_outlined, color: AppColors.wrongCrimson),
+              leading: CircleAvatar(
+                backgroundColor: AppColors.wrongTintFor(context),
+                child: const Icon(Icons.picture_as_pdf_outlined, color: AppColors.wrongCrimson),
               ),
               title: Text(pdf.title),
               subtitle: Text('${pdf.sizeLabel} • ${saved ? 'Saved Offline' : pdf.examTag}'),
+              onTap: () {
+                showModalBottomSheet<void>(
+                  context: context,
+                  builder: (ctx) => SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(pdf.title, style: Theme.of(ctx).textTheme.titleLarge),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${pdf.examTag} • ${pdf.sizeLabel}',
+                            style: Theme.of(ctx).textTheme.labelMedium,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Quick Revision Summary: এই নোটসের অধ্যায়ভিত্তিক শর্টকাট ফর্মুলা ও বাছাই করা GK পয়েন্ট এখন অ্যাপের Math & WB GK Pattern সেকশনে অফলাইনেই পড়তে পারবেন।',
+                            style: Theme.of(ctx).textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: 14),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: () {
+                                Navigator.pop(ctx);
+                                Navigator.push(
+                                  context,
+                                  smoothRoute(
+                                    PatternNotesScreen(
+                                      initialTab: pdf.id == 'pdf-2' ? 0 : 1,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: const Text('Open Offline Notes Reader →'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
               trailing: IconButton(
                 onPressed: () => state.togglePdfOffline(pdf.id),
                 icon: Icon(

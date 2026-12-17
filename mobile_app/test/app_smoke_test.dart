@@ -56,4 +56,17 @@ void main() {
     expect(updated.district, 'Bankura');
     expect(updated.isCurrentUser, isTrue);
   });
+
+  test('Per-question time analytics tracks slowest question accurately', () {
+    final testSummary = MockWbData.mockTests.first;
+    final result = TestAttemptResult(
+      test: testSummary,
+      selectedAnswers: const {0: 0, 1: 1},
+      markedForReview: const {},
+      timeSpentSeconds: 95,
+      questionTimeSeconds: const {0: 18, 1: 52, 2: 25},
+    );
+    expect(result.timeForQuestion(1), 52);
+    expect(result.slowestQuestionIndex, 1);
+  });
 }

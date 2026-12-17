@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/exam_models.dart';
@@ -98,19 +99,38 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
       builder: (context, _) {
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Report, Rank & Profile'),
-            actions: const [
-              Padding(
+            title: Text(state.tr('রিপোর্ট, র‍্যাংক ও প্রোফাইল', 'Report, Rank & Profile')),
+            actions: [
+              IconButton(
+                tooltip: 'Share Weekly Report',
+                icon: const Icon(Icons.share_outlined),
+                onPressed: () async {
+                  final text =
+                      'Bengali Exam Sathi — Weekly Report Card\n'
+                      '${state.userName} (${state.userDistrict})\n'
+                      'Grade: ${state.weeklyGrade} | XP: ${state.totalXp} | Streak: ${state.streakDays}d\n'
+                      'Weekly Solved: ${state.weeklySolvedTotal} Qs | Accuracy: ${state.weeklyAccuracyPercent.toStringAsFixed(0)}%';
+                  await Clipboard.setData(ClipboardData(text: text));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Weekly Report Card copied! বন্ধুদের সাথে শেয়ার করুন।'),
+                      ),
+                    );
+                  }
+                },
+              ),
+              const Padding(
                 padding: EdgeInsets.only(right: 12),
                 child: LanguageTogglePill(),
               ),
             ],
             bottom: TabBar(
               controller: _tabController,
-              tabs: const [
-                Tab(text: 'Weekly Report'),
-                Tab(text: 'Leaderboard'),
-                Tab(text: 'My Profile'),
+              tabs: [
+                Tab(text: state.tr('সাপ্তাহিক রিপোর্ট', 'Weekly Report')),
+                Tab(text: state.tr('লিডারবোর্ড', 'Leaderboard')),
+                Tab(text: state.tr('প্রোফাইল', 'My Profile')),
               ],
             ),
           ),
@@ -220,28 +240,28 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
             childAspectRatio: 1.85,
             children: [
               _ReportStatTile(
-                label: 'Solved This Week',
+                label: state.tr('এই সপ্তাহে সল্ভড', 'Solved This Week'),
                 value: '${state.weeklySolvedTotal} Qs',
                 color: AppColors.bengalIndigo,
-                bg: AppColors.indigoSoftTint,
+                bg: AppColors.indigoTintFor(context),
               ),
               _ReportStatTile(
-                label: 'Weekly Accuracy',
+                label: state.tr('সাপ্তাহিক একুরেসি', 'Weekly Accuracy'),
                 value: '${state.weeklyAccuracyPercent.toStringAsFixed(0)}%',
                 color: AppColors.correctGreen,
-                bg: AppColors.correctTint,
+                bg: AppColors.correctTintFor(context),
               ),
               _ReportStatTile(
-                label: 'Mocks Completed',
+                label: state.tr('মক টেস্ট সম্পন্ন', 'Mocks Completed'),
                 value: '${state.attemptHistory.length} Tests',
                 color: AppColors.saffronAccent,
-                bg: AppColors.saffronSoftTint,
+                bg: AppColors.saffronTintFor(context),
               ),
               _ReportStatTile(
-                label: 'Daily Goal',
+                label: state.tr('দৈনিক টার্গেট', 'Daily Goal'),
                 value: '${state.dailyAnswered}/${state.dailyGoal} Qs',
-                color: AppColors.charcoalInk,
-                bg: AppColors.scholarCanvas,
+                color: AppColors.inkFor(context),
+                bg: Theme.of(context).cardTheme.color ?? AppColors.scholarCanvas,
               ),
             ],
           ),
@@ -380,7 +400,7 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.saffronSoftTint,
+                      color: AppColors.saffronTintFor(context),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
@@ -393,8 +413,8 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                         Expanded(
                           child: Text(
                             'Focus Next: $weakSubject প্রশ্ন বেশি করে রিভিশন দিন।',
-                            style: const TextStyle(
-                              color: AppColors.charcoalInk,
+                            style: TextStyle(
+                              color: AppColors.inkFor(context),
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -477,7 +497,7 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.indigoSoftTint,
+                color: AppColors.indigoTintFor(context),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(

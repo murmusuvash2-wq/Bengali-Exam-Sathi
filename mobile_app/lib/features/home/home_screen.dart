@@ -111,11 +111,13 @@ class _HomeScreenState extends State<HomeScreen> {
         final preset = state.activePreset;
         final q = _searchQuery.trim().toLowerCase();
         final filteredPresets = state.exams.where((e) {
-          if (q.isEmpty) return true;
+          if (q.isEmpty) return e.slug != 'wb-special-gk';
           return e.titleEn.toLowerCase().contains(q) ||
+              e.titleBn.toLowerCase().contains(q) ||
               e.subtitle.toLowerCase().contains(q) ||
               e.conductingBody.toLowerCase().contains(q);
         }).toList();
+        final latestAlert = state.alerts.isNotEmpty ? state.alerts.first : null;
 
         final matchingTests = q.isEmpty
             ? <MockTestSummary>[]
@@ -260,7 +262,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Row(
                       children: [
                         TweenAnimationBuilder<double>(
-                          tween: Tween(begin: 0, end: 0.68),
+                          tween: Tween(begin: 0, end: state.readinessPercent),
                           duration: const Duration(milliseconds: 650),
                           curve: Curves.easeOutCubic,
                           builder: (context, val, _) {
@@ -406,11 +408,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Daily Micro-Learning',
+                      state.tr('দৈনিক অনুশীলন', 'Daily Micro-Learning'),
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     Text(
-                      'Updated 6:00 AM',
+                      state.tr('লাইভ সিঙ্কড', 'Updated 6:00 AM'),
                       style: Theme.of(context).textTheme.labelMedium,
                     ),
                   ],
@@ -420,9 +422,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Expanded(
                       child: _MicroActionCard(
-                        badge: '5 mins • বাংলা',
-                        title: 'Daily Speed Quiz',
-                        buttonLabel: 'Start',
+                        badge: state.tr('৫ মিনিট • বাংলা/EN', '5 mins • বাংলা'),
+                        title: state.tr('দৈনিক স্পিড কুইজ', 'Daily Speed Quiz'),
+                        buttonLabel: state.tr('শুরু করুন', 'Start'),
                         isPrimary: true,
                         onTap: () => _startQuickMock(context),
                       ),
@@ -430,9 +432,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _MicroActionCard(
-                        badge: 'WB & National',
-                        title: 'Current Affairs',
-                        buttonLabel: 'Read Now',
+                        badge: state.tr('বাংলা ও জাতীয়', 'WB & National'),
+                        title: state.tr('সাম্প্রতিক ঘটনাবলি', 'Current Affairs'),
+                        buttonLabel: state.tr('পড়ুন', 'Read Now'),
                         isPrimary: false,
                         onTap: () => widget.onSwitchTab(3),
                       ),
@@ -446,7 +448,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Target WB Exams',
+                      state.tr('পশ্চিমবঙ্গ সরকারি পরীক্ষা', 'Target WB Exams'),
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     TextButton(
@@ -454,7 +456,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         state.setTestsFilter('all');
                         widget.onSwitchTab(1);
                       },
-                      child: const Text('See All >'),
+                      child: Text(state.tr('সব দেখুন >', 'See All >')),
                     ),
                   ],
                 ),
@@ -520,63 +522,68 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Upcoming WB Exam Alert Banner
-                TactileScaleTap(
-                  onTap: () {
-                    Navigator.push(context, smoothRoute(const WbAlertsScreen()));
-                  },
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        children: [
-                          const CircleAvatar(
-                            backgroundColor: AppColors.wrongTint,
-                            child: Icon(
-                              Icons.campaign_rounded,
-                              color: AppColors.wrongCrimson,
+                // Live WB Exam Alert Banner (synced with Supabase wb_exam_alerts)
+                if (latestAlert != null)
+                  TactileScaleTap(
+                    onTap: () {
+                      Navigator.push(context, smoothRoute(const WbAlertsScreen()));
+                    },
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              backgroundColor: AppColors.wrongTintFor(context),
+                              child: const Icon(
+                                Icons.campaign_rounded,
+                                color: AppColors.wrongCrimson,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'WBPSC Clerkship Form & Syllabus',
-                                  style: Theme.of(context).textTheme.labelLarge,
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  'Last Date: 28 May • Part I & II',
-                                  style: Theme.of(context).textTheme.labelMedium,
-                                ),
-                              ],
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    latestAlert.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.labelLarge,
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${latestAlert.statusBadge} • ${latestAlert.deadlineLabel}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.labelMedium,
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.indigoTintFor(context),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                state.tr('দেখুন →', 'View →'),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium
+                                    ?.copyWith(color: AppColors.bengalIndigo),
+                              ),
                             ),
-                            decoration: BoxDecoration(
-                              color: AppColors.indigoSoftTint,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              'View →',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.copyWith(color: AppColors.bengalIndigo),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -606,7 +613,9 @@ class _MicroActionCard extends StatelessWidget {
     return TactileScaleTap(
       onTap: onTap,
       child: Card(
-        color: isPrimary ? AppColors.indigoSoftTint : AppColors.saffronSoftTint,
+        color: isPrimary
+            ? AppColors.indigoTintFor(context)
+            : AppColors.saffronTintFor(context),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -614,6 +623,8 @@ class _MicroActionCard extends StatelessWidget {
             children: [
               Text(
                 badge,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       color: isPrimary
                           ? AppColors.bengalIndigo
@@ -623,8 +634,10 @@ class _MicroActionCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppColors.charcoalInk,
+                      color: AppColors.inkFor(context),
                       fontWeight: FontWeight.w700,
                     ),
               ),
