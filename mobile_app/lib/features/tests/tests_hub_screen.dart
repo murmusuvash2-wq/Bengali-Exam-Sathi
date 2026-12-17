@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/exam_models.dart';
+import '../shared/widgets.dart';
 import 'live_test_screen.dart';
 
 class TestsHubScreen extends StatefulWidget {
@@ -204,10 +205,8 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                             onPressed: () {
                               Navigator.push(
                                 context,
-                                MaterialPageRoute<void>(
-                                  builder: (_) => LiveTestScreen(
-                                    test: state.mockTests.first,
-                                  ),
+                                smoothRoute(
+                                  LiveTestScreen(test: state.mockTests.first),
                                 ),
                               );
                             },
@@ -275,70 +274,73 @@ class _TestSeriesCard extends StatelessWidget {
     final negText = test.negativeMarks > 0
         ? '-${test.negativeMarks} Neg'
         : 'No Negative';
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.indigoSoftTint,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    test.badge,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: AppColors.bengalIndigo,
-                        ),
-                  ),
-                ),
-                Text(
-                  'Cutoff: ${test.estimatedCutoff.toStringAsFixed(1)}',
-                  style: AppTheme.monoStyle(
-                    size: 12,
-                    color: AppColors.slateMuted,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              test.title,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '${test.questions.length} Practice Qs • Official ${test.totalQuestions}Q (${test.durationMinutes}m) • $negText',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontSize: 13.5,
-                  ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => LiveTestScreen(test: test),
+    return TactileScaleTap(
+      onTap: () {
+        Navigator.push(context, smoothRoute(LiveTestScreen(test: test)));
+      },
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.indigoSoftTint,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                  );
-                },
-                child: Text(
-                  test.resumeQuestionIndex != null
-                      ? 'Resume Practice'
-                      : 'Start Test →',
+                    child: Text(
+                      test.badge,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: AppColors.bengalIndigo,
+                          ),
+                    ),
+                  ),
+                  Text(
+                    'Cutoff: ${test.estimatedCutoff.toStringAsFixed(1)}',
+                    style: AppTheme.monoStyle(
+                      size: 12,
+                      color: AppColors.slateMuted,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                test.title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${test.questions.length} Practice Qs • Official ${test.totalQuestions}Q (${test.durationMinutes}m) • $negText',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontSize: 13.5,
+                    ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      smoothRoute(LiveTestScreen(test: test)),
+                    );
+                  },
+                  child: Text(
+                    test.resumeQuestionIndex != null
+                        ? 'Resume Practice'
+                        : 'Start Test →',
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

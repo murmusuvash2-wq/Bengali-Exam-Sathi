@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Unified design tokens from DESIGN.md for Bengali Exam Sathi.
-/// Primary: Deep Bengal Indigo (#1E3A8A)
-/// Accent: Saffron Amber (#D97706)
+/// Simple, high-legibility Noto Sans Bengali for exam questions + Outfit/Plus Jakarta Sans for UI.
 class AppColors {
   AppColors._();
 
@@ -39,8 +38,8 @@ class AppTheme {
   AppTheme._();
 
   static TextTheme _buildTextTheme(TextTheme base, Color ink, Color muted) {
-    final bodyBase = GoogleFonts.hindSiliguriTextTheme(base);
-    return bodyBase.copyWith(
+    final bengaliBase = GoogleFonts.notoSansBengaliTextTheme(base);
+    return bengaliBase.copyWith(
       headlineLarge: GoogleFonts.outfit(
         fontSize: 24,
         fontWeight: FontWeight.w700,
@@ -58,20 +57,20 @@ class AppTheme {
         fontWeight: FontWeight.w600,
         color: ink,
       ),
-      titleMedium: GoogleFonts.hindSiliguri(
+      titleMedium: GoogleFonts.notoSansBengali(
         fontSize: 16,
         fontWeight: FontWeight.w600,
         color: ink,
-        height: 1.4,
+        height: 1.5,
       ),
-      bodyLarge: GoogleFonts.hindSiliguri(
+      bodyLarge: GoogleFonts.notoSansBengali(
         fontSize: 16,
         fontWeight: FontWeight.w400,
         color: ink,
-        height: 1.55,
+        height: 1.6,
       ),
-      bodyMedium: GoogleFonts.hindSiliguri(
-        fontSize: 15,
+      bodyMedium: GoogleFonts.notoSansBengali(
+        fontSize: 14.5,
         fontWeight: FontWeight.w400,
         color: muted,
         height: 1.5,

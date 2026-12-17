@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'core/services/ota_update_service.dart';
 import 'core/services/supabase_service.dart';
 import 'core/theme/theme.dart';
+import 'data/models/exam_models.dart';
 import 'features/ai_sathi/ai_sathi_screen.dart';
+import 'features/alerts/settings_screen.dart';
+import 'features/alerts/wb_alerts_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/shared/widgets.dart';
 import 'features/splash/splash_screen.dart';
 import 'features/tests/tests_hub_screen.dart';
 import 'features/vault/study_vault_screen.dart';
@@ -71,44 +77,190 @@ class _MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<_MainShell> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
   int _tab = 0;
 
   @override
   Widget build(BuildContext context) {
+    final state = AppState.instance;
     final pages = [
-      HomeScreen(onSwitchTab: (i) => setState(() => _tab = i)),
+      HomeScreen(
+        onSwitchTab: (i) => setState(() => _tab = i),
+        onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer(),
+      ),
       const TestsHubScreen(),
       const AiSathiScreen(),
       const StudyVaultScreen(),
     ];
 
-    return Scaffold(
-      body: IndexedStack(index: _tab, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) {
+        return Scaffold(
+          key: _scaffoldKey,
+          drawer: _AppLeftDrawer(
+            onSelectTab: (i) {
+              Navigator.pop(context);
+              setState(() => _tab = i);
+            },
           ),
-          NavigationDestination(
-            icon: Icon(Icons.quiz_outlined),
-            selectedIcon: Icon(Icons.quiz_rounded),
-            label: 'Tests',
+          body: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 160),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeOutCubic,
+            child: KeyedSubtree(
+              key: ValueKey(_tab),
+              child: pages[_tab],
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.smart_toy_outlined),
-            selectedIcon: Icon(Icons.smart_toy_rounded),
-            label: 'AI Sathi',
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: (i) {
+              HapticFeedback.selectionClick();
+              setState(() => _tab = i);
+            },
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: 'Home',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.quiz_outlined),
+                selectedIcon: Icon(Icons.quiz_rounded),
+                label: 'Tests',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.smart_toy_outlined),
+                selectedIcon: Icon(Icons.smart_toy_rounded),
+                label: 'AI Sathi',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.folder_special_outlined),
+                selectedIcon: Icon(Icons.folder_special_rounded),
+                label: 'Vault',
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.folder_special_outlined),
-            selectedIcon: Icon(Icons.folder_special_rounded),
-            label: 'Vault',
-          ),
-        ],
+        );
+      },
+    );
+  }
+}
+
+class _AppLeftDrawer extends StatelessWidget {
+  final ValueChanged<int> onSelectTab;
+
+  const _AppLeftDrawer({required this.onSelectTab});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppState.instance;
+    final preset = state.activePreset;
+
+    return Drawer(
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.indigoSoftTint,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(
+                children: [
+                  const BrandLogoIcon(size: 46, radius: 12),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Bengali Exam Sathi',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: AppColors.bengalIndigo,
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          state.isGuest ? 'Guest Aspirant' : 'Synced Account',
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                color: AppColors.slateMuted,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              leading: const Icon(Icons.flag_outlined),
+              title: const Text('Target Exam'),
+              subtitle: Text(preset.titleEn),
+              onTap: () => onSelectTab(1),
+            ),
+            ListTile(
+              leading: const Icon(Icons.translate_rounded),
+              title: const Text('Question Language'),
+              subtitle: Text(
+                state.language == StudyLanguage.en ? 'English' : 'বাংলা (Default)',
+              ),
+              trailing: const LanguageTogglePill(),
+              onTap: state.toggleBnEn,
+            ),
+            SwitchListTile(
+              secondary: const Icon(Icons.dark_mode_outlined),
+              title: const Text('Dark Mode'),
+              value: state.darkMode,
+              onChanged: state.setDarkMode,
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.notifications_none_rounded),
+              title: const Text('WB Exam Job Alerts'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(context, smoothRoute(const WbAlertsScreen()));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.system_update_rounded),
+              title: const Text('Check App Update'),
+              onTap: () async {
+                Navigator.pop(context);
+                final info = await OtaUpdateService.checkForUpdate();
+                if (context.mounted) {
+                  await OtaUpdateService.showUpdateModal(context, info);
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.tune_rounded),
+              title: const Text('All Settings'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(context, smoothRoute(const SettingsScreen()));
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.logout_rounded, color: AppColors.wrongCrimson),
+              title: const Text(
+                'Sign Out',
+                style: TextStyle(color: AppColors.wrongCrimson),
+              ),
+              onTap: () async {
+                Navigator.pop(context);
+                await state.signOut();
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

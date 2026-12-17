@@ -15,10 +15,14 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> {
   String _version = 'v1.0.0';
+  bool _entered = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _entered = true);
+    });
     _bootstrap();
   }
 
@@ -39,54 +43,77 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-          child: Column(
-            children: [
-              const Spacer(flex: 3),
-              const BrandLogoIcon(size: 88, radius: 22),
-              const SizedBox(height: 22),
-              Text(
-                'Bengali Exam Sathi',
-                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
+        child: SizedBox(
+          width: double.infinity,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const Spacer(flex: 3),
+                AnimatedOpacity(
+                  opacity: _entered ? 1 : 0,
+                  duration: Duration(milliseconds: reduceMotion ? 0 : 350),
+                  curve: Curves.easeOutCubic,
+                  child: AnimatedScale(
+                    scale: (_entered || reduceMotion) ? 1.0 : 0.96,
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 350),
+                    curve: Curves.easeOutCubic,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const BrandLogoIcon(size: 88, radius: 22),
+                        const SizedBox(height: 22),
+                        Text(
+                          'Bengali Exam Sathi',
+                          style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                                fontSize: 26,
+                                fontWeight: FontWeight.w800,
+                              ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'সরকারি চাকরির বিশ্বস্ত সাথী',
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                color: AppColors.slateMuted,
+                              ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'সরকারি চাকরির বিশ্বস্ত সাথী',
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppColors.slateMuted,
-                    ),
-                textAlign: TextAlign.center,
-              ),
-              const Spacer(flex: 3),
-              SizedBox(
-                width: 150,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: const LinearProgressIndicator(minHeight: 4),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'West Bengal Govt Exams • WBCS • WBP • TET',
-                style: Theme.of(context).textTheme.labelMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                _version,
-                style: AppTheme.monoStyle(
-                  size: 12,
-                  color: AppColors.slateMuted,
+                const Spacer(flex: 3),
+                SizedBox(
+                  width: 150,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: const LinearProgressIndicator(minHeight: 4),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 14),
+                Text(
+                  'West Bengal Govt Exams • WBCS • WBP • TET',
+                  style: Theme.of(context).textTheme.labelMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _version,
+                  style: AppTheme.monoStyle(
+                    size: 12,
+                    color: AppColors.slateMuted,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
           ),
         ),
       ),

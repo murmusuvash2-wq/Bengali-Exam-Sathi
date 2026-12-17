@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/exam_models.dart';
@@ -23,19 +24,9 @@ class BrandLogoIcon extends StatelessWidget {
   }
 }
 
+/// Real-exam style segmented switch: switches cleanly between বাংলা and EN.
 class LanguageTogglePill extends StatelessWidget {
   const LanguageTogglePill({super.key});
-
-  String _label(StudyLanguage lang) {
-    switch (lang) {
-      case StudyLanguage.bn:
-        return 'বাং';
-      case StudyLanguage.en:
-        return 'EN';
-      case StudyLanguage.both:
-        return 'বাং | EN';
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,28 +35,60 @@ class LanguageTogglePill extends StatelessWidget {
       listenable: state,
       builder: (context, _) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
+        final isEn = state.language == StudyLanguage.en;
         return InkWell(
-          onTap: state.cycleLanguage,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            state.toggleBnEn();
+          },
           borderRadius: BorderRadius.circular(20),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.darkCard : AppColors.purePaper,
+              color: isDark ? AppColors.darkCard : AppColors.scholarCanvas,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: isDark ? AppColors.darkBorder : AppColors.whisperHairline,
               ),
             ),
-            child: Text(
-              _label(state.language),
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: isDark ? AppColors.darkInk : AppColors.bengalIndigo,
-                    fontWeight: FontWeight.w700,
-                  ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _SegSegment(label: 'বাং', active: !isEn),
+                _SegSegment(label: 'EN', active: isEn),
+              ],
             ),
           ),
         );
       },
+    );
+  }
+}
+
+class _SegSegment extends StatelessWidget {
+  final String label;
+  final bool active;
+
+  const _SegSegment({required this.label, required this.active});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeOutCubic,
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: active ? AppColors.bengalIndigo : Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: active ? Colors.white : AppColors.slateMuted,
+        ),
+      ),
     );
   }
 }
@@ -91,27 +114,96 @@ class BilingualQuestionText extends StatelessWidget {
     final defaultBn = bnStyle ??
         Theme.of(context).textTheme.titleMedium?.copyWith(
               fontSize: 16.5,
-              height: 1.5,
+              height: 1.55,
             );
     final defaultEn = enStyle ??
         Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontSize: 14.5,
-              height: 1.45,
+              fontSize: 15,
+              height: 1.5,
             );
 
-    if (language == StudyLanguage.bn) {
-      return Text(bn, style: defaultBn);
-    }
     if (language == StudyLanguage.en) {
       return Text(en, style: defaultBn);
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(bn, style: defaultBn),
-        const SizedBox(height: 8),
-        Text(en, style: defaultEn),
-      ],
+    if (language == StudyLanguage.both) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(bn, style: defaultBn),
+          const SizedBox(height: 8),
+          Text(en, style: defaultEn),
+        ],
+      );
+    }
+    // Default clean Bengali-only exam display
+    return Text(bn, style: defaultBn);
+  }
+}
+
+/// Tactile press-scale card wrapper (0.96 scale over 150ms ease-out + light haptic)
+class TactileScaleTap extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final BorderRadius borderRadius;
+
+  const TactileScaleTap({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.borderRadius = const BorderRadius.all(Radius.circular(18)),
+  });
+
+  @override
+  State<TactileScaleTap> createState() => _TactileScaleTapState();
+}
+
+class _TactileScaleTapState extends State<TactileScaleTap> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return GestureDetector(
+      onTapDown: widget.onTap == null ? null : (_) => setState(() => _pressed = true),
+      onTapUp: widget.onTap == null
+          ? null
+          : (_) {
+              setState(() => _pressed = false);
+              HapticFeedback.lightImpact();
+              widget.onTap?.call();
+            },
+      onTapCancel: () => setState(() => _pressed = false),
+      child: AnimatedScale(
+        scale: (_pressed && !reduceMotion) ? 0.96 : 1.0,
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOutCubic,
+        child: widget.child,
+      ),
     );
   }
+}
+
+/// Smooth ease-out slide + fade route transition (respects reduced motion)
+Route<T> smoothRoute<T>(Widget page) {
+  return PageRouteBuilder<T>(
+    transitionDuration: const Duration(milliseconds: 240),
+    reverseTransitionDuration: const Duration(milliseconds: 180),
+    pageBuilder: (_, __, ___) => page,
+    transitionsBuilder: (context, animation, _, child) {
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        return FadeTransition(opacity: animation, child: child);
+      }
+      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0.03, 0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
 }

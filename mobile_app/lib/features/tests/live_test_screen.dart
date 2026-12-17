@@ -248,36 +248,38 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
           body: SafeArea(
             child: Column(
               children: [
-                // Focused Exam Top Bar
+                // Focused Exam Top Bar (zero overflow on 360dp phones)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+                  padding: const EdgeInsets.fromLTRB(6, 8, 12, 8),
                   child: Row(
                     children: [
                       IconButton(
+                        visualDensity: VisualDensity.compact,
                         onPressed: () => Navigator.pop(context),
                         icon: const Icon(Icons.pause_circle_outline_rounded),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
+                          horizontal: 9,
+                          vertical: 5,
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.indigoSoftTint,
                           borderRadius: BorderRadius.circular(18),
                         ),
                         child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             const Icon(
                               Icons.timer_outlined,
-                              size: 16,
+                              size: 15,
                               color: AppColors.bengalIndigo,
                             ),
-                            const SizedBox(width: 5),
+                            const SizedBox(width: 4),
                             Text(
                               _formatClock(_remainingSeconds),
                               style: AppTheme.monoStyle(
-                                size: 13,
+                                size: 12.5,
                                 weight: FontWeight.w700,
                                 color: AppColors.bengalIndigo,
                               ),
@@ -288,17 +290,19 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                       const Spacer(),
                       const LanguageTogglePill(),
                       IconButton(
+                        visualDensity: VisualDensity.compact,
                         onPressed: () => state.toggleBookmark(q.id),
                         icon: Icon(
                           isBookmarked
                               ? Icons.bookmark_rounded
                               : Icons.bookmark_border_rounded,
+                          size: 21,
                           color: isBookmarked ? AppColors.saffronAccent : null,
                         ),
                       ),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(74, 38),
+                          minimumSize: const Size(64, 36),
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
                         onPressed: _submitTest,
@@ -388,139 +392,148 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // Question Card + MCQ Options
+                // Question Card + MCQ Options (smooth question swap + exam-style single-language display)
                 Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    children: [
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(18),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.saffronSoftTint,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Text(
-                                      '● ${q.topic} • ${q.sectionName}',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelMedium
-                                          ?.copyWith(color: AppColors.reviewAmber),
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Text(
-                                    'Q.${_currentIndex + 1}',
-                                    style: AppTheme.monoStyle(
-                                      size: 12,
-                                      color: AppColors.slateMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 14),
-                              BilingualQuestionText(
-                                bn: q.questionBn,
-                                en: q.questionEn,
-                                language: state.language,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      ...List.generate(4, (optIdx) {
-                        final isSelected = chosen == optIdx;
-                        final letter = String.fromCharCode(65 + optIdx);
-                        final text = state.language == StudyLanguage.bn
-                            ? q.optionsBn[optIdx]
-                            : state.language == StudyLanguage.en
-                                ? q.optionsEn[optIdx]
-                                : '${q.optionsBn[optIdx]} (${q.optionsEn[optIdx]})';
-
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: InkWell(
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              setState(() => _selectedAnswers[_currentIndex] = optIdx);
-                            },
-                            borderRadius: BorderRadius.circular(16),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 14,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppColors.indigoSoftTint
-                                    : Theme.of(context).cardTheme.color,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? AppColors.bengalIndigo
-                                      : AppColors.whisperHairline,
-                                  width: isSelected ? 1.8 : 1,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 15,
-                                    backgroundColor: isSelected
-                                        ? AppColors.bengalIndigo
-                                        : AppColors.scholarCanvas,
-                                    child: Text(
-                                      letter,
-                                      style: AppTheme.monoStyle(
-                                        size: 13,
-                                        weight: FontWeight.w700,
-                                        color: isSelected
-                                            ? Colors.white
-                                            : AppColors.charcoalInk,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 160),
+                    switchInCurve: Curves.easeOutCubic,
+                    child: ListView(
+                      key: ValueKey('${_currentIndex}_${state.language.index}'),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      children: [
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.saffronSoftTint,
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: Text(
+                                          '● ${q.topic} • ${q.sectionName}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelMedium
+                                              ?.copyWith(color: AppColors.reviewAmber),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      text,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyLarge
-                                          ?.copyWith(
-                                            color: isSelected
-                                                ? AppColors.bengalIndigo
-                                                : null,
-                                            fontWeight: isSelected
-                                                ? FontWeight.w600
-                                                : FontWeight.w400,
-                                          ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Q.${_currentIndex + 1}',
+                                      style: AppTheme.monoStyle(
+                                        size: 12,
+                                        color: AppColors.slateMuted,
+                                      ),
                                     ),
-                                  ),
-                                  if (isSelected)
-                                    const Icon(
-                                      Icons.check_circle_outline_rounded,
-                                      color: AppColors.bengalIndigo,
-                                    ),
-                                ],
-                              ),
+                                  ],
+                                ),
+                                const SizedBox(height: 14),
+                                BilingualQuestionText(
+                                  bn: q.questionBn,
+                                  en: q.questionEn,
+                                  language: state.language,
+                                ),
+                              ],
                             ),
                           ),
-                        );
-                      }),
-                    ],
+                        ),
+                        const SizedBox(height: 12),
+
+                        ...List.generate(4, (optIdx) {
+                          final isSelected = chosen == optIdx;
+                          final letter = String.fromCharCode(65 + optIdx);
+                          final text = state.language == StudyLanguage.en
+                              ? q.optionsEn[optIdx]
+                              : q.optionsBn[optIdx];
+
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: TactileScaleTap(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setState(() => _selectedAnswers[_currentIndex] = optIdx);
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 150),
+                                curve: Curves.easeOutCubic,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 14,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? AppColors.indigoSoftTint
+                                      : Theme.of(context).cardTheme.color,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? AppColors.bengalIndigo
+                                        : AppColors.whisperHairline,
+                                    width: isSelected ? 1.8 : 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 15,
+                                      backgroundColor: isSelected
+                                          ? AppColors.bengalIndigo
+                                          : AppColors.scholarCanvas,
+                                      child: Text(
+                                        letter,
+                                        style: AppTheme.monoStyle(
+                                          size: 13,
+                                          weight: FontWeight.w700,
+                                          color: isSelected
+                                              ? Colors.white
+                                              : AppColors.charcoalInk,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        text,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyLarge
+                                            ?.copyWith(
+                                              color: isSelected
+                                                  ? AppColors.bengalIndigo
+                                                  : null,
+                                              fontWeight: isSelected
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w400,
+                                            ),
+                                      ),
+                                    ),
+                                    if (isSelected)
+                                      const Icon(
+                                        Icons.check_circle_outline_rounded,
+                                        color: AppColors.bengalIndigo,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
                   ),
                 ),
 

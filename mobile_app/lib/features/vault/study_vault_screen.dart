@@ -99,38 +99,69 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // 4 concise tabs (zero clipping)
-                Row(
-                  children: List.generate(tabs.length, (i) {
-                    final active = _activeTab == i;
-                    return Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(right: i < 3 ? 6 : 0),
-                        child: ChoiceChip(
-                          label: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(tabs[i]),
+                // 4 clean segmented tabs (zero clipping on 360dp phones)
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).cardTheme.color,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.whisperHairline),
+                  ),
+                  child: Row(
+                    children: List.generate(tabs.length, (i) {
+                      final active = _activeTab == i;
+                      return Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() => _activeTab = i),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            curve: Curves.easeOutCubic,
+                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? AppColors.bengalIndigo
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              tabs[i],
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: active ? Colors.white : AppColors.slateMuted,
+                              ),
+                            ),
                           ),
-                          selected: active,
-                          onSelected: (_) => setState(() => _activeTab = i),
                         ),
-                      ),
-                    );
-                  }),
+                      );
+                    }),
+                  ),
                 ),
                 const SizedBox(height: 16),
 
-                if (_activeTab == 0) _buildCurrentAffairsCard(context),
-                if (_activeTab == 1) _buildWbSpecialGrid(context),
-                if (_activeTab == 2) _buildPdfsSection(context, state),
-                if (_activeTab == 3) _buildPetAndMainsSection(context),
-
-                if (_activeTab == 0) ...[
-                  const SizedBox(height: 18),
-                  _buildWbSpecialGrid(context),
-                  const SizedBox(height: 18),
-                  _buildPdfsSection(context, state),
-                ],
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 160),
+                  switchInCurve: Curves.easeOutCubic,
+                  child: Column(
+                    key: ValueKey(_activeTab),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_activeTab == 0) _buildCurrentAffairsCard(context),
+                      if (_activeTab == 1) _buildWbSpecialGrid(context),
+                      if (_activeTab == 2) _buildPdfsSection(context, state),
+                      if (_activeTab == 3) _buildPetAndMainsSection(context),
+                      if (_activeTab == 0) ...[
+                        const SizedBox(height: 18),
+                        _buildWbSpecialGrid(context),
+                        const SizedBox(height: 18),
+                        _buildPdfsSection(context, state),
+                      ],
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -233,7 +264,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
             crossAxisCount: 2,
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.25,
+            mainAxisExtent: 148,
           ),
           itemBuilder: (_, i) {
             final item = modules[i];

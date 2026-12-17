@@ -15,7 +15,7 @@ class AppState extends ChangeNotifier {
   bool _checkedUpdateThisSession = false;
   bool _isGuest = false;
   bool _darkMode = false;
-  StudyLanguage _language = StudyLanguage.both;
+  StudyLanguage _language = StudyLanguage.bn;
   String _selectedExamSlug = 'wbcs-prelims';
   String _testsFilterSlug = 'all';
   int _streakDays = 12;
@@ -74,7 +74,7 @@ class AppState extends ChangeNotifier {
     _darkMode = prefs.getBool('dark_mode') ?? false;
     _selectedExamSlug = prefs.getString('target_exam') ?? 'wbcs-prelims';
     _isGuest = prefs.getBool('is_guest') ?? false;
-    final langIdx = prefs.getInt('study_lang') ?? StudyLanguage.both.index;
+    final langIdx = prefs.getInt('study_lang_v2') ?? StudyLanguage.bn.index;
     _language = StudyLanguage.values[langIdx.clamp(0, 2)];
     _streakDays = prefs.getInt('streak_days') ?? 12;
     _dailyAnswered = prefs.getInt('daily_answered') ?? 12;
@@ -347,14 +347,17 @@ class AppState extends ChangeNotifier {
   Future<void> setLanguage(StudyLanguage lang) async {
     _language = lang;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('study_lang', lang.index);
+    await prefs.setInt('study_lang_v2', lang.index);
     notifyListeners();
   }
 
+  /// Exam-style 1-tap toggle between Bengali and English
+  void toggleBnEn() {
+    setLanguage(_language == StudyLanguage.en ? StudyLanguage.bn : StudyLanguage.en);
+  }
+
   void cycleLanguage() {
-    final next = StudyLanguage
-        .values[(_language.index + 1) % StudyLanguage.values.length];
-    setLanguage(next);
+    toggleBnEn();
   }
 
   Future<void> setSelectedExam(String slug, {bool alsoFilterTests = false}) async {
@@ -421,7 +424,11 @@ class AppState extends ChangeNotifier {
           return data['reply'] as String;
         }
       } catch (e) {
-        return 'AI Sathi server error: $e';
+        final msg = e.toString();
+        if (msg.contains('404') || msg.contains('NOT_FOUND')) {
+          return '${_offlineAiReply(prompt, mode)}\n\n(Note: Live Gemini Edge Function `ai-tutor` এখনো Supabase-এ deploy করা হয়নি।)';
+        }
+        return 'AI Sathi connection issue: $e';
       }
     }
 
