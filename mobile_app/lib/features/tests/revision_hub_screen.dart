@@ -170,8 +170,9 @@ class _QuestionBankTab extends StatelessWidget {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: BilingualQuestionText(
-                        bengali: q.questionBn,
-                        english: q.questionEn,
+                        bn: q.questionBn,
+                        en: q.questionEn,
+                        language: AppState.instance.language,
                       ),
                     ),
                     const SizedBox(height: 10),

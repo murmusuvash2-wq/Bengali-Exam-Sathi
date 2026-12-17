@@ -423,7 +423,7 @@ class AppState extends ChangeNotifier {
       ...MockWbData.tetQuestions,
       ...MockWbData.clerkshipQuestions,
       ...MockWbData.anmGnmQuestions,
-      ...MockWbData.wbSpecialGkQuestions,
+      ...MockWbData.wbSpecialQuestions,
     ]) {
       pool.putIfAbsent(q.id, () => q);
     }

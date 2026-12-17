@@ -29,6 +29,11 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
 
   List<DescriptivePrompt> get _prompts => MockWbData.descriptivePrompts;
   DescriptivePrompt get _activePrompt => _prompts[_selectedIdx];
+  List<String> _checklistLines(DescriptivePrompt p) => p.formatChecklist
+      .split('\n')
+      .map((e) => e.trim())
+      .where((e) => e.isNotEmpty)
+      .toList();
 
   @override
   void initState() {
@@ -255,7 +260,7 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        '${prompt.examTarget} • ${prompt.maxMarks} Marks',
+                        '${prompt.examTag} • ${prompt.maxMarks} Marks',
                         style: Theme.of(context).textTheme.labelMedium?.copyWith(
                               color: AppColors.saffronAccent,
                               fontWeight: FontWeight.w700,
@@ -335,7 +340,7 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
                         smoothRoute(
                           AiSathiScreen(
                             initialPrompt:
-                                'Evaluate this ${prompt.examTarget} ${prompt.typeLabel} (${prompt.maxMarks} marks) answer and suggest improvements:\n\nQuestion: ${prompt.title}\n\nMy Draft ($_wordCount words):\n$draft',
+                                'Evaluate this ${prompt.examTag} ${prompt.typeLabel} (${prompt.maxMarks} marks) answer and suggest improvements:\n\nQuestion: ${prompt.title}\n\nMy Draft ($_wordCount words):\n$draft',
                           ),
                         ),
                       );
@@ -376,7 +381,7 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '• Target Exam: ${prompt.examTarget}\n'
+                  '• Target Exam: ${prompt.examTag}\n'
                   '• Full Marks: ${prompt.maxMarks} • Ideal Length: ${prompt.wordLimitHint}',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: AppColors.charcoalInk,
@@ -398,7 +403,7 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 10),
-                ...prompt.formatChecklist.map(
+                ..._checklistLines(prompt).map(
                   (rule) => Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Row(
@@ -433,6 +438,7 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
   }
 
   Widget _buildSelfCheckAndModelCard(DescriptivePrompt prompt) {
+    final rules = _checklistLines(prompt);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -444,20 +450,20 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Self-Check Scoring Sheet (${_checkedCriteria.length}/${prompt.formatChecklist.length} Rules Met)',
+                  'Self-Check Scoring Sheet (${_checkedCriteria.length}/${rules.length} Rules Met)',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: AppColors.charcoalInk,
                       ),
                 ),
                 const SizedBox(height: 6),
-                ...List.generate(prompt.formatChecklist.length, (i) {
+                ...List.generate(rules.length, (i) {
                   return CheckboxListTile(
                     value: _checkedCriteria.contains(i),
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                     controlAffinity: ListTileControlAffinity.leading,
                     title: Text(
-                      prompt.formatChecklist[i],
+                      rules[i],
                       style: const TextStyle(color: AppColors.charcoalInk, fontSize: 13.5),
                     ),
                     onChanged: (v) {
