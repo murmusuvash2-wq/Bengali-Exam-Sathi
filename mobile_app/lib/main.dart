@@ -11,7 +11,10 @@ import 'features/auth/login_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/shared/widgets.dart';
 import 'features/splash/splash_screen.dart';
+import 'features/tests/revision_hub_screen.dart';
 import 'features/tests/tests_hub_screen.dart';
+import 'features/vault/descriptive_exam_screen.dart';
+import 'features/vault/pattern_notes_screen.dart';
 import 'features/vault/study_vault_screen.dart';
 
 void main() {
@@ -131,9 +134,9 @@ class _MainShellState extends State<_MainShell> {
                 label: 'Tests',
               ),
               NavigationDestination(
-                icon: Icon(Icons.smart_toy_outlined),
-                selectedIcon: Icon(Icons.smart_toy_rounded),
-                label: 'AI Sathi',
+                icon: Icon(Icons.school_outlined),
+                selectedIcon: Icon(Icons.school_rounded),
+                label: 'Sathi Mentor',
               ),
               NavigationDestination(
                 icon: Icon(Icons.folder_special_outlined),
@@ -218,6 +221,36 @@ class _AppLeftDrawer extends StatelessWidget {
               title: const Text('Dark Mode'),
               value: state.darkMode,
               onChanged: state.setDarkMode,
+            ),
+            ListTile(
+              leading: const Icon(Icons.bookmarks_outlined),
+              title: const Text('Saved & Wrong Revision'),
+              subtitle: Text(
+                '${state.wrongQuestionIds.length} wrong • ${state.bookmarkedQuestionIds.length} saved',
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(context, smoothRoute(const RevisionHubScreen()));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.functions_rounded),
+              title: const Text('Math Shortcuts & WB GK'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(context, smoothRoute(const PatternNotesScreen()));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_note_rounded),
+              title: const Text('Descriptive Exam & Guide'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  smoothRoute(const DescriptiveExamScreen()),
+                );
+              },
             ),
             const Divider(),
             ListTile(

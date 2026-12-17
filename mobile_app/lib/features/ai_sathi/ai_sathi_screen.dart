@@ -36,7 +36,7 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
       isUser: false,
       tag: 'Shortcut Method',
       text:
-          'নমস্কার! আমি AI Sathi। WBCS, WBP, Food SI, Clerkship বা Primary TET-এর যেকোনো অঙ্ক, রিজনিং, বাংলা-ইংরেজি বা জিকে প্রশ্ন জিজ্ঞাসা করুন — বাংলা ও ইংরেজিতে শর্টকাট সহ উত্তর পাবেন।',
+          'নমস্কার! আমি আপনার Sathi Mentor। WBCS, WBP, Food SI, Clerkship, ANM & GNM বা Primary TET-এর যেকোনো অঙ্ক, রিজনিং, বাংলা-ইংরেজি বা জিকে প্রশ্ন জিজ্ঞাসা করুন — বাংলা ও ইংরেজিতে শর্টকাট সহ উত্তর পাবেন।',
     ),
   ];
 
@@ -81,7 +81,7 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
     if (!mounted) return;
     setState(() {
       _sending = false;
-      _messages.add(_ChatMessage(isUser: false, tag: 'AI Sathi', text: reply));
+      _messages.add(_ChatMessage(isUser: false, tag: 'Sathi Mentor', text: reply));
     });
   }
 
@@ -126,7 +126,7 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
                 children: [
                   const CircleAvatar(
                     backgroundColor: AppColors.indigoSoftTint,
-                    child: Icon(Icons.smart_toy_outlined, color: AppColors.bengalIndigo),
+                    child: Icon(Icons.school_outlined, color: AppColors.bengalIndigo),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -134,7 +134,7 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'AI Sathi Tutor',
+                          'Sathi Study Mentor',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         Text(
@@ -183,7 +183,7 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '7-Day AI Revision Focus',
+                            '7-Day Smart Revision Focus',
                             style: TextStyle(color: Colors.white70, fontSize: 12),
                           ),
                           SizedBox(height: 4),

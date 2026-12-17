@@ -1,7 +1,7 @@
 import '../data/models/exam_models.dart';
 
-/// Authentic West Bengal State Government Exam Presets & Organized Bilingual Question Banks.
-/// Covers all 6 core WB exam tracks: WBCS, WBP Police, Food SI, Primary TET, Clerkship & WB Special GK.
+/// Authentic West Bengal State Government Exam Presets, Bilingual Question Banks,
+/// ANM/GNM Entrance Track, Descriptive Writing Models, Math Shortcuts & High-Yield GK.
 class MockWbData {
   MockWbData._();
 
@@ -62,10 +62,21 @@ class MockWbData {
       negativeMarks: 0.25,
     ),
     WbExamPreset(
+      slug: 'anm-gnm',
+      titleEn: 'ANM & GNM',
+      titleBn: 'এএনএম ও জিএনএম',
+      subtitle: 'Life & Phy. Sci.',
+      conductingBody: 'WBJEEB',
+      totalQuestions: 100,
+      durationMinutes: 90,
+      positiveMarks: 1.0,
+      negativeMarks: 0.25,
+    ),
+    WbExamPreset(
       slug: 'wb-special-gk',
       titleEn: 'WB Special GK',
       titleBn: 'বাংলার জিকে',
-      subtitle: 'Districts & Schemes',
+      subtitle: 'Rivers & Parks',
       conductingBody: 'WB State',
       totalQuestions: 50,
       durationMinutes: 35,
@@ -211,7 +222,7 @@ class MockWbData {
       topic: 'West Bengal Police & State GK',
       format: 'mcq',
       difficulty: 'moderate',
-      questionBn: 'পশ্চিমবঙ্গের কোন জেলায় সর্বপ্রথম \'জলপাইগুড়ি সার্কিট বেঞ্চ\' (কলকাতা হাইকোর্ট) স্থাপিত হয়?',
+      questionBn: 'পশ্চিমবঙ্গের জলপাইগুড়িতে কলকাতা হাইকোর্টের স্থায়ী সার্কিট বেঞ্চ কোন সালে উদ্বোধন হয়?',
       questionEn: 'In which year was the Jalpaiguri Circuit Bench of the Calcutta High Court inaugurated?',
       optionsBn: ['২০১৫', '২০১৯', '২০২১', '২০১২'],
       optionsEn: ['2015', '2019', '2021', '2012'],
@@ -374,6 +385,105 @@ class MockWbData {
     ),
   ];
 
+  static const List<ExamQuestion> anmGnmQuestions = [
+    ExamQuestion(
+      id: 'q-anm-1',
+      examSlug: 'anm-gnm',
+      sectionName: 'Life Science',
+      topic: 'Human Physiology & Blood',
+      format: 'mcq',
+      difficulty: 'moderate',
+      questionBn: 'মানবদেহের কোন অঙ্গে \'ইনসুলিন\' (Insulin) হরমোন ক্ষরিত হয়?',
+      questionEn: 'Which organ in the human body secretes the hormone Insulin?',
+      optionsBn: [
+        'যকৃৎ (Liver)',
+        'অগ্ন্যাশয়ের বিটা কোষ (Beta cells of Pancreas)',
+        'পিটুইটারি গ্রন্থি (Pituitary gland)',
+        'থাইরয়েড গ্রন্থি (Thyroid gland)'
+      ],
+      optionsEn: [
+        'Liver',
+        'Beta cells of Pancreas (Islets of Langerhans)',
+        'Pituitary gland',
+        'Thyroid gland'
+      ],
+      correctIndex: 1,
+      explanationBn:
+          'অগ্ন্যাশয়ের আইলেটস অফ ল্যাঙ্গারহ্যান্সের বিটা (β) কোষ থেকে ইনসুলিন ক্ষরিত হয়, যা রক্তে শর্করার মাত্রা নিয়ন্ত্রণ করে।',
+      explanationEn:
+          'Insulin is secreted by the beta cells of the Islets of Langerhans in the pancreas to regulate blood glucose.',
+      sourceTag: 'WBJEEB ANM/GNM Life Science (Cat-1)',
+    ),
+    ExamQuestion(
+      id: 'q-anm-2',
+      examSlug: 'anm-gnm',
+      sectionName: 'Life Science',
+      topic: 'Cell Division & Genetics',
+      format: 'multi_statement',
+      difficulty: 'moderate',
+      questionBn:
+          'মাইটোসিস কোষ বিভাজন সম্পর্কে সঠিক বিবৃতিগুলি নির্বাচন করুন (Category-2 Pattern):\n১. এটিকে সমবিভাজন (Equational division) বলা হয়।\n২. এর অ্যানাফেজ দশায় ক্রোমোজোমীয় চলন দেখা যায়।',
+      questionEn:
+          'Select the correct statements about Mitosis cell division (Category-2 Pattern):\n1. It is called equational division.\n2. Chromosomal movement towards poles occurs during Anaphase.',
+      optionsBn: ['কেবল ১', 'কেবল ২', '১ এবং ২ উভয়ই', 'কোনোটিই নয়'],
+      optionsEn: ['1 only', '2 only', 'Both 1 and 2', 'Neither 1 nor 2'],
+      correctIndex: 2,
+      explanationBn:
+          'মাইটোসিসে অপত্য কোষের ক্রোমোজোম সংখ্যা মাতৃকোষের সমান থাকে (সমবিভাজন) এবং অ্যানাফেজ দশায় অপত্য ক্রোমোজোম মেরুর দিকে অগ্রসর হয়।',
+      explanationEn:
+          'Mitosis preserves chromosome number (equational division), and sister chromatids separate toward opposite poles during Anaphase.',
+      sourceTag: 'WBJEEB ANM/GNM Cat-2 Standard',
+    ),
+    ExamQuestion(
+      id: 'q-anm-3',
+      examSlug: 'anm-gnm',
+      sectionName: 'Physical Science',
+      topic: 'Electricity & Units',
+      format: 'mcq',
+      difficulty: 'moderate',
+      questionBn: 'বৈদ্যুতিক রোধের (Electrical Resistance) এস.আই (SI) একক কী?',
+      questionEn: 'What is the SI unit of Electrical Resistance?',
+      optionsBn: ['ভোল্ট (Volt)', 'অ্যাম্পিয়ার (Ampere)', 'ওহম (Ohm)', 'ওয়াট (Watt)'],
+      optionsEn: ['Volt', 'Ampere', 'Ohm', 'Watt'],
+      correctIndex: 2,
+      explanationBn: 'ওহমের সূত্র (V = IR) অনুযায়ী রোধের SI একক হলো ওহম (Ω)।',
+      explanationEn: 'By Ohm\'s Law (V = IR), the SI unit of electrical resistance is the Ohm (Ω).',
+      sourceTag: 'WBJEEB ANM/GNM Physical Science',
+    ),
+    ExamQuestion(
+      id: 'q-anm-4',
+      examSlug: 'anm-gnm',
+      sectionName: 'General Knowledge',
+      topic: 'Public Health & Nursing GK',
+      format: 'mcq',
+      difficulty: 'moderate',
+      questionBn: 'BCG টিকা (Vaccine) কোন রোগ প্রতিরোধের জন্য শিশুদের দেওয়া হয়?',
+      questionEn: 'The BCG vaccine is administered to protect against which disease?',
+      optionsBn: ['পোলিও (Polio)', 'যক্ষ্মা (Tuberculosis)', 'টাইফয়েড (Typhoid)', 'হেপাটাইটিস-বি'],
+      optionsEn: ['Polio', 'Tuberculosis', 'Typhoid', 'Hepatitis B'],
+      correctIndex: 1,
+      explanationBn: 'BCG (Bacillus Calmette–Guérin) টিকা যক্ষ্মা (TB) রোগ প্রতিরোধে ব্যবহৃত হয়।',
+      explanationEn: 'The BCG (Bacillus Calmette–Guérin) vaccine provides protection against Tuberculosis (TB).',
+      sourceTag: 'ANM & GNM Health Awareness GK',
+    ),
+    ExamQuestion(
+      id: 'q-anm-5',
+      examSlug: 'anm-gnm',
+      sectionName: 'Mathematics',
+      topic: 'Simple Interest',
+      format: 'numerical',
+      difficulty: 'moderate',
+      questionBn: 'বার্ষিক ৫% সরল সুদের হারে ২,০০০ টাকার ৩ বছরের সুদ কত হবে?',
+      questionEn: 'Find the simple interest on Rs. 2,000 for 3 years at 5% per annum.',
+      optionsBn: ['২৫০ টাকা', '৩০০ টাকা', '৩৫০ টাকা', '৪০০ টাকা'],
+      optionsEn: ['Rs. 250', 'Rs. 300', 'Rs. 350', 'Rs. 400'],
+      correctIndex: 1,
+      explanationBn: 'সূত্র: SI = (P × T × R) / 100 = (২০০০ × ৩ × ৫) / ১০০ = ৩০০ টাকা।',
+      explanationEn: 'Formula: SI = (P × T × R) / 100 = (2000 × 3 × 5) / 100 = Rs. 300.',
+      sourceTag: 'ANM/GNM Madhyamik Math',
+    ),
+  ];
+
   static const List<ExamQuestion> wbSpecialQuestions = [
     ExamQuestion(
       id: 'q-wbgk-1',
@@ -522,6 +632,19 @@ class MockWbData {
       questions: clerkshipQuestions,
     ),
     const MockTestSummary(
+      id: 'mock-anm-gnm-01',
+      examSlug: 'anm-gnm',
+      badge: 'WBJEEB ANM & GNM',
+      title: 'ANM & GNM Official Pattern Mock 01 (Cat 1 & 2)',
+      testType: 'full_mock',
+      totalQuestions: 100,
+      durationMinutes: 90,
+      positiveMarks: 1.0,
+      negativeMarks: 0.25,
+      estimatedCutoff: 62.0,
+      questions: anmGnmQuestions,
+    ),
+    const MockTestSummary(
       id: 'mock-wbgk-atlas',
       examSlug: 'wb-special-gk',
       badge: 'WB Special GK',
@@ -533,6 +656,217 @@ class MockWbData {
       negativeMarks: 0.25,
       estimatedCutoff: 34.0,
       questions: wbSpecialQuestions,
+    ),
+  ];
+
+  /// Descriptive Writing Guides + Timed Mock Prompts (Clerkship Part-II, WBCS Mains, WBP SI)
+  static const List<DescriptivePrompt> descriptivePrompts = [
+    DescriptivePrompt(
+      id: 'desc-report-1',
+      examTag: 'WBPSC Clerkship Part-II / WBCS Mains',
+      typeLabel: 'Report Writing',
+      title: 'Awareness Camp on Dengue Prevention in Your Locality',
+      maxMarks: 20,
+      durationMinutes: 20,
+      wordLimitHint: '150 – 200 Words',
+      promptText:
+          'Write a newspaper report (within 150–200 words) on a "Dengue Awareness & Mosquito Larva Control Drive" organized jointly by your local municipality and youth volunteers.',
+      formatChecklist:
+          '1. Crisp Title / Headline (Capitalized, no full stop)\n'
+          '2. By-line & Dateline: "By a Staff Reporter | Kolkata, Dec 17:"\n'
+          '3. Para 1 (Lead): What happened, Where, When, Who organized\n'
+          '4. Para 2 (Body): Key activities (fogging, stagnant water check, leaflet distribution)\n'
+          '5. Para 3 (Closing): Citizen response & official appeal\n'
+          '• Avoid "I / We" (use neutral third-person past tense).',
+      modelAnswer:
+          'Municipal Youth Drive Tackles Dengue Threat Across Ward 14\n\n'
+          'By a Staff Reporter | Siliguri, Dec 17: A comprehensive dengue awareness and vector-control campaign was organized across Ward 14 on Wednesday morning by the local civic body in collaboration with fifty youth volunteers.\n\n'
+          'Armed with posters and bilingual leaflets, teams inspected residential courtyards, drains, and construction sites to identify stagnant water pockets where Aedes mosquitoes breed. Municipal health workers carried out targeted larvicide spraying and distributed ORS packets alongside symptom checklists at local schools and markets.\n\n'
+          'Addressing residents, the ward health officer urged households to drain flower pots and overhead tanks weekly. Over 600 families participated in the door-to-door drive, setting a practical model for community-led seasonal disease prevention.',
+    ),
+    DescriptivePrompt(
+      id: 'desc-precis-1',
+      examTag: 'WBPSC Clerkship Part-II (Bengali)',
+      typeLabel: 'Précis (সারাংশ)',
+      title: 'বাংলার নদী ও পরিবেশ সংরক্ষণের সারাংশ লিখন',
+      maxMarks: 15,
+      durationMinutes: 15,
+      wordLimitHint: 'মূল অনুচ্ছেদের ১/৩ অংশ (~৪০-৫০ শব্দ)',
+      promptText:
+          'নিচের অনুচ্ছেদটির একটি উপযুক্ত শিরোনাম দিয়ে এক-তৃতীয়াংশ শব্দে সারাংশ (Précis) লিখুন:\n\n'
+          '"পশ্চিমবঙ্গের অর্থনীতি ও কৃষিব্যবস্থা চিরকালই নদীর ওপর নির্ভরশীল। গঙ্গা, তিস্তা, দামোদর ও ময়ূরাক্ষীর মতো নদীগুলি পলি সঞ্চয় করে উর্বর সমভূমি সৃষ্টি করেছে। কিন্তু সাম্প্রতিক কালে অপরিকল্পিত বাঁধ, বালি উত্তোলন ও কলকারখানার বর্জ্য জলে মিশে নদীগুলি ক্রমশ নাব্যতা হারাচ্ছে। নদী বাঁচাতে না পারলে ভবিষ্যতে পানীয় জলের সংকট ও কৃষি উৎপাদন ব্যাহত হওয়া অনিবার্য। তাই নদী দূষণ রোধ ও নিয়মিত ড্রেজিং করা আজ সময়ের দাবি।"',
+      formatChecklist:
+          '১. শিরোনাম (Title): ছোট ও মূল ভাবের সাথে সামঞ্জস্যপূর্ণ (যেমন: "বাংলার নদী সংরক্ষণের গুরুত্ব")।\n'
+          '২. শব্দসীমা: মূল অনুচ্ছেদের ঠিক ১/৩ অংশ (প্রায় ৩৫-৪৫ শব্দ)।\n'
+          '৩. নিজের ভাষায় লিখুন — মূল লাইন হুবহু কপি করবেন না।\n'
+          '৪. অপ্রয়োজনীয় উদাহরণ (সব নদীর নাম) বাদ দিয়ে মূল কথা সংক্ষেপে আনুন।',
+      modelAnswer:
+          'শিরোনাম: বাংলার নদী ও কৃষি রক্ষায় সংরক্ষণের প্রয়োজনীয়তা\n\n'
+          'বাংলার কৃষি ও অর্থনীতি নদীনির্ভর। কিন্তু দূষণ, অবৈধ বালি উত্তোলন ও অপরিকল্পিত ব্যবস্থাপনার ফলে নদীগুলি নাব্যতা হারাচ্ছে, যা জলসংকট ও খাদ্যনিরাপত্তার জন্য বিপজ্জনক। তাই ভবিষ্যৎ সুরক্ষিত রাখতে অবিলম্বে নদী দূষণ রোধ ও নিয়মিত সংস্কার জরুরি।',
+    ),
+    DescriptivePrompt(
+      id: 'desc-trans-1',
+      examTag: 'WBCS Mains / Clerkship Part-II',
+      typeLabel: 'Translation',
+      title: 'Bengali to English Official Passage Translation',
+      maxMarks: 15,
+      durationMinutes: 15,
+      wordLimitHint: 'Exact Meaning & Formal Tone',
+      promptText:
+          'Translate the following passage into natural formal English:\n\n'
+          '"পরিশ্রম ছাড়া জীবনে কোনো বড় সাফল্য অর্জন করা যায় না। যে ছাত্র প্রতিদিন নিয়মিত অনুশীলন করে এবং সময়ের সদ্ব্যবহার করে, কঠিন প্রতিযোগিতামূলক পরীক্ষাতেও সে সাফল্য লাভ করে।"',
+      formatChecklist:
+          '1. Translate meaning & tense accurately, not word-by-word literal grammar.\n'
+          '2. Use formal vocabulary ("competitive examinations", "diligent practice", "judicious use of time").\n'
+          '3. Keep punctuation clean and check subject-verb agreement.',
+      modelAnswer:
+          'No great success in life can be achieved without hard work. A student who practises regularly every day and makes judicious use of time attains success even in tough competitive examinations.',
+    ),
+  ];
+
+  /// Chapter-Wise Math Shortcut Formulas & Exam Pattern Analysis
+  static const List<MathShortcutChapter> mathChapters = [
+    MathShortcutChapter(
+      id: 'math-pct',
+      chapterTitleBn: 'শতকরা (Percentage)',
+      chapterTitleEn: 'Percentage & Successive Change',
+      examPatternNote:
+          'Food SI, WBP ও Clerkship-এ দ্রব্যমূল্য বৃদ্ধি/হ্রাস, পরীক্ষার পাশ-ফেল নম্বর এবং জনসংখ্যা বৃদ্ধি থেকে ২-৩টি প্রশ্ন আসে।',
+      shortcuts: [
+        'মূল্য r% বাড়লে খরচ একই রাখতে ব্যবহার কমাতে হবে = [r / (100 + r)] × 100%',
+        'পরপর x% ও y% পরিবর্তনের মোট প্রভাব = x + y + (xy / 100)%',
+        '1/4 = 25%, 1/5 = 20%, 1/6 = 16⅔%, 1/8 = 12.5%, 1/9 = 11⅑% মুখস্থ রাখুন (ভগ্নাংশ পদ্ধতিতে ৫ সেকেন্ডে অঙ্ক হয়)।',
+      ],
+      repeatedExample:
+          'Repeated Pattern: চিনির দাম 25% বাড়লে ব্যবহার কত % কমালে খরচ একই থাকবে? → (25 / 125) × 100 = 20%',
+    ),
+    MathShortcutChapter(
+      id: 'math-pl',
+      chapterTitleBn: 'লাভ ও ক্ষতি (Profit & Loss)',
+      chapterTitleEn: 'Profit, Loss & Dishonest Dealer',
+      examPatternNote:
+          'ক্রয়মূল্য-বিক্রয়মূল্যের সমতা (CP of x = SP of y) ও অসাধু ব্যবসায়ীর ভুল বাটখারা প্রশ্ন WBP ও Food SI-তে বারবার আসে।',
+      shortcuts: [
+        'যদি xটি দ্রব্যের ক্রয়মূল্য = yটি দ্রব্যের বিক্রয়মূল্য হয়, তবে লাভ/ক্ষতি % = [(x - y) / y] × 100%',
+        'অসাধু ব্যবসায়ী 1000g-এর বদলে w গ্রাম দিলে লাভ % = [(1000 - w) / w] × 100%',
+        'একই দামে দুটি দ্রব্য বিক্রি করে একটিতে r% লাভ ও অপরটিতে r% ক্ষতি হলে সর্বদা ক্ষতি হয় = (r² / 100)%',
+      ],
+      repeatedExample:
+          'Repeated Pattern: 1000g-এর বদলে 800g বাটখারা দিলে লাভ = (200 / 800) × 100 = 25%',
+    ),
+    MathShortcutChapter(
+      id: 'math-tw',
+      chapterTitleBn: 'সময় ও কার্য (Time & Work)',
+      chapterTitleEn: 'Time, Work, Pipes & Efficiency',
+      examPatternNote:
+          'LCM পদ্ধতি এবং M₁D₁H₁ / W₁ = M₂D₂H₂ / W₂ সূত্র থেকে Clerkship, Food SI ও WBCS-এ প্রশ্ন প্রায় নিশ্চিত আসে।',
+      shortcuts: [
+        'A x দিনে ও B y দিনে করলে একসঙ্গে লাগবে = (x × y) / (x + y) দিন',
+        'যদি A+B = m, B+C = n, C+A = p দিন লাগে → মোট কাজ = LCM, এবং (A+B+C) ক্ষমতা = মোট ক্ষমতার অর্ধেক',
+        'M₁D₁H₁ / W₁ = M₂D₂H₂ / W₂ (লোক, দিন ও ঘণ্টার যেকোনো প্রশ্নে সরাসরি বসিয়ে দিন)।',
+      ],
+      repeatedExample:
+          'Repeated Pattern: A 12 দিনে, B 15 দিনে করলে দুজনে একসঙ্গে = (12 × 15) / 27 = 20/3 = 6⅔ দিন।',
+    ),
+    MathShortcutChapter(
+      id: 'math-td',
+      chapterTitleBn: 'সময়, দূরত্ব, ট্রেন ও নৌকা (Time & Distance)',
+      chapterTitleEn: 'Train, Boat & Stream Shortcuts',
+      examPatternNote:
+          'প্ল্যাটফর্ম/খুঁটি অতিক্রম (Train), আপেক্ষিক গতিবেগ, এবং স্রোতের অনুকূলে/প্রতিকূলে নৌকা WBP ও Food SI-এর সবচেয়ে জনপ্রিয় টপিক।',
+      shortcuts: [
+        'km/hr → m/s করতে × (5/18) এবং m/s → km/hr করতে × (18/5)',
+        'খুঁটি (t₁ sec) ও L মিটার প্ল্যাটফর্ম (t₂ sec) অতিক্রমে ট্রেনের গতি = L / (t₂ - t₁) m/s',
+        'অনুকূল বেগ D এবং প্রতিকূল বেগ U হলে স্থির জলে নৌকা = (D + U)/2, স্রোত = (D - U)/2',
+      ],
+      repeatedExample:
+          'Repeated Pattern: অনুকূল 14 km/hr ও প্রতিকূল 6 km/hr → নৌকার বেগ = (14 + 6)/2 = 10 km/hr।',
+    ),
+    MathShortcutChapter(
+      id: 'math-si-ci',
+      chapterTitleBn: 'সরল ও চক্রবৃদ্ধি সুদ (SI & CI)',
+      chapterTitleEn: 'Simple & Compound Interest',
+      examPatternNote:
+          '2 বছরে আসল ও সুদের পার্থক্য (CI - SI) এবং কত বছরে টাকা দ্বিগুণ/তিনগুণ হয় — WBCS ও ANM/GNM-এ বারবার আসে।',
+      shortcuts: [
+        '2 বছরের CI ও SI-এর পার্থক্য D = P × (r / 100)²',
+        'সরল সুদে কোনো আসল T বছরে n গুণ হলে সুদের হার r = [(n - 1) × 100] / T',
+        '2 বছরের Effective CI % = r + r + (r² / 100)% (যেমন 10%-এ 21%, 5%-এ 10.25%)।',
+      ],
+      repeatedExample:
+          'Repeated Pattern: 10% হারে 2 বছরে 5000 টাকার CI - SI পার্থক্য = 5000 × (10/100)² = 50 টাকা।',
+    ),
+  ];
+
+  /// Most Repeated High-Yield GK + Exam Pattern Guide (Rivers, Festivals, National Parks)
+  static const List<StaticGkTopic> staticGkTopics = [
+    StaticGkTopic(
+      id: 'gk-pattern',
+      category: 'GK Pattern',
+      titleBn: 'পশ্চিমবঙ্গ সরকারি পরীক্ষার নতুন GK প্যাটার্ন (২০২৪–২০২৬)',
+      titleEn: 'Modern WB Exam GK Pattern (Avoid Outdated Trivia)',
+      pointsBn: [
+        '১. Multi-Statement ও জোড়া মেলানো: WBCS ও WBP SI-তে এখন একটি প্রশ্নের মধ্যে ২-৩টি বিবৃতি যাচাই করতে দেওয়া হয়।',
+        '২. পশ্চিমবঙ্গ-কেন্দ্রিক প্রশ্ন: রাজ্যের ২৩টি জেলার নদী, বাঁধ, GI ট্যাগ, সরকারি প্রকল্প (কন্যাশ্রী, লক্ষ্মীর ভাণ্ডার, সবুজ সাথী) থেকে ৪-৮টি প্রশ্ন আসে।',
+        '৩. Static GK + Current Affairs লিঙ্ক: সাম্প্রতিক খবরে থাকা জাতীয় উদ্যান, রামসার সাইট ও উৎসব থেকেই প্রশ্ন তৈরি হয়।',
+      ],
+      pointsEn: [
+        '1. Multi-Statement & Match-List: WBCS and WBP SI now test 2–3 statements per question rather than one-word recall.',
+        '2. West Bengal Focus: 23 districts, local rivers/dams, Bengal GI tags, and state welfare schemes carry heavy weightage.',
+        '3. Static-Current Link: National Parks, Ramsar Wetlands, and Festivals in recent news are turned into static GK questions.',
+      ],
+    ),
+    StaticGkTopic(
+      id: 'gk-rivers',
+      category: 'Rivers',
+      titleBn: 'বাংলার ও ভারতের সর্বাধিক পুনরাবৃত্ত নদী, উৎস ও বাঁধ',
+      titleEn: 'Most Repeated Rivers, Origins & Projects (WB + India)',
+      pointsBn: [
+        '• তিস্তা: উৎপত্তি জেমু হিমবাহ (সিকিম); জলপাইগুড়ির গজলডোবায় তিস্তা ব্যারেজ; উপনদী রঙ্গীত ও রায়ডাক।',
+        '• দামোদর: উৎপত্তি ছোটনাগপুর মালভূমি (খামারপোত পাহাড়); "বাংলার দুঃখ"; DVC বাঁধ — মাইথন (বরাকর), পাঞ্চেত (দামোদর), তিলাইয়া, কোনার।',
+        '• গঙ্গা / হুগলি: মুর্শিদাবাদের ধুলিয়ানের কাছে গঙ্গা ভাগ হয়ে পদ্মা (বাংলাদেশ) ও ভাগীরথী-হুগলি (পশ্চিমবঙ্গ) হয়েছে; ফরাক্কা ব্যারেজ (১৯৭৫)।',
+        '• ময়ূরাক্ষী: ম্যাসাঞ্জোর বাঁধ (কানাডা ড্যাম নামে পরিচিত, ঝাড়খণ্ড) ও তিলপাড়া ব্যারেজ (সিউড়ি, বীরভূম)।',
+        '• সুবর্ণরেখা, কংসাবতী (মুকুটমণিপুর বাঁধ, বাঁকুড়া), রূপনারায়ণ (দ্বারকেশ্বর + শিলাইয়ের মিলিত প্রবাহ)।',
+      ],
+      pointsEn: [
+        '• Teesta: Originates from Zemu Glacier (Sikkim); Teesta Barrage at Gajoldoba (Jalpaiguri).',
+        '• Damodar: Chotanagpur Plateau; DVC dams — Maithon (Barakar), Panchet (Damodar), Tilaiya, Konar.',
+        '• Ganga / Hooghly: Splits near Dhulian (Murshidabad) into Padma & Bhagirathi-Hooghly; Farakka Barrage.',
+        '• Mayurakshi: Massanjore Dam (Canada Dam) & Tilpara Barrage (Birbhum).',
+        '• Kangsabati: Mukutmanipur Dam (Bankura); Rupnarayan = Dwarakeswar + Shilabati.',
+      ],
+    ),
+    StaticGkTopic(
+      id: 'gk-parks',
+      category: 'National Parks',
+      titleBn: 'পশ্চিমবঙ্গ ও ভারতের গুরুত্বপূর্ণ জাতীয় উদ্যান ও রামসার সাইট',
+      titleEn: 'Most Repeated National Parks, Tiger Reserves & Ramsar Sites',
+      pointsBn: [
+        '• পশ্চিমবঙ্গের ৬টি জাতীয় উদ্যান: সুন্দরবন (রয়্যাল বেঙ্গল টাইগার ও রামসার), জলদাপাড়া (একশৃঙ্গ গণ্ডার, আলিপুরদুয়ার), গোরুমারা (জলপাইগুড়ি), বক্সা (বাঘ সংরক্ষণ, আলিপুরদুয়ার), সিঙ্গালীলা (রেড পান্ডা, দার্জিলিং), নেওড়া ভ্যালি (কালিম্পং)।',
+        '• বাংলার রামসার জলাভূমি: পূর্ব কলকাতা জলাভূমি (২০০২) ও সুন্দরবন জলাভূমি (২০১৯ — ভারতের বৃহত্তম)।',
+        '• ভারতের Top Repeated Parks: কাজিরাঙা (অসম — গণ্ডার), জিম করবেট/রামগঙ্গা (উত্তরাখণ্ড — ভারতের প্রথম), গির (গুজরাট — এশিয়াটিক লায়ন), কেউলাদেও/ভরতপুর (রাজস্থান), লোকটাক/কেবুল লামজাও (মণিপুর — ভাসমান উদ্যান)।',
+      ],
+      pointsEn: [
+        '• 6 National Parks in WB: Sundarbans (Tiger & Ramsar), Jaldapara (One-horned Rhino, Alipurduar), Gorumara (Jalpaiguri), Buxa (Tiger Reserve), Singalila (Red Panda, Darjeeling), Neora Valley (Kalimpong).',
+        '• WB Ramsar Sites: East Kolkata Wetlands (2002) & Sundarban Wetland (2019).',
+        '• Top India Repeated: Kaziranga (Assam), Jim Corbett (Uttarakhand, 1st in India), Gir (Gujarat, Asiatic Lion), Keibul Lamjao (Manipur, floating park).',
+      ],
+    ),
+    StaticGkTopic(
+      id: 'gk-festivals',
+      category: 'Festivals',
+      titleBn: 'সর্বাধিক পুনরাবৃত্ত উৎসব, মেলা ও লোকনৃত্য (বাংলা ও ভারত)',
+      titleEn: 'Most Repeated Festivals, Fairs & Folk Dances',
+      pointsBn: [
+        '• পশ্চিমবঙ্গের প্রধান নৃত্য ও উৎসব: পুরুলিয়ার ছৌ নৃত্য (UNESCO ঐতিহ্য), মালদার গম্ভীরা, বীরভূমের বাউল ও পৌষ মেলা, বাঁকুড়ার ভাদু ও টুসু উৎসব, গঙ্গাসাগর মেলা, জয়দেব কেন্দুলি মেলা।',
+        '• ভারতের সর্বাধিক পরীক্ষায় আসা উৎসব: হর্নবিল (নাগাল্যান্ড), বিহু (অসম), পোঙ্গল (তামিলনাড়ু), ওনাম (কেরালা), লোসার (লাদাখ/সিকিম), ছট পূজা (বিহার), সাঙ্গাই (মণিপুর)।',
+        '• শাস্ত্রীয় নৃত্য (৮টি): ভরতনাট্যম (তামিলনাড়ু), কথাকলি ও মোহিনীঅট্টম (কেরালা), কুচিপুরী (অন্ধ্র), ওড়িশি (ওড়িশা), মণিপুরী, কত্থক (উত্তর ভারত), সত্রিয়া (অসম)।',
+      ],
+      pointsEn: [
+        '• Bengal Dances & Fairs: Purulia Chhau (UNESCO), Malda Gambhira, Birbhum Baul & Poush Mela, Bankura Tusu/Bhadu, Gangasagar Mela.',
+        '• Top Repeated Indian Festivals: Hornbill (Nagaland), Bihu (Assam), Pongal (Tamil Nadu), Onam (Kerala), Losar (Ladakh/Sikkim), Sangai (Manipur).',
+        '• Classical Dances: Bharatanatyam (TN), Kathakali & Mohiniyattam (Kerala), Kuchipudi (AP), Odissi, Manipuri, Kathak, Sattriya (Assam).',
+      ],
     ),
   ];
 
@@ -575,13 +909,13 @@ class MockWbData {
     ),
     WbExamAlert(
       id: 'alert-3',
-      body: 'WBBPE',
-      title: 'WB Primary TET Notification',
+      body: 'WBJEEB',
+      title: 'WB ANM & GNM Entrance Exam',
       statusBadge: 'Upcoming',
-      summary: '150-Mark OMR Pattern • Zero Negative Marking • CDP & Bengali.',
-      deadlineLabel: 'Notice Soon',
-      examDateLabel: 'Target: Q3',
-      officialUrl: 'https://wbbpe.wb.gov.in',
+      summary: '100 Qs / 115 Marks • Life Science (50M) & Physical Science (25M).',
+      deadlineLabel: 'Official Portal',
+      examDateLabel: 'Target: Q2',
+      officialUrl: 'https://wbjeeb.nic.in',
     ),
   ];
 

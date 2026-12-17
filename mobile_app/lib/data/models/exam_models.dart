@@ -29,7 +29,7 @@ class ExamQuestion {
   final String examSlug;
   final String sectionName;
   final String topic;
-  final String format; // multi_statement, match_list, mcq, numerical, pedagogy
+  final String format; // multi_statement, match_list, mcq, numerical, pedagogy, category_2
   final String difficulty;
   final String questionBn;
   final String questionEn;
@@ -139,6 +139,68 @@ class StudyPdfItem {
     required this.sizeLabel,
     required this.examTag,
     required this.isSavedOffline,
+  });
+}
+
+class DescriptivePrompt {
+  final String id;
+  final String examTag;
+  final String typeLabel; // Report, Precis, Letter, Translation
+  final String title;
+  final int maxMarks;
+  final int durationMinutes;
+  final String wordLimitHint;
+  final String promptText;
+  final String formatChecklist;
+  final String modelAnswer;
+
+  const DescriptivePrompt({
+    required this.id,
+    required this.examTag,
+    required this.typeLabel,
+    required this.title,
+    required this.maxMarks,
+    required this.durationMinutes,
+    required this.wordLimitHint,
+    required this.promptText,
+    required this.formatChecklist,
+    required this.modelAnswer,
+  });
+}
+
+class MathShortcutChapter {
+  final String id;
+  final String chapterTitleBn;
+  final String chapterTitleEn;
+  final String examPatternNote;
+  final List<String> shortcuts;
+  final String repeatedExample;
+
+  const MathShortcutChapter({
+    required this.id,
+    required this.chapterTitleBn,
+    required this.chapterTitleEn,
+    required this.examPatternNote,
+    required this.shortcuts,
+    required this.repeatedExample,
+  });
+}
+
+class StaticGkTopic {
+  final String id;
+  final String category; // Rivers, Festivals, National Parks, GK Pattern
+  final String titleBn;
+  final String titleEn;
+  final List<String> pointsBn;
+  final List<String> pointsEn;
+
+  const StaticGkTopic({
+    required this.id,
+    required this.category,
+    required this.titleBn,
+    required this.titleEn,
+    required this.pointsBn,
+    required this.pointsEn,
   });
 }
 

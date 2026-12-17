@@ -249,7 +249,7 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
                                       },
                                       icon: const Icon(Icons.auto_awesome),
                                       label: const Text(
-                                        'Ask AI Sathi About This Question',
+                                        'Get Step-by-Step Guide',
                                       ),
                                     ),
                                   ),

@@ -47,6 +47,20 @@ const PRESETS: Record<
       { slug: 'evs', name: 'Environmental Studies', req: 30 },
     ],
   },
+  'anm-gnm': {
+    label: 'WBJEEB ANM & GNM (Official 100Q • 115M • 90m • -0.25 Cat-1)',
+    total: 100,
+    duration: 90,
+    negative: 0.25,
+    sections: [
+      { slug: 'life-science', name: 'Life Science (Cat 1 & 2 • 50M)', req: 40 },
+      { slug: 'physical-science', name: 'Physical Science (Cat 1 & 2 • 25M)', req: 20 },
+      { slug: 'basic-english', name: 'Basic English', req: 15 },
+      { slug: 'mathematics', name: 'Mathematics', req: 10 },
+      { slug: 'general-knowledge', name: 'General Knowledge', req: 10 },
+      { slug: 'logical-reasoning', name: 'Logical Reasoning', req: 5 },
+    ],
+  },
 };
 
 export default function MockTestBuilderPage() {

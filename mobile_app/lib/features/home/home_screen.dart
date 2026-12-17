@@ -6,6 +6,8 @@ import '../../data/models/exam_models.dart';
 import '../alerts/wb_alerts_screen.dart';
 import '../shared/widgets.dart';
 import '../tests/live_test_screen.dart';
+import '../vault/descriptive_exam_screen.dart';
+import '../vault/pattern_notes_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final ValueChanged<int> onSwitchTab;
@@ -44,6 +46,8 @@ class _HomeScreenState extends State<HomeScreen> {
         return Icons.school_outlined;
       case 'wbpsc-clerkship':
         return Icons.assignment_outlined;
+      case 'anm-gnm':
+        return Icons.medical_services_outlined;
       default:
         return Icons.map_outlined;
     }
@@ -437,6 +441,42 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     );
                   },
+                ),
+                const SizedBox(height: 14),
+
+                // Smart Study Tools: Math Shortcuts & GK Pattern + Descriptive Guide
+                Row(
+                  children: [
+                    Expanded(
+                      child: _MicroActionCard(
+                        badge: 'Chapter Formulas',
+                        title: 'Math & WB GK Pattern',
+                        buttonLabel: 'Open Guide',
+                        isPrimary: true,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            smoothRoute(const PatternNotesScreen()),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _MicroActionCard(
+                        badge: 'Part-II & Mains',
+                        title: 'Descriptive Mock',
+                        buttonLabel: 'Write Now',
+                        isPrimary: false,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            smoothRoute(const DescriptiveExamScreen()),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
 

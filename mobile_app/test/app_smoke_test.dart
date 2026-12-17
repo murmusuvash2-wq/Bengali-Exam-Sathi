@@ -22,13 +22,20 @@ void main() {
     expect(result.accuracyPercent, closeTo(66.67, 0.1));
   });
 
-  test('All 6 WB exam presets have dedicated organized mock tests and questions', () {
-    expect(MockWbData.examPresets.length, 6);
+  test('All 7 WB exam presets have dedicated organized mock tests and questions', () {
+    expect(MockWbData.examPresets.length, 7);
+    expect(MockWbData.examPresets.any((e) => e.slug == 'anm-gnm'), isTrue);
     for (final preset in MockWbData.examPresets) {
       final tests = MockWbData.mockTests.where((t) => t.examSlug == preset.slug);
       expect(tests, isNotEmpty, reason: 'Missing mock test for ${preset.slug}');
       expect(tests.first.questions, isNotEmpty);
       expect(tests.first.questions.first.examSlug, preset.slug);
     }
+  });
+
+  test('Descriptive prompts, Math shortcut chapters, and Static GK topics are populated', () {
+    expect(MockWbData.descriptivePrompts.length, greaterThanOrEqualTo(3));
+    expect(MockWbData.mathChapters.length, greaterThanOrEqualTo(5));
+    expect(MockWbData.staticGkTopics.length, greaterThanOrEqualTo(4));
   });
 }

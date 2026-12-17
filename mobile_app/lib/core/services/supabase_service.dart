@@ -22,6 +22,8 @@ class AppState extends ChangeNotifier {
   int _dailyAnswered = 12;
   final int _dailyGoal = 20;
   final Set<String> _bookmarkedQuestionIds = {};
+  final Set<String> _wrongQuestionIds = {};
+  final List<TestAttemptResult> _attemptHistory = [];
   final Set<String> _downloadedPdfIds = {'pdf-1', 'pdf-3'};
 
   List<WbExamPreset> _exams = MockWbData.examPresets;
@@ -45,6 +47,8 @@ class AppState extends ChangeNotifier {
   int get dailyAnswered => _dailyAnswered;
   int get dailyGoal => _dailyGoal;
   Set<String> get bookmarkedQuestionIds => _bookmarkedQuestionIds;
+  Set<String> get wrongQuestionIds => _wrongQuestionIds;
+  List<TestAttemptResult> get attemptHistory => List.unmodifiable(_attemptHistory);
   Set<String> get downloadedPdfIds => _downloadedPdfIds;
 
   List<WbExamPreset> get exams => _exams;
@@ -78,6 +82,8 @@ class AppState extends ChangeNotifier {
     _language = StudyLanguage.values[langIdx.clamp(0, 2)];
     _streakDays = prefs.getInt('streak_days') ?? 12;
     _dailyAnswered = prefs.getInt('daily_answered') ?? 12;
+    _bookmarkedQuestionIds.addAll(prefs.getStringList('bookmarked_q_ids') ?? []);
+    _wrongQuestionIds.addAll(prefs.getStringList('wrong_q_ids') ?? []);
     _initialized = true;
     notifyListeners();
 
@@ -247,6 +253,23 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> saveTestAttempt(TestAttemptResult result) async {
+    _attemptHistory.insert(0, result);
+    result.selectedAnswers.forEach((idx, chosen) {
+      if (idx < result.test.questions.length) {
+        final q = result.test.questions[idx];
+        if (q.correctIndex == chosen) {
+          _wrongQuestionIds.remove(q.id);
+        } else {
+          _wrongQuestionIds.add(q.id);
+        }
+      }
+    });
+    _dailyAnswered += result.selectedAnswers.length;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('daily_answered', _dailyAnswered);
+    await prefs.setStringList('wrong_q_ids', _wrongQuestionIds.toList());
+    notifyListeners();
+
     if (!AppConfig.hasSupabase) return;
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
@@ -375,13 +398,36 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleBookmark(String questionId) {
+  Future<void> toggleBookmark(String questionId) async {
     if (_bookmarkedQuestionIds.contains(questionId)) {
       _bookmarkedQuestionIds.remove(questionId);
     } else {
       _bookmarkedQuestionIds.add(questionId);
     }
     notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('bookmarked_q_ids', _bookmarkedQuestionIds.toList());
+  }
+
+  List<ExamQuestion> resolveQuestionsByIds(Set<String> ids) {
+    final Map<String, ExamQuestion> pool = {};
+    for (final test in _mockTests) {
+      for (final q in test.questions) {
+        pool[q.id] = q;
+      }
+    }
+    for (final q in [
+      ...MockWbData.wbcsQuestions,
+      ...MockWbData.wbpQuestions,
+      ...MockWbData.foodSiQuestions,
+      ...MockWbData.tetQuestions,
+      ...MockWbData.clerkshipQuestions,
+      ...MockWbData.anmGnmQuestions,
+      ...MockWbData.wbSpecialGkQuestions,
+    ]) {
+      pool.putIfAbsent(q.id, () => q);
+    }
+    return ids.map((id) => pool[id]).whereType<ExamQuestion>().toList();
   }
 
   void togglePdfOffline(String pdfId) {
@@ -426,9 +472,9 @@ class AppState extends ChangeNotifier {
       } catch (e) {
         final msg = e.toString();
         if (msg.contains('404') || msg.contains('NOT_FOUND')) {
-          return '${_offlineAiReply(prompt, mode)}\n\n(Note: Live Gemini Edge Function `ai-tutor` এখনো Supabase-এ deploy করা হয়নি।)';
+          return '${_offlineAiReply(prompt, mode)}\n\n(Note: Live Cloud Study Mentor সেবাটি এখনো যুক্ত হয়নি। Offline guide দেখানো হচ্ছে।)';
         }
-        return 'AI Sathi connection issue: $e';
+        return 'Sathi Mentor connection issue: $e';
       }
     }
 
@@ -440,11 +486,11 @@ class AppState extends ChangeNotifier {
       return 'WBCS / Clerkship Mains Evaluation (Preview):\n'
           '• Structure: 7.5/10 — Clear opening & factual body.\n'
           '• বাংলা ও ইংরেজি শব্দচয়ন আরও আনুষ্ঠানিক (formal) রাখুন।\n'
-          '• Live Gemini AI যুক্ত করতে Supabase Edge Function (`ai-tutor`) ডিপ্লয় করুন।';
+          '• Model Answer ও Format Checklist দেখতে Descriptive Exam Guide দেখুন।';
     }
-    return 'AI Sathi (Offline Preview Mode):\n'
+    return 'Sathi Mentor (Offline Study Guide):\n'
         'প্রশ্ন: "$prompt"\n\n'
-        '• Exam Shortcut: প্রথমে প্রশ্নটি কোন WBCS / WBP / Food SI টপিকের তা চিহ্নিত করুন এবং অঙ্কের ক্ষেত্রে unit ratio বা 18/5 rule ব্যবহার করুন।\n'
-        '• Live Gemini AI যুক্ত করতে Supabase Edge Function (`ai-tutor`) ডিপ্লয় করুন।';
+        '• Exam Shortcut: প্রথমে প্রশ্নটি কোন WBCS / WBP / Food SI / ANM-GNM টপিকের তা চিহ্নিত করুন এবং অঙ্কের ক্ষেত্রে unit ratio বা 18/5 rule ব্যবহার করুন।\n'
+        '• বিস্তারিত শর্টকাট সূত্র পেতে Vault ট্যাবের Math Formula & GK Pattern গাইড দেখুন।';
   }
 }

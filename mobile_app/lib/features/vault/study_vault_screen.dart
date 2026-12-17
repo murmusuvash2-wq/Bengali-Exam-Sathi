@@ -4,7 +4,10 @@ import 'package:flutter_tts/flutter_tts.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
 import '../ai_sathi/ai_sathi_screen.dart';
+import '../shared/widgets.dart';
 import '../tests/live_test_screen.dart';
+import 'descriptive_exam_screen.dart';
+import 'pattern_notes_screen.dart';
 
 class StudyVaultScreen extends StatefulWidget {
   const StudyVaultScreen({super.key});
@@ -246,10 +249,10 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
 
   Widget _buildWbSpecialGrid(BuildContext context) {
     final modules = [
-      ('WB Govt Schemes', 'Lakshmir Bhandar, Kanyashree, Swasthya Sathi', Icons.account_balance_outlined),
-      ('23 WB Districts Atlas', 'Rivers, Geography, GI Tags', Icons.map_outlined),
+      ('Math Chapter Shortcuts', 'Percentage, Time & Work, Boat Formulas', Icons.functions_rounded),
+      ('Rivers, Parks & Festivals', 'Most Repeated WB & India GK Pattern', Icons.map_outlined),
       ('WBP PET/PMT Tracker', '1600m / 800m Run Timer', Icons.timer_outlined),
-      ('Clerkship & WBCS Mains', 'AI Descriptive Practice', Icons.edit_note_rounded),
+      ('Clerkship & WBCS Mains', 'Descriptive Mock & Guide', Icons.edit_note_rounded),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -272,7 +275,24 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
               child: InkWell(
                 borderRadius: BorderRadius.circular(18),
                 onTap: () {
-                  if (i >= 2) setState(() => _activeTab = 3);
+                  if (i == 0) {
+                    Navigator.push(
+                      context,
+                      smoothRoute(const PatternNotesScreen(initialTab: 0)),
+                    );
+                  } else if (i == 1) {
+                    Navigator.push(
+                      context,
+                      smoothRoute(const PatternNotesScreen(initialTab: 1)),
+                    );
+                  } else if (i == 2) {
+                    setState(() => _activeTab = 3);
+                  } else {
+                    Navigator.push(
+                      context,
+                      smoothRoute(const DescriptiveExamScreen()),
+                    );
+                  }
                 },
                 child: Padding(
                   padding: const EdgeInsets.all(14),
@@ -394,12 +414,26 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('WBCS Mains / Clerkship Part-II Grader', style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        smoothRoute(const DescriptiveExamScreen()),
+                      );
+                    },
+                    icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                    label: const Text('Open Timed Descriptive Mock & Model Answers'),
+                  ),
+                ),
+                const SizedBox(height: 6),
                 TextField(
                   controller: _mainsController,
                   maxLines: 5,
                   decoration: const InputDecoration(
-                    hintText: 'Paste your English/Bengali Report, Précis, or Translation for AI evaluation...',
+                    hintText: 'Paste your English/Bengali Report, Précis, or Translation for Mentor review...',
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -416,8 +450,8 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                       ),
                     );
                   },
-                  icon: const Icon(Icons.auto_awesome),
-                  label: const Text('Evaluate with AI Sathi'),
+                  icon: const Icon(Icons.rate_review_outlined),
+                  label: const Text('Evaluate with Sathi Mentor'),
                 ),
               ],
             ),

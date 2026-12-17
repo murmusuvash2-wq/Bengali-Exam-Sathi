@@ -246,7 +246,7 @@ class ResultAnalyticsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // AI Quick Insight Banner
+          // Smart Insight Banner
           Card(
             color: AppColors.saffronSoftTint,
             child: Padding(
@@ -263,7 +263,7 @@ class ResultAnalyticsScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'AI Insight: Review your ${result.wrongCount} wrong answers to recover lost negative marks.',
+                          'Smart Insight: Review your ${result.wrongCount} wrong answers to recover lost negative marks.',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 color: AppColors.charcoalInk,
                               ),
@@ -280,7 +280,7 @@ class ResultAnalyticsScreen extends StatelessWidget {
                               ),
                             );
                           },
-                          child: const Text('Ask AI Sathi →'),
+                          child: const Text('Ask Study Mentor →'),
                         ),
                       ],
                     ),

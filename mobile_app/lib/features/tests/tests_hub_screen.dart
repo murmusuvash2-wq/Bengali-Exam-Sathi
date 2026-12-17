@@ -3,7 +3,9 @@ import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/exam_models.dart';
 import '../shared/widgets.dart';
+import '../vault/descriptive_exam_screen.dart';
 import 'live_test_screen.dart';
+import 'revision_hub_screen.dart';
 
 class TestsHubScreen extends StatefulWidget {
   const TestsHubScreen({super.key});
@@ -31,6 +33,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
           ('wbpsc-food-si', 'Food SI'),
           ('wb-primary-tet', 'Primary TET'),
           ('wbpsc-clerkship', 'Clerkship'),
+          ('anm-gnm', 'ANM & GNM'),
           ('wb-special-gk', 'WB GK'),
         ];
         final typeFilters = [
@@ -218,6 +221,40 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                   ),
                   const SizedBox(height: 18),
                 ],
+
+                // Quick Practice Shortcuts: Descriptive Writing & Revision Hub
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            smoothRoute(const DescriptiveExamScreen()),
+                          );
+                        },
+                        icon: const Icon(Icons.edit_note_rounded, size: 18),
+                        label: const Text('Descriptive Mock'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            smoothRoute(const RevisionHubScreen()),
+                          );
+                        },
+                        icon: const Icon(Icons.bookmarks_outlined, size: 18),
+                        label: Text(
+                          'Revision (${state.wrongQuestionIds.length + state.bookmarkedQuestionIds.length})',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
 
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,

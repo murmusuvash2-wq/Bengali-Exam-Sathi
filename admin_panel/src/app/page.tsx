@@ -149,6 +149,7 @@ export default function AdminDashboardPage() {
                   <option value="wbpsc-food-si">WBPSC Food SI</option>
                   <option value="wb-primary-tet">WB Primary TET</option>
                   <option value="wbpsc-clerkship">WBPSC Clerkship</option>
+                  <option value="anm-gnm">WBJEEB ANM &amp; GNM</option>
                 </select>
               </div>
               <div>
@@ -160,9 +161,12 @@ export default function AdminDashboardPage() {
                 >
                   <option value="wb-geography">WB Geography</option>
                   <option value="inm">Indian National Movement</option>
-                  <option value="polity-economy">Polity & Economy</option>
+                  <option value="polity-economy">Polity &amp; Economy</option>
                   <option value="arithmetic">Arithmetic</option>
                   <option value="cdp">Primary TET CDP</option>
+                  <option value="life-science">Life Science (ANM/GNM)</option>
+                  <option value="physical-science">Physical Science (ANM/GNM)</option>
+                  <option value="logical-reasoning">Logical Reasoning</option>
                 </select>
               </div>
               <div>
