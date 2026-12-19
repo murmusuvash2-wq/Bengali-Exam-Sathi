@@ -146,7 +146,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${selectedPreset.totalQuestions} Qs • ${selectedPreset.durationMinutes} mins • +${selectedPreset.positiveMarks} / ${selectedPreset.negativeMarks > 0 ? '-${selectedPreset.negativeMarks}' : 'No Negative'}',
+                                  '${selectedPreset.totalQuestions} Qs (${selectedPreset.effectiveTotalMarks}M) • ${selectedPreset.durationMinutes}m • +${selectedPreset.positiveMarks} / ${selectedPreset.negativeMarks > 0 ? '-${selectedPreset.negativeMarks}' : 'No Neg'}',
                                   style: AppTheme.monoStyle(
                                     size: 11.5,
                                     color: AppColors.inkFor(context),
@@ -435,7 +435,7 @@ class _TestSeriesCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              '${test.questions.length} Practice Qs • Official ${test.totalQuestions}Q (${test.durationMinutes}m) • $negText',
+              '${test.questions.length} Loaded Qs • Pattern ${test.totalQuestions}Q (${test.effectiveTotalMarks}M, ${test.durationMinutes}m) • $negText',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontSize: 13.5,
                   ),

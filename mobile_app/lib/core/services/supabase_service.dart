@@ -351,6 +351,7 @@ class AppState extends ChangeNotifier {
               subtitle: fallback.subtitle,
               conductingBody: row['conducting_body'] as String? ?? 'WBPSC',
               totalQuestions: (row['total_questions'] as num?)?.toInt() ?? 100,
+              totalMarks: (row['total_marks'] as num?)?.toInt() ?? fallback.totalMarks,
               durationMinutes: (row['duration_minutes'] as num?)?.toInt() ?? 90,
               positiveMarks: (row['positive_marks'] as num?)?.toDouble() ?? 1.0,
               negativeMarks: (row['negative_marks'] as num?)?.toDouble() ?? 0.25,
@@ -434,6 +435,8 @@ class AppState extends ChangeNotifier {
                 title: t['title_en'] as String? ?? 'WB Mock Test',
                 testType: t['test_type'] as String? ?? 'full_mock',
                 totalQuestions: (t['total_questions'] as num?)?.toInt() ?? 100,
+                totalMarks: (t['total_marks'] as num?)?.toInt() ??
+                    (slug == 'anm-gnm' ? 115 : null),
                 durationMinutes: (t['duration_minutes'] as num?)?.toInt() ?? 90,
                 positiveMarks: (t['positive_marks'] as num?)?.toDouble() ?? 1.0,
                 negativeMarks: (t['negative_marks'] as num?)?.toDouble() ?? 0.25,

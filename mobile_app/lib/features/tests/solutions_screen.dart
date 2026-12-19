@@ -105,8 +105,10 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
                                   chosen == null
                                       ? 'Skipped (0)'
                                       : chosen == q.correctIndex
-                                          ? 'Correct (+${widget.result.test.positiveMarks})'
-                                          : 'Wrong (-${widget.result.test.negativeMarks})',
+                                          ? 'Correct (+${widget.result.test.positiveForQuestion(q)})'
+                                          : widget.result.test.negativeForQuestion(q) > 0
+                                              ? 'Wrong (-${widget.result.test.negativeForQuestion(q)})'
+                                              : 'Wrong (0 Neg)',
                                   style: Theme.of(context)
                                       .textTheme
                                       .labelMedium

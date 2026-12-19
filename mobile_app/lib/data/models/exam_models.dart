@@ -7,6 +7,7 @@ class WbExamPreset {
   final String subtitle;
   final String conductingBody;
   final int totalQuestions;
+  final int? totalMarks;
   final int durationMinutes;
   final double positiveMarks;
   final double negativeMarks;
@@ -18,10 +19,13 @@ class WbExamPreset {
     required this.subtitle,
     required this.conductingBody,
     required this.totalQuestions,
+    this.totalMarks,
     required this.durationMinutes,
     required this.positiveMarks,
     required this.negativeMarks,
   });
+
+  int get effectiveTotalMarks => totalMarks ?? (totalQuestions * positiveMarks).round();
 }
 
 class ExamQuestion {
@@ -63,8 +67,9 @@ class MockTestSummary {
   final String examSlug;
   final String badge;
   final String title;
-  final String testType; // full_mock, pyp, sectional, live_sunday
+  final String testType; // full_mock, pyp, sectional, live_sunday, daily_quiz
   final int totalQuestions;
+  final int? totalMarks;
   final int durationMinutes;
   final double positiveMarks;
   final double negativeMarks;
@@ -79,6 +84,7 @@ class MockTestSummary {
     required this.title,
     required this.testType,
     required this.totalQuestions,
+    this.totalMarks,
     required this.durationMinutes,
     required this.positiveMarks,
     required this.negativeMarks,
@@ -86,6 +92,14 @@ class MockTestSummary {
     this.resumeQuestionIndex,
     required this.questions,
   });
+
+  int get effectiveTotalMarks => totalMarks ?? (totalQuestions * positiveMarks).round();
+
+  double positiveForQuestion(ExamQuestion q) =>
+      q.format == 'category_2' ? 2.0 : positiveMarks;
+
+  double negativeForQuestion(ExamQuestion q) =>
+      q.format == 'category_2' ? 0.0 : negativeMarks;
 }
 
 class CurrentAffairCapsule {
@@ -260,10 +274,28 @@ class TestAttemptResult {
 
   int get skippedCount => test.questions.length - selectedAnswers.length;
 
-  double get score =>
-      (correctCount * test.positiveMarks) - (wrongCount * test.negativeMarks);
+  double get score {
+    var total = 0.0;
+    selectedAnswers.forEach((idx, chosen) {
+      if (idx < test.questions.length) {
+        final q = test.questions[idx];
+        if (q.correctIndex == chosen) {
+          total += test.positiveForQuestion(q);
+        } else {
+          total -= test.negativeForQuestion(q);
+        }
+      }
+    });
+    return total;
+  }
 
-  double get maxScore => test.questions.length * test.positiveMarks;
+  double get maxScore {
+    var total = 0.0;
+    for (final q in test.questions) {
+      total += test.positiveForQuestion(q);
+    }
+    return total;
+  }
 
   double get accuracyPercent {
     final attempted = correctCount + wrongCount;

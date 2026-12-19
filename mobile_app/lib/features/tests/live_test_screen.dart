@@ -468,18 +468,26 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                 Row(
                                   children: [
                                     _MarkBadge(
-                                      label: '+${widget.test.positiveMarks}',
+                                      label: '+${widget.test.positiveForQuestion(q)}',
                                       bg: AppColors.indigoTintFor(context),
                                       fg: AppColors.primaryFor(context),
                                     ),
                                     const SizedBox(width: 6),
                                     _MarkBadge(
-                                      label: widget.test.negativeMarks > 0
-                                          ? '-${widget.test.negativeMarks}'
+                                      label: widget.test.negativeForQuestion(q) > 0
+                                          ? '-${widget.test.negativeForQuestion(q)}'
                                           : '0 Neg',
                                       bg: AppColors.wrongTintFor(context),
                                       fg: AppColors.wrongFor(context),
                                     ),
+                                    if (q.format == 'category_2') ...[
+                                      const SizedBox(width: 6),
+                                      _MarkBadge(
+                                        label: 'Cat-2',
+                                        bg: AppColors.saffronTintFor(context),
+                                        fg: AppColors.amberFor(context),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ],

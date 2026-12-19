@@ -145,4 +145,31 @@ void main() {
     expect(telemetry['weakestTopics'], isA<List>());
     expect(telemetry['slowestTopics'], isA<List>());
   });
+
+  test('Official exam presets match WBP 85M, Food SI -0.33, and ANM/GNM Cat-2 115M', () {
+    final wbp = MockWbData.examPresets.firstWhere((e) => e.slug == 'wbp-constable');
+    expect(wbp.totalQuestions, 85);
+    expect(wbp.effectiveTotalMarks, 85);
+
+    final foodSi = MockWbData.examPresets.firstWhere((e) => e.slug == 'wbpsc-food-si');
+    expect(foodSi.negativeMarks, 0.33);
+
+    final anm = MockWbData.mockTests.firstWhere((t) => t.id == 'mock-anm-gnm-01');
+    expect(anm.effectiveTotalMarks, 115);
+    // q-anm-1 is Cat-1 (+1/-0.25), q-anm-2 is Cat-2 (+2/0)
+    final cat1Idx = anm.questions.indexWhere((q) => q.format != 'category_2');
+    final cat2Idx = anm.questions.indexWhere((q) => q.format == 'category_2');
+    expect(cat1Idx, isNot(-1));
+    expect(cat2Idx, isNot(-1));
+    final res = TestAttemptResult(
+      test: anm,
+      selectedAnswers: {
+        cat1Idx: (anm.questions[cat1Idx].correctIndex + 1) % 4, // -0.25
+        cat2Idx: anm.questions[cat2Idx].correctIndex, // +2.0
+      },
+      markedForReview: const {},
+      timeSpentSeconds: 90,
+    );
+    expect(res.score, closeTo(1.75, 0.01));
+  });
 }
