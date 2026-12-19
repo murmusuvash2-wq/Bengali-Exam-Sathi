@@ -488,6 +488,24 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                         fg: AppColors.amberFor(context),
                                       ),
                                     ],
+                                    const SizedBox(width: 6),
+                                    _MarkBadge(
+                                      label: switch (q.difficulty) {
+                                        'easy' => 'Easy',
+                                        'hard' => 'Hard',
+                                        _ => 'Moderate',
+                                      },
+                                      bg: switch (q.difficulty) {
+                                        'easy' => AppColors.correctTintFor(context),
+                                        'hard' => AppColors.saffronTintFor(context),
+                                        _ => AppColors.indigoTintFor(context),
+                                      },
+                                      fg: switch (q.difficulty) {
+                                        'easy' => AppColors.correctFor(context),
+                                        'hard' => AppColors.amberFor(context),
+                                        _ => AppColors.primaryFor(context),
+                                      },
+                                    ),
                                   ],
                                 ),
                               ],

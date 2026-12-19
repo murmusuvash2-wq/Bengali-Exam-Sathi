@@ -24,6 +24,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
       builder: (context, _) {
         final selectedExam = state.testsFilterSlug;
         final selectedType = state.testsTypeFilter;
+        final selectedDiff = state.testsDifficultyFilter;
 
         final examFilters = [
           ('all', 'All WB'),
@@ -41,11 +42,18 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
           ('pyp', 'Previous Year'),
           ('sectional', 'Sectional'),
         ];
+        final diffFilters = [
+          ('all', 'All Levels'),
+          ('easy', 'Easy'),
+          ('moderate', 'Moderate'),
+          ('hard', 'Hard'),
+        ];
 
         final tests = state.mockTests.where((t) {
           final examOk = selectedExam == 'all' || t.examSlug == selectedExam;
           final typeOk = selectedType == 'all' || t.testType == selectedType;
-          return examOk && typeOk;
+          final diffOk = selectedDiff == 'all' || t.difficulty == selectedDiff;
+          return examOk && typeOk && diffOk;
         }).toList()
           ..sort((a, b) {
             if (a.examSlug == b.examSlug &&
@@ -114,6 +122,26 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                           label: Text(item.$2),
                           selected: active,
                           onSelected: (_) => state.setTestsTypeFilter(item.$1),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+
+                // Difficulty Level Chips (Easy / Moderate / Hard)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: diffFilters.map((item) {
+                      final active = selectedDiff == item.$1;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(item.$2),
+                          selected: active,
+                          onSelected: (_) =>
+                              state.setTestsDifficultyFilter(item.$1),
                         ),
                       );
                     }).toList(),
@@ -295,6 +323,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                             onPressed: () {
                               state.setTestsFilter('all');
                               state.setTestsTypeFilter('all');
+                              state.setTestsDifficultyFilter('all');
                             },
                             child: const Text('Reset Filters'),
                           ),
@@ -358,6 +387,33 @@ class _TestSeriesCard extends StatelessWidget {
                                 : AppColors.primaryFor(context),
                           ),
                     ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: switch (test.difficulty) {
+                      'easy' => AppColors.correctTintFor(context),
+                      'hard' => AppColors.saffronTintFor(context),
+                      _ => AppColors.indigoTintFor(context),
+                    },
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    switch (test.difficulty) {
+                      'easy' => 'Easy',
+                      'hard' => 'Hard',
+                      _ => 'Moderate',
+                    },
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          fontSize: 11,
+                          color: switch (test.difficulty) {
+                            'easy' => AppColors.correctFor(context),
+                            'hard' => AppColors.amberFor(context),
+                            _ => AppColors.primaryFor(context),
+                          },
+                        ),
                   ),
                 ),
                 const SizedBox(width: 8),

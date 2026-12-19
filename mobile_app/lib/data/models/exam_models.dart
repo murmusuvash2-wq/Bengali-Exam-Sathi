@@ -68,6 +68,7 @@ class MockTestSummary {
   final String badge;
   final String title;
   final String testType; // full_mock, pyp, sectional, live_sunday, daily_quiz
+  final String difficulty; // easy, moderate, hard
   final int totalQuestions;
   final int? totalMarks;
   final int durationMinutes;
@@ -83,6 +84,7 @@ class MockTestSummary {
     required this.badge,
     required this.title,
     required this.testType,
+    this.difficulty = 'moderate',
     required this.totalQuestions,
     this.totalMarks,
     required this.durationMinutes,

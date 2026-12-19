@@ -172,4 +172,18 @@ void main() {
     );
     expect(res.score, closeTo(1.75, 0.01));
   });
+
+  test('Difficulty tier badges and tests difficulty filter state work', () {
+    final app = AppState.instance;
+    final difficulties = app.allTests.map((t) => t.difficulty).toSet();
+    expect(difficulties.containsAll(['easy', 'moderate', 'hard']), isTrue);
+
+    app.setTestsDifficultyFilter('hard');
+    expect(app.testsDifficultyFilter, 'hard');
+    final hardMocks = app.allTests.where((t) => t.difficulty == app.testsDifficultyFilter);
+    expect(hardMocks.any((t) => t.titleEn.contains('Mock 02')), isTrue);
+
+    app.setTestsDifficultyFilter('all');
+    expect(app.testsDifficultyFilter, 'all');
+  });
 }

@@ -21,6 +21,7 @@ class AppState extends ChangeNotifier {
   String _selectedExamSlug = 'wbcs-prelims';
   String _testsFilterSlug = 'all';
   String _testsTypeFilter = 'all';
+  String _testsDifficultyFilter = 'all';
   int _streakDays = 12;
   int _dailyAnswered = 12;
   int _dailyGoal = 20;
@@ -55,6 +56,7 @@ class AppState extends ChangeNotifier {
   String get selectedExamSlug => _selectedExamSlug;
   String get testsFilterSlug => _testsFilterSlug;
   String get testsTypeFilter => _testsTypeFilter;
+  String get testsDifficultyFilter => _testsDifficultyFilter;
   int get streakDays => _streakDays;
   int get dailyAnswered => _dailyAnswered;
   int get dailyGoal => _dailyGoal;
@@ -434,6 +436,7 @@ class AppState extends ChangeNotifier {
                 badge: slug.toUpperCase(),
                 title: t['title_en'] as String? ?? 'WB Mock Test',
                 testType: t['test_type'] as String? ?? 'full_mock',
+                difficulty: t['difficulty'] as String? ?? 'moderate',
                 totalQuestions: (t['total_questions'] as num?)?.toInt() ?? 100,
                 totalMarks: (t['total_marks'] as num?)?.toInt() ??
                     (slug == 'anm-gnm' ? 115 : null),
@@ -783,6 +786,11 @@ class AppState extends ChangeNotifier {
 
   void setTestsTypeFilter(String type) {
     _testsTypeFilter = type;
+    notifyListeners();
+  }
+
+  void setTestsDifficultyFilter(String diff) {
+    _testsDifficultyFilter = diff;
     notifyListeners();
   }
 
