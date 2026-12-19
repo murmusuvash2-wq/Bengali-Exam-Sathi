@@ -278,7 +278,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         title: Text(test.title),
                         subtitle: Text(
-                          '${test.badge} • ${test.questions.length} Practice Qs',
+                          '${test.badge} • ${test.questions.isNotEmpty ? test.questions.length : test.totalQuestions} Practice Qs',
                         ),
                         trailing: Icon(
                           locked ? Icons.lock_rounded : Icons.play_arrow_rounded,

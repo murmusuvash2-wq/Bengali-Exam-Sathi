@@ -37,6 +37,7 @@ class AppState extends ChangeNotifier {
   final Map<String, TopicPerfStat> _topicStats = {};
   final List<TestAttemptResult> _attemptHistory = [];
   final Set<String> _downloadedPdfIds = {'pdf-1', 'pdf-3'};
+  final Map<String, ExamQuestion> _questionCacheById = {};
 
   List<WbExamPreset> _exams = MockWbData.examPresets;
   List<MockTestSummary> _mockTests = MockWbData.mockTests;
@@ -322,8 +323,131 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Syncs live exams, mock tests, questions, current affairs, alerts, and PDFs from Supabase.
-  /// Silently preserves offline fallback data if tables are not yet created or network is offline.
+  ExamQuestion _parseExamQuestion(Map<String, dynamic> q) {
+    final optsBn = List<String>.from(q['options_bn'] as List? ?? []);
+    final optsEn = List<String>.from(q['options_en'] as List? ?? []);
+    final parsed = ExamQuestion(
+      id: q['id'].toString(),
+      examSlug: q['exam_slug'] as String? ?? 'wbcs-prelims',
+      sectionName: q['section_slug'] as String? ?? 'General',
+      topic: q['topic'] as String? ?? 'WB Exam',
+      format: q['question_format'] as String? ?? 'mcq',
+      difficulty: q['difficulty'] as String? ?? 'moderate',
+      questionBn: q['question_bn'] as String? ?? '',
+      questionEn: q['question_en'] as String? ?? '',
+      optionsBn: optsBn.length == 4 ? optsBn : const ['A', 'B', 'C', 'D'],
+      optionsEn: optsEn.length == 4 ? optsEn : const ['A', 'B', 'C', 'D'],
+      correctIndex: (q['correct_index'] as num?)?.toInt() ?? 0,
+      explanationBn: q['explanation_bn'] as String? ?? '',
+      explanationEn: q['explanation_en'] as String? ?? '',
+      sourceTag: q['source_tag'] as String? ?? 'WBPSC Standard',
+    );
+    _questionCacheById[parsed.id] = parsed;
+    return parsed;
+  }
+
+  Map<String, dynamic> _questionToJson(ExamQuestion q) => {
+        'id': q.id,
+        'exam_slug': q.examSlug,
+        'section_slug': q.sectionName,
+        'topic': q.topic,
+        'question_format': q.format,
+        'difficulty': q.difficulty,
+        'question_bn': q.questionBn,
+        'question_en': q.questionEn,
+        'options_bn': q.optionsBn,
+        'options_en': q.optionsEn,
+        'correct_index': q.correctIndex,
+        'explanation_bn': q.explanationBn,
+        'explanation_en': q.explanationEn,
+        'source_tag': q.sourceTag,
+      };
+
+  /// Fetches and caches questions for a single mock test on demand so scaling to 180+
+  /// mocks (22,000+ questions) avoids startup latency and PostgREST's 1,000-row cap.
+  Future<MockTestSummary> ensureTestQuestionsLoaded(MockTestSummary test) async {
+    if (test.questions.isNotEmpty) {
+      for (final q in test.questions) {
+        _questionCacheById[q.id] = q;
+      }
+      return test;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final cacheKey = 'cached_mock_qs_${test.id}';
+    List<ExamQuestion> loaded = [];
+
+    if (AppConfig.hasSupabase) {
+      try {
+        final client = Supabase.instance.client;
+        final linkRows = await client
+            .from('mock_test_questions')
+            .select('question_order, questions(*)')
+            .eq('mock_test_id', test.id)
+            .order('question_order');
+
+        for (final row in linkRows) {
+          final qMap = row['questions'];
+          if (qMap is Map<String, dynamic>) {
+            loaded.add(_parseExamQuestion(qMap));
+          }
+        }
+
+        if (loaded.isEmpty) {
+          final qRows = await client
+              .from('questions')
+              .select()
+              .eq('exam_slug', test.examSlug)
+              .eq('status', 'published')
+              .limit(test.totalQuestions.clamp(1, 250));
+          loaded = qRows.map(_parseExamQuestion).toList();
+        }
+
+        if (loaded.isNotEmpty) {
+          await prefs.setString(
+            cacheKey,
+            jsonEncode(loaded.map(_questionToJson).toList()),
+          );
+        }
+      } catch (_) {
+        // Fall back to local cache / offline bundle below
+      }
+    }
+
+    if (loaded.isEmpty) {
+      final rawCached = prefs.getString(cacheKey);
+      if (rawCached != null && rawCached.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(rawCached) as List<dynamic>;
+          loaded = decoded
+              .whereType<Map<String, dynamic>>()
+              .map(_parseExamQuestion)
+              .toList();
+        } catch (_) {}
+      }
+    }
+
+    if (loaded.isEmpty) {
+      final offlineFallback = MockWbData.mockTests.firstWhere(
+        (m) =>
+            m.title.toLowerCase() == test.title.toLowerCase() ||
+            m.examSlug == test.examSlug,
+        orElse: () => MockWbData.mockTests.first,
+      );
+      loaded = offlineFallback.questions;
+    }
+
+    final updated = test.copyWith(questions: loaded);
+    final idx = _mockTests.indexWhere((m) => m.id == test.id);
+    if (idx >= 0) {
+      _mockTests[idx] = updated;
+      notifyListeners();
+    }
+    return updated;
+  }
+
+  /// Syncs live exams, mock test metadata, current affairs, alerts, and PDFs from Supabase.
+  /// Mock questions load lazily per-test via [ensureTestQuestionsLoaded].
   Future<void> refreshLiveContent() async {
     if (!AppConfig.hasSupabase) return;
     final client = Supabase.instance.client;
@@ -366,69 +490,18 @@ class AppState extends ChangeNotifier {
             .from('mock_tests')
             .select()
             .eq('is_published', true)
-            .order('created_at', ascending: false);
-
-        final questionRows = await client
-            .from('questions')
-            .select()
-            .eq('status', 'published');
-
-        final parsedQuestions = questionRows.map((q) {
-          final optsBn = List<String>.from(q['options_bn'] as List? ?? []);
-          final optsEn = List<String>.from(q['options_en'] as List? ?? []);
-          return ExamQuestion(
-            id: q['id'].toString(),
-            examSlug: q['exam_slug'] as String? ?? 'wbcs-prelims',
-            sectionName: q['section_slug'] as String? ?? 'General',
-            topic: q['topic'] as String? ?? 'WB Exam',
-            format: q['question_format'] as String? ?? 'mcq',
-            difficulty: q['difficulty'] as String? ?? 'moderate',
-            questionBn: q['question_bn'] as String? ?? '',
-            questionEn: q['question_en'] as String? ?? '',
-            optionsBn: optsBn.length == 4 ? optsBn : const ['A', 'B', 'C', 'D'],
-            optionsEn: optsEn.length == 4 ? optsEn : const ['A', 'B', 'C', 'D'],
-            correctIndex: (q['correct_index'] as num?)?.toInt() ?? 0,
-            explanationBn: q['explanation_bn'] as String? ?? '',
-            explanationEn: q['explanation_en'] as String? ?? '',
-            sourceTag: q['source_tag'] as String? ?? 'WBPSC Standard',
-          );
-        }).toList();
+            .order('title_en')
+            .limit(500);
 
         if (testRows.isNotEmpty) {
-          final Map<String, List<String>> linkedQuestionIds = {};
-          try {
-            final linkRows = await client
-                .from('mock_test_questions')
-                .select('mock_test_id, question_id, question_order')
-                .order('question_order');
-            for (final link in linkRows) {
-              final testId = link['mock_test_id']?.toString();
-              final qId = link['question_id']?.toString();
-              if (testId != null && qId != null) {
-                linkedQuestionIds.putIfAbsent(testId, () => []).add(qId);
-              }
-            }
-          } catch (_) {
-            // Fall back to exam_slug grouping if table not readable
-          }
-
-          final Map<String, ExamQuestion> byId = {
-            for (final q in parsedQuestions) q.id: q,
+          final existingById = {
+            for (final m in _mockTests) m.id: m.questions,
           };
-
           final syncedTests = <MockTestSummary>[];
           for (final t in testRows) {
             final testId = t['id'].toString();
             final slug = examIdToSlug[t['exam_id']] ?? 'wbcs-prelims';
-            final linkedIds = linkedQuestionIds[testId] ?? [];
-            final linkedQs = linkedIds
-                .map((id) => byId[id])
-                .whereType<ExamQuestion>()
-                .toList();
-            final matchingQs = linkedQs.isNotEmpty
-                ? linkedQs
-                : parsedQuestions.where((q) => q.examSlug == slug).toList();
-            if (matchingQs.isEmpty) continue;
+            final cachedQs = existingById[testId] ?? const <ExamQuestion>[];
             syncedTests.add(
               MockTestSummary(
                 id: testId,
@@ -444,7 +517,7 @@ class AppState extends ChangeNotifier {
                 positiveMarks: (t['positive_marks'] as num?)?.toDouble() ?? 1.0,
                 negativeMarks: (t['negative_marks'] as num?)?.toDouble() ?? 0.25,
                 estimatedCutoff: (t['estimated_cutoff'] as num?)?.toDouble() ?? 60.0,
-                questions: matchingQs,
+                questions: cachedQs,
               ),
             );
           }
@@ -545,6 +618,7 @@ class AppState extends ChangeNotifier {
     _completedTestIds.add(result.test.id);
     for (var i = 0; i < result.test.questions.length; i++) {
       final q = result.test.questions[i];
+      _questionCacheById[q.id] = q;
       final chosen = result.selectedAnswers[i];
       final isSkipped = chosen == null;
       final isCorrect = !isSkipped && chosen == q.correctIndex;
@@ -806,7 +880,7 @@ class AppState extends ChangeNotifier {
   }
 
   List<ExamQuestion> resolveQuestionsByIds(Set<String> ids) {
-    final Map<String, ExamQuestion> pool = {};
+    final Map<String, ExamQuestion> pool = Map.of(_questionCacheById);
     for (final test in _mockTests) {
       for (final q in test.questions) {
         pool[q.id] = q;

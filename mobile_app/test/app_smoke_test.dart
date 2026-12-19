@@ -187,4 +187,28 @@ void main() {
     app.setTestsDifficultyFilter('all');
     expect(app.testsDifficultyFilter, 'all');
   });
+
+  test('Lazy-loaded empty MockTestSummary resolves questions on demand offline', () async {
+    SharedPreferences.setMockInitialValues({});
+    final app = AppState.instance;
+    final emptyRemote = MockTestSummary(
+      id: 'lazy-wbp-02',
+      examSlug: 'wbp-constable',
+      badge: 'WBP',
+      title: 'WBP Constable Official Pattern Mock 02',
+      testType: 'full_mock',
+      difficulty: 'moderate',
+      totalQuestions: 85,
+      totalMarks: 85,
+      durationMinutes: 60,
+      positiveMarks: 1.0,
+      negativeMarks: 0.25,
+      estimatedCutoff: 52.0,
+      questions: const [],
+    );
+
+    final loaded = await app.ensureTestQuestionsLoaded(emptyRemote);
+    expect(loaded.questions, isNotEmpty);
+    expect(loaded.copyWith(difficulty: 'hard').difficulty, 'hard');
+  });
 }

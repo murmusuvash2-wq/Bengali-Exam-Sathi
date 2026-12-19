@@ -491,7 +491,7 @@ class _TestSeriesCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              '${test.questions.length} Loaded Qs • Pattern ${test.totalQuestions}Q (${test.effectiveTotalMarks}M, ${test.durationMinutes}m) • $negText',
+              '${test.questions.isNotEmpty ? '${test.questions.length} Qs Ready' : '${test.totalQuestions} Qs'} • Official Pattern (${test.effectiveTotalMarks}M, ${test.durationMinutes}m) • $negText',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontSize: 13.5,
                   ),

@@ -26,7 +26,8 @@ class LiveTestScreen extends StatefulWidget {
 }
 
 class _LiveTestScreenState extends State<LiveTestScreen> {
-  late final List<ExamQuestion> _questions;
+  late MockTestSummary _activeTest;
+  List<ExamQuestion> _questions = const [];
   final Map<int, int> _selectedAnswers = {};
   final Set<int> _markedForReview = {};
   final Set<int> _visited = {0};
@@ -35,24 +36,63 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
   late int _remainingSeconds;
   late final int _totalSeconds;
   int _elapsedSeconds = 0;
+  bool _isLoadingQuestions = false;
+  String? _loadError;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    if (widget.onlyIndices != null && widget.onlyIndices!.isNotEmpty) {
-      _questions = widget.onlyIndices!
-          .where((i) => i < widget.test.questions.length)
-          .map((i) => widget.test.questions[i])
-          .toList();
-    } else {
-      _questions = widget.test.questions;
-    }
+    _activeTest = widget.test;
     _totalSeconds = widget.test.durationMinutes * 60;
     _remainingSeconds = _totalSeconds;
 
+    if (widget.test.questions.isNotEmpty) {
+      _initSessionWithQuestions(widget.test);
+    } else {
+      _isLoadingQuestions = true;
+      _loadQuestionsAsync();
+    }
+  }
+
+  Future<void> _loadQuestionsAsync() async {
+    try {
+      final loaded = await AppState.instance.ensureTestQuestionsLoaded(widget.test);
+      if (!mounted) return;
+      if (loaded.questions.isEmpty) {
+        setState(() {
+          _isLoadingQuestions = false;
+          _loadError = 'Questions unavailable right now. Please retry.';
+        });
+        return;
+      }
+      setState(() {
+        _activeTest = loaded;
+        _isLoadingQuestions = false;
+        _loadError = null;
+        _initSessionWithQuestions(loaded);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingQuestions = false;
+        _loadError = 'Network error loading mock paper. Please check connection.';
+      });
+    }
+  }
+
+  void _initSessionWithQuestions(MockTestSummary test) {
+    if (widget.onlyIndices != null && widget.onlyIndices!.isNotEmpty) {
+      _questions = widget.onlyIndices!
+          .where((i) => i < test.questions.length)
+          .map((i) => test.questions[i])
+          .toList();
+    } else {
+      _questions = test.questions;
+    }
+
     if (widget.restoreSavedDraft) {
-      final draft = AppState.instance.loadDraftFor(widget.test.id);
+      final draft = AppState.instance.loadDraftFor(test.id);
       if (draft != null) {
         _currentIndex = ((draft['currentIndex'] as num?)?.toInt() ?? 0)
             .clamp(0, (_questions.length - 1).clamp(0, 999));
@@ -189,16 +229,18 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
     }
     AppState.instance.recordAnsweredQuestions(_selectedAnswers.length);
     final effectiveTest = MockTestSummary(
-      id: widget.test.id,
-      examSlug: widget.test.examSlug,
-      badge: widget.test.badge,
-      title: widget.test.title,
-      testType: widget.test.testType,
+      id: _activeTest.id,
+      examSlug: _activeTest.examSlug,
+      badge: _activeTest.badge,
+      title: _activeTest.title,
+      testType: _activeTest.testType,
+      difficulty: _activeTest.difficulty,
       totalQuestions: _questions.length,
-      durationMinutes: widget.test.durationMinutes,
-      positiveMarks: widget.test.positiveMarks,
-      negativeMarks: widget.test.negativeMarks,
-      estimatedCutoff: widget.test.estimatedCutoff,
+      totalMarks: _activeTest.totalMarks,
+      durationMinutes: _activeTest.durationMinutes,
+      positiveMarks: _activeTest.positiveMarks,
+      negativeMarks: _activeTest.negativeMarks,
+      estimatedCutoff: _activeTest.estimatedCutoff,
       questions: _questions,
     );
     final spent = widget.isPracticeMode
@@ -356,6 +398,53 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppState.instance;
+    if (_isLoadingQuestions || _questions.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: Text(_activeTest.title)),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: _loadError != null
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.cloud_off_rounded, size: 42),
+                      const SizedBox(height: 12),
+                      Text(_loadError!, textAlign: TextAlign.center),
+                      const SizedBox(height: 14),
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          setState(() {
+                            _isLoadingQuestions = true;
+                            _loadError = null;
+                          });
+                          _loadQuestionsAsync();
+                        },
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: const Text('Retry'),
+                      ),
+                    ],
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 16),
+                      Text(
+                        state.tr(
+                          '${_activeTest.totalQuestions}টি অফিসিয়াল প্রশ্ন লোড হচ্ছে...',
+                          'Loading ${_activeTest.totalQuestions} official questions...',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      );
+    }
+
     final q = _questions[_currentIndex];
     final sections = _questions.map((e) => e.sectionName).toSet().toList();
 

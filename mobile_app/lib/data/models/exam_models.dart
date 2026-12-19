@@ -95,6 +95,30 @@ class MockTestSummary {
     required this.questions,
   });
 
+  MockTestSummary copyWith({
+    List<ExamQuestion>? questions,
+    String? difficulty,
+    int? totalQuestions,
+    int? totalMarks,
+  }) {
+    return MockTestSummary(
+      id: id,
+      examSlug: examSlug,
+      badge: badge,
+      title: title,
+      testType: testType,
+      difficulty: difficulty ?? this.difficulty,
+      totalQuestions: totalQuestions ?? this.totalQuestions,
+      totalMarks: totalMarks ?? this.totalMarks,
+      durationMinutes: durationMinutes,
+      positiveMarks: positiveMarks,
+      negativeMarks: negativeMarks,
+      estimatedCutoff: estimatedCutoff,
+      resumeQuestionIndex: resumeQuestionIndex,
+      questions: questions ?? this.questions,
+    );
+  }
+
   int get effectiveTotalMarks => totalMarks ?? (totalQuestions * positiveMarks).round();
 
   double positiveForQuestion(ExamQuestion q) =>
