@@ -58,35 +58,58 @@ class _WbAlertsScreenState extends State<WbAlertsScreen> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 10),
-                  Row(
-                    children: const [
-                      Expanded(
-                        child: _DateMiniTile(
-                          exam: 'WBCS Prelims',
-                          date: '21 Jun',
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: const [
+                        Expanded(
+                          child: _DateMiniTile(
+                            exam: 'WBCS Prelims',
+                            date: '21 Jun',
+                          ),
                         ),
-                      ),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: _DateMiniTile(
-                          exam: 'WBP PET',
-                          date: '05 Jul',
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: _DateMiniTile(
+                            exam: 'WBP PET',
+                            date: '05 Jul',
+                          ),
                         ),
-                      ),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: _DateMiniTile(
-                          exam: 'Food SI',
-                          date: '18 Jul',
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: _DateMiniTile(
+                            exam: 'Food SI',
+                            date: '18 Jul',
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 16),
+
+          if (list.isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    Text(
+                      'No alerts in "$_filter" category right now.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () => setState(() => _filter = 'All'),
+                      child: const Text('Show All Alerts'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
 
           ...list.map((alert) {
             return Card(
@@ -104,7 +127,7 @@ class _WbAlertsScreenState extends State<WbAlertsScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.indigoSoftTint,
+                            color: AppColors.indigoTintFor(context),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -112,20 +135,24 @@ class _WbAlertsScreenState extends State<WbAlertsScreen> {
                             style: Theme.of(context)
                                 .textTheme
                                 .labelMedium
-                                ?.copyWith(color: AppColors.bengalIndigo),
+                                ?.copyWith(color: AppColors.primaryFor(context)),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            alert.body,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelMedium,
                           ),
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          alert.body,
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
-                        const Spacer(),
-                        Text(
                           alert.deadlineLabel,
                           style: AppTheme.monoStyle(
                             size: 11.5,
-                            color: AppColors.saffronAccent,
+                            color: AppColors.amberFor(context),
                           ),
                         ),
                       ],
@@ -145,7 +172,17 @@ class _WbAlertsScreenState extends State<WbAlertsScreen> {
                       width: double.infinity,
                       child: OutlinedButton.icon(
                         onPressed: () async {
-                          final uri = Uri.parse(alert.officialUrl);
+                          final uri = Uri.tryParse(alert.officialUrl);
+                          if (uri == null || !(await canLaunchUrl(uri))) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Could not open official portal URL on this device.'),
+                                ),
+                              );
+                            }
+                            return;
+                          }
                           await launchUrl(
                             uri,
                             mode: LaunchMode.externalApplication,
@@ -179,17 +216,18 @@ class _DateMiniTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.indigoSoftTint,
+        color: AppColors.indigoTintFor(context),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             exam,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
-              color: AppColors.bengalIndigo,
+              color: AppColors.primaryFor(context),
             ),
             textAlign: TextAlign.center,
           ),
@@ -199,7 +237,7 @@ class _DateMiniTile extends StatelessWidget {
             style: AppTheme.monoStyle(
               size: 12,
               weight: FontWeight.w700,
-              color: AppColors.charcoalInk,
+              color: AppColors.inkFor(context),
             ),
           ),
         ],

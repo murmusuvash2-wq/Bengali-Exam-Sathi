@@ -126,6 +126,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextField(
                         controller: _phoneController,
                         keyboardType: TextInputType.phone,
+                        readOnly: _awaitingOtp,
                         maxLength: 10,
                         decoration: InputDecoration(
                           counterText: '',
@@ -154,15 +155,36 @@ class _LoginScreenState extends State<LoginScreen> {
                             hintText: 'Enter 6-digit OTP',
                           ),
                         ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _loading
+                                ? null
+                                : () {
+                                    _otpController.clear();
+                                    setState(() => _awaitingOtp = false);
+                                  },
+                            child: const Text('Change Number'),
+                          ),
+                        ),
                       ],
                       const SizedBox(height: 16),
                       ElevatedButton(
                         onPressed: _loading ? null : _handlePhoneSubmit,
-                        child: Text(
-                          _awaitingOtp
-                              ? 'Verify & Sign In'
-                              : 'Continue with OTP →',
-                        ),
+                        child: _loading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Text(
+                                _awaitingOtp
+                                    ? 'Verify & Sign In'
+                                    : 'Continue with OTP →',
+                              ),
                       ),
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 16),
@@ -195,7 +217,8 @@ class _LoginScreenState extends State<LoginScreen> {
               Text(
                 'By continuing, you agree to Terms & Privacy Policy.',
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      fontSize: 11.5,
+                      fontSize: 12.5,
+                      height: 1.4,
                     ),
                 textAlign: TextAlign.center,
               ),

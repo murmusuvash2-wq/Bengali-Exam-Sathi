@@ -81,7 +81,7 @@ class _SplashScreenState extends State<SplashScreen> {
                         Text(
                           'সরকারি চাকরির বিশ্বস্ত সাথী',
                           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                color: AppColors.slateMuted,
+                                color: AppColors.mutedFor(context),
                               ),
                           textAlign: TextAlign.center,
                         ),
@@ -108,7 +108,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   _version,
                   style: AppTheme.monoStyle(
                     size: 12,
-                    color: AppColors.slateMuted,
+                    color: AppColors.mutedFor(context),
                   ),
                   textAlign: TextAlign.center,
                 ),

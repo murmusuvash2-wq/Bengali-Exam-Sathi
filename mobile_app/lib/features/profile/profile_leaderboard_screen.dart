@@ -99,7 +99,7 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
       builder: (context, _) {
         return Scaffold(
           appBar: AppBar(
-            title: Text(state.tr('রিপোর্ট, র‍্যাংক ও প্রোফাইল', 'Report, Rank & Profile')),
+            title: Text(state.tr('রিপোর্ট ও র‍্যাংক', 'Rank & Profile')),
             actions: [
               IconButton(
                 tooltip: 'Share Weekly Report',
@@ -127,6 +127,8 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
             ],
             bottom: TabBar(
               controller: _tabController,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
               tabs: [
                 Tab(text: state.tr('সাপ্তাহিক রিপোর্ট', 'Weekly Report')),
                 Tab(text: state.tr('লিডারবোর্ড', 'Leaderboard')),
@@ -230,31 +232,33 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
           ),
           const SizedBox(height: 14),
 
-          // 4 Report KPI Tiles
-          GridView.count(
-            crossAxisCount: 2,
+          // 4 Report KPI Tiles (safe under >= 1.3x font scaling)
+          GridView(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.85,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              mainAxisExtent: 100,
+            ),
             children: [
               _ReportStatTile(
                 label: state.tr('এই সপ্তাহে সল্ভড', 'Solved This Week'),
                 value: '${state.weeklySolvedTotal} Qs',
-                color: AppColors.bengalIndigo,
+                color: AppColors.primaryFor(context),
                 bg: AppColors.indigoTintFor(context),
               ),
               _ReportStatTile(
                 label: state.tr('সাপ্তাহিক একুরেসি', 'Weekly Accuracy'),
                 value: '${state.weeklyAccuracyPercent.toStringAsFixed(0)}%',
-                color: AppColors.correctGreen,
+                color: AppColors.correctFor(context),
                 bg: AppColors.correctTintFor(context),
               ),
               _ReportStatTile(
                 label: state.tr('মক টেস্ট সম্পন্ন', 'Mocks Completed'),
                 value: '${state.attemptHistory.length} Tests',
-                color: AppColors.saffronAccent,
+                color: AppColors.amberFor(context),
                 bg: AppColors.saffronTintFor(context),
               ),
               _ReportStatTile(
@@ -305,7 +309,7 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                                 '${day.solvedCount}',
                                 style: AppTheme.monoStyle(
                                   size: 10.5,
-                                  color: AppColors.slateMuted,
+                                  color: AppColors.mutedFor(context),
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -316,8 +320,8 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                                   child: Container(
                                     decoration: BoxDecoration(
                                       color: metGoal
-                                          ? AppColors.correctGreen
-                                          : AppColors.bengalIndigo,
+                                          ? AppColors.correctFor(context)
+                                          : AppColors.primaryFor(context),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                   ),
@@ -374,8 +378,8 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                                 style: AppTheme.monoStyle(
                                   size: 12.5,
                                   color: isStrong
-                                      ? AppColors.correctGreen
-                                      : AppColors.saffronAccent,
+                                      ? AppColors.correctFor(context)
+                                      : AppColors.amberFor(context),
                                 ),
                               ),
                             ],
@@ -386,7 +390,7 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                             child: LinearProgressIndicator(
                               value: pct / 100,
                               minHeight: 7,
-                              backgroundColor: AppColors.whisperHairline,
+                              backgroundColor: AppColors.borderFor(context),
                               color: isStrong
                                   ? AppColors.correctGreen
                                   : AppColors.saffronAccent,
@@ -520,16 +524,16 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                       children: [
                         Text(
                           'Your All-Bengal Rank: #${currentRankEntry.rank}',
-                          style: const TextStyle(
-                            color: AppColors.bengalIndigo,
+                          style: TextStyle(
+                            color: AppColors.primaryFor(context),
                             fontWeight: FontWeight.w700,
                             fontSize: 14,
                           ),
                         ),
                         Text(
                           '${state.userDistrict} • ${state.totalXp} XP • ${state.streakDays}d streak',
-                          style: const TextStyle(
-                            color: AppColors.charcoalInk,
+                          style: TextStyle(
+                            color: AppColors.inkFor(context),
                             fontSize: 12,
                           ),
                         ),
@@ -561,7 +565,7 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
 
                       return Card(
                         color: entry.isCurrentUser
-                            ? AppColors.indigoSoftTint
+                            ? AppColors.indigoTintFor(context)
                             : null,
                         child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(
@@ -571,13 +575,13 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                           leading: CircleAvatar(
                             backgroundColor: isTop3
                                 ? medalColor
-                                : AppColors.indigoSoftTint,
+                                : AppColors.indigoTintFor(context),
                             child: Text(
                               '${entry.rank}',
                               style: TextStyle(
                                 color: isTop3
                                     ? Colors.white
-                                    : AppColors.bengalIndigo,
+                                    : AppColors.primaryFor(context),
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -591,8 +595,8 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                                   ? FontWeight.w800
                                   : FontWeight.w600,
                               color: entry.isCurrentUser
-                                  ? AppColors.bengalIndigo
-                                  : null,
+                                  ? AppColors.primaryFor(context)
+                                  : AppColors.inkFor(context),
                             ),
                           ),
                           subtitle: Text(
@@ -607,7 +611,7 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                                 style: AppTheme.monoStyle(
                                   size: 13.5,
                                   weight: FontWeight.w800,
-                                  color: AppColors.bengalIndigo,
+                                  color: AppColors.primaryFor(context),
                                 ),
                               ),
                               Text(
@@ -819,11 +823,11 @@ class _ReportStatTile extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.slateMuted,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-            ),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: AppColors.mutedFor(context),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
           ),
           const SizedBox(height: 4),
           Text(

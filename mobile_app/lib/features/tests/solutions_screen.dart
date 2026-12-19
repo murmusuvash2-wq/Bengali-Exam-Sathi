@@ -94,9 +94,11 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: chosen == q.correctIndex
-                                      ? AppColors.correctTint
-                                      : AppColors.wrongTint,
+                                  color: chosen == null
+                                      ? AppColors.indigoTintFor(context)
+                                      : chosen == q.correctIndex
+                                          ? AppColors.correctTintFor(context)
+                                          : AppColors.wrongTintFor(context),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
@@ -109,9 +111,11 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
                                       .textTheme
                                       .labelMedium
                                       ?.copyWith(
-                                        color: chosen == q.correctIndex
-                                            ? AppColors.correctGreen
-                                            : AppColors.wrongCrimson,
+                                        color: chosen == null
+                                            ? AppColors.mutedFor(context)
+                                            : chosen == q.correctIndex
+                                                ? AppColors.correctFor(context)
+                                                : AppColors.wrongFor(context),
                                       ),
                                 ),
                               ),
@@ -133,14 +137,14 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
                                   ...List.generate(4, (i) {
                                     final isCorrect = i == q.correctIndex;
                                     final isUserWrong = chosen == i && !isCorrect;
-                                    Color border = AppColors.whisperHairline;
+                                    Color border = AppColors.borderFor(context);
                                     Color bg = Colors.transparent;
                                     if (isCorrect) {
-                                      border = AppColors.correctGreen;
-                                      bg = AppColors.correctTint;
+                                      border = AppColors.correctFor(context);
+                                      bg = AppColors.correctTintFor(context);
                                     } else if (isUserWrong) {
-                                      border = AppColors.wrongCrimson;
-                                      bg = AppColors.wrongTint;
+                                      border = AppColors.wrongFor(context);
+                                      bg = AppColors.wrongTintFor(context);
                                     }
                                     return Container(
                                       margin: const EdgeInsets.only(bottom: 8),
@@ -157,25 +161,40 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
                                             style: AppTheme.monoStyle(
                                               size: 13.5,
                                               weight: FontWeight.w700,
+                                              color: AppColors.inkFor(context),
                                             ),
                                           ),
                                           Expanded(
-                                            child: Text(
-                                              state.language == StudyLanguage.en
-                                                  ? q.optionsEn[i]
-                                                  : q.optionsBn[i],
+                                            child: BilingualQuestionText(
+                                              bn: q.optionsBn[i],
+                                              en: q.optionsEn[i],
+                                              language: state.language,
+                                              bnStyle: Theme.of(context)
+                                                  .textTheme
+                                                  .bodyLarge
+                                                  ?.copyWith(
+                                                    fontSize: 15,
+                                                    color: AppColors.inkFor(context),
+                                                  ),
+                                              enStyle: Theme.of(context)
+                                                  .textTheme
+                                                  .bodyMedium
+                                                  ?.copyWith(
+                                                    fontSize: 13.5,
+                                                    color: AppColors.mutedFor(context),
+                                                  ),
                                             ),
                                           ),
                                           if (isCorrect)
-                                            const Icon(
+                                            Icon(
                                               Icons.check_circle,
-                                              color: AppColors.correctGreen,
+                                              color: AppColors.correctFor(context),
                                               size: 18,
                                             ),
                                           if (isUserWrong)
-                                            const Icon(
+                                            Icon(
                                               Icons.cancel,
-                                              color: AppColors.wrongCrimson,
+                                              color: AppColors.wrongFor(context),
                                               size: 18,
                                             ),
                                         ],
@@ -204,22 +223,28 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
                                             .titleMedium,
                                       ),
                                       const Spacer(),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 3,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.indigoSoftTint,
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                        child: Text(
-                                          q.sourceTag,
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            color: AppColors.bengalIndigo,
-                                            fontWeight: FontWeight.w600,
+                                      Flexible(
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.indigoTintFor(context),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            q.sourceTag,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelMedium
+                                                ?.copyWith(
+                                                  fontSize: 11,
+                                                  color: AppColors.primaryFor(context),
+                                                ),
                                           ),
                                         ),
                                       ),

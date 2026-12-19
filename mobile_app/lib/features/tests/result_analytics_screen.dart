@@ -95,7 +95,7 @@ class ResultAnalyticsScreen extends StatelessWidget {
                                     style: AppTheme.monoStyle(
                                       size: 30,
                                       weight: FontWeight.w800,
-                                      color: AppColors.bengalIndigo,
+                                      color: AppColors.primaryFor(context),
                                     ),
                                   ),
                                   TextSpan(
@@ -103,7 +103,7 @@ class ResultAnalyticsScreen extends StatelessWidget {
                                         ' / ${result.maxScore.toStringAsFixed(0)}',
                                     style: AppTheme.monoStyle(
                                       size: 16,
-                                      color: AppColors.slateMuted,
+                                      color: AppColors.mutedFor(context),
                                     ),
                                   ),
                                 ],
@@ -118,14 +118,14 @@ class ResultAnalyticsScreen extends StatelessWidget {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.indigoSoftTint,
+                          color: AppColors.indigoTintFor(context),
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(
                           'Accuracy ${result.accuracyPercent.toStringAsFixed(1)}%',
                           style: AppTheme.monoStyle(
                             size: 12,
-                            color: AppColors.bengalIndigo,
+                            color: AppColors.primaryFor(context),
                           ),
                         ),
                       ),
@@ -138,18 +138,18 @@ class ResultAnalyticsScreen extends StatelessWidget {
                     children: [
                       _StatChip(
                         label: '${result.correctCount} Correct',
-                        bg: AppColors.correctTint,
-                        fg: AppColors.correctGreen,
+                        bg: AppColors.correctTintFor(context),
+                        fg: AppColors.correctFor(context),
                       ),
                       _StatChip(
                         label: '${result.wrongCount} Wrong',
-                        bg: AppColors.wrongTint,
-                        fg: AppColors.wrongCrimson,
+                        bg: AppColors.wrongTintFor(context),
+                        fg: AppColors.wrongFor(context),
                       ),
                       _StatChip(
                         label: '${result.skippedCount} Skipped',
-                        bg: AppColors.scholarCanvas,
-                        fg: AppColors.slateMuted,
+                        bg: Theme.of(context).scaffoldBackgroundColor,
+                        fg: AppColors.mutedFor(context),
                       ),
                     ],
                   ),
@@ -159,20 +159,22 @@ class ResultAnalyticsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
 
-          // Cutoff & Rank Comparison Strip
+          // Cutoff & Rank Comparison Strip (wraps cleanly on 360dp phones)
           Card(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         'Target Cutoff: ${(cutoffPercent * 100).toStringAsFixed(0)}%',
                         style: Theme.of(context).textTheme.labelLarge,
                       ),
-                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -191,12 +193,11 @@ class ResultAnalyticsScreen extends StatelessWidget {
                           style: AppTheme.monoStyle(
                             size: 11.5,
                             color: clearedDelta >= 0
-                                ? AppColors.correctGreen
-                                : AppColors.wrongCrimson,
+                                ? AppColors.correctFor(context)
+                                : AppColors.wrongFor(context),
                           ),
                         ),
                       ),
-                      const Spacer(),
                       Text(
                         '$avgSec sec/Q',
                         style: AppTheme.monoStyle(
@@ -255,9 +256,15 @@ class ResultAnalyticsScreen extends StatelessWidget {
                                 }
                                 return Padding(
                                   padding: const EdgeInsets.only(top: 6),
-                                  child: Text(
-                                    subjectEntries[idx].key,
-                                    style: const TextStyle(fontSize: 10.5),
+                                  child: SizedBox(
+                                    width: 56,
+                                    child: Text(
+                                      subjectEntries[idx].key,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 10.5),
+                                    ),
                                   ),
                                 );
                               },
@@ -274,8 +281,8 @@ class ResultAnalyticsScreen extends StatelessWidget {
                                 width: 20,
                                 borderRadius: BorderRadius.circular(6),
                                 color: pct >= 70
-                                    ? AppColors.bengalIndigo
-                                    : AppColors.saffronAccent,
+                                    ? AppColors.primaryFor(context)
+                                    : AppColors.amberFor(context),
                               ),
                             ],
                           );
@@ -297,7 +304,7 @@ class ResultAnalyticsScreen extends StatelessWidget {
               child: Row(
                 children: [
                   const CircleAvatar(
-                    backgroundColor: AppColors.saffronAccent,
+                    backgroundColor: AppColors.reviewAmber,
                     child: Icon(Icons.lightbulb_outline_rounded, color: Colors.white),
                   ),
                   const SizedBox(width: 12),
@@ -306,7 +313,9 @@ class ResultAnalyticsScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Smart Insight: Review your ${result.wrongCount} wrong answers to recover lost negative marks.',
+                          result.wrongCount == 0
+                              ? 'Smart Insight: Zero wrong answers! Keep sharpening speed for your target cutoff.'
+                              : 'Smart Insight: Review your ${result.wrongCount} wrong answers to recover lost negative marks.',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 color: AppColors.inkFor(context),
                               ),

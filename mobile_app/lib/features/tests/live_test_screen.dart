@@ -231,115 +231,121 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
         final notVisited = _questions.length - _visited.length;
 
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Question Palette',
-                        style: Theme.of(ctx).textTheme.titleLarge,
-                      ),
-                    ),
-                    Text(
-                      _formatClock(_remainingSeconds),
-                      style: AppTheme.monoStyle(
-                        size: 13,
-                        color: AppColors.bengalIndigo,
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _LegendPill(color: AppColors.correctGreen, label: 'Answered ($answered)'),
-                    _LegendPill(color: AppColors.saffronAccent, label: 'Marked ($marked)'),
-                    _LegendPill(color: AppColors.wrongCrimson, label: 'Skipped ($notAnswered)'),
-                    _LegendPill(color: AppColors.slateMuted, label: 'Unvisited ($notVisited)'),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _questions.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 5,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 1.3,
-                  ),
-                  itemBuilder: (_, idx) {
-                    final isCurrent = idx == _currentIndex;
-                    final isAnswered = _selectedAnswers.containsKey(idx);
-                    final isMarked = _markedForReview.contains(idx);
-                    final isVisited = _visited.contains(idx);
-
-                    Color bg = AppColors.scholarCanvas;
-                    Color fg = AppColors.charcoalInk;
-                    if (isMarked) {
-                      bg = AppColors.reviewTint;
-                      fg = AppColors.reviewAmber;
-                    } else if (isAnswered) {
-                      bg = AppColors.correctTint;
-                      fg = AppColors.correctGreen;
-                    } else if (isVisited) {
-                      bg = AppColors.wrongTint;
-                      fg = AppColors.wrongCrimson;
-                    }
-
-                    return InkWell(
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        _jumpTo(idx);
-                      },
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: bg,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isCurrent
-                                ? AppColors.bengalIndigo
-                                : AppColors.whisperHairline,
-                            width: isCurrent ? 2 : 1,
-                          ),
-                        ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(ctx).size.height * 0.82,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
                         child: Text(
-                          '${idx + 1}',
-                          style: AppTheme.monoStyle(
-                            size: 14,
-                            weight: FontWeight.w700,
-                            color: fg,
-                          ),
+                          'Question Palette',
+                          style: Theme.of(ctx).textTheme.titleLarge,
                         ),
                       ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    _submitTest();
-                  },
-                  child: Text(
-                    'Review & Submit (${_selectedAnswers.length}/${_questions.length})',
+                      Text(
+                        _formatClock(_remainingSeconds),
+                        style: AppTheme.monoStyle(
+                          size: 13,
+                          color: AppColors.primaryFor(ctx),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Close Palette',
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _LegendPill(color: AppColors.correctFor(ctx), label: 'Answered ($answered)'),
+                      _LegendPill(color: AppColors.amberFor(ctx), label: 'Marked ($marked)'),
+                      _LegendPill(color: AppColors.wrongFor(ctx), label: 'Skipped ($notAnswered)'),
+                      _LegendPill(color: AppColors.mutedFor(ctx), label: 'Unvisited ($notVisited)'),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Flexible(
+                    child: GridView.builder(
+                      itemCount: _questions.length,
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 5,
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        childAspectRatio: 1.3,
+                      ),
+                      itemBuilder: (_, idx) {
+                        final isCurrent = idx == _currentIndex;
+                        final isAnswered = _selectedAnswers.containsKey(idx);
+                        final isMarked = _markedForReview.contains(idx);
+                        final isVisited = _visited.contains(idx);
+
+                        Color bg = Theme.of(ctx).scaffoldBackgroundColor;
+                        Color fg = AppColors.inkFor(ctx);
+                        if (isMarked) {
+                          bg = AppColors.saffronTintFor(ctx);
+                          fg = AppColors.amberFor(ctx);
+                        } else if (isAnswered) {
+                          bg = AppColors.correctTintFor(ctx);
+                          fg = AppColors.correctFor(ctx);
+                        } else if (isVisited) {
+                          bg = AppColors.wrongTintFor(ctx);
+                          fg = AppColors.wrongFor(ctx);
+                        }
+
+                        return InkWell(
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _jumpTo(idx);
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: bg,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: isCurrent
+                                    ? AppColors.primaryFor(ctx)
+                                    : AppColors.borderFor(ctx),
+                                width: isCurrent ? 2 : 1,
+                              ),
+                            ),
+                            child: Text(
+                              '${idx + 1}',
+                              style: AppTheme.monoStyle(
+                                size: 14,
+                                weight: FontWeight.w700,
+                                color: fg,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _submitTest();
+                    },
+                    child: Text(
+                      'Review & Submit (${_selectedAnswers.length}/${_questions.length})',
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -359,75 +365,76 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
         final isBookmarked = state.bookmarkedQuestionIds.contains(q.id);
         final chosen = _selectedAnswers[_currentIndex];
 
+        final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
         return Scaffold(
           body: SafeArea(
             child: Column(
               children: [
                 // Focused Exam Top Bar (zero overflow on 360dp phones)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 8, 12, 8),
+                  padding: const EdgeInsets.fromLTRB(4, 6, 12, 6),
                   child: Row(
                     children: [
                       IconButton(
-                        visualDensity: VisualDensity.compact,
                         tooltip: 'Pause & Save',
                         onPressed: _pauseAndExit,
                         icon: const Icon(Icons.pause_circle_outline_rounded),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.indigoTintFor(context),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.timer_outlined,
-                              size: 15,
-                              color: AppColors.bengalIndigo,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              widget.isPracticeMode
-                                  ? 'Practice'
-                                  : _formatClock(_remainingSeconds),
-                              style: AppTheme.monoStyle(
-                                size: 12.5,
-                                weight: FontWeight.w700,
-                                color: AppColors.bengalIndigo,
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.indigoTintFor(context),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.timer_outlined,
+                                size: 15,
+                                color: AppColors.primaryFor(context),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  widget.isPracticeMode
+                                      ? 'Practice'
+                                      : _formatClock(_remainingSeconds),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTheme.monoStyle(
+                                    size: 12,
+                                    weight: FontWeight.w700,
+                                    color: AppColors.primaryFor(context),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       const Spacer(),
                       const LanguageTogglePill(),
                       IconButton(
-                        visualDensity: VisualDensity.compact,
-                        tooltip: 'Font Size (A- / A+)',
-                        onPressed: state.cycleQuestionFontScale,
-                        icon: const Icon(Icons.text_fields_rounded, size: 20),
-                      ),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
+                        tooltip: isBookmarked ? 'Remove Bookmark' : 'Bookmark Question',
                         onPressed: () => state.toggleBookmark(q.id),
                         icon: Icon(
                           isBookmarked
                               ? Icons.bookmark_rounded
                               : Icons.bookmark_border_rounded,
                           size: 21,
-                          color: isBookmarked ? AppColors.saffronAccent : null,
+                          color: isBookmarked ? AppColors.amberFor(context) : null,
                         ),
                       ),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(60, 36),
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          minimumSize: const Size(64, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
                         onPressed: _submitTest,
                         child: const Text('Submit'),
@@ -436,48 +443,57 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                   ),
                 ),
 
-                // Question Status Strip + Palette
+                // Question Status Strip + Font Size + Palette
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Card(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
+                        horizontal: 12,
+                        vertical: 8,
                       ),
                       child: Row(
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Question ${_currentIndex + 1} of ${_questions.length}',
-                                style: Theme.of(context).textTheme.labelLarge,
-                              ),
-                              const SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  _MarkBadge(
-                                    label: '+${widget.test.positiveMarks}',
-                                    bg: AppColors.indigoSoftTint,
-                                    fg: AppColors.bengalIndigo,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  _MarkBadge(
-                                    label: widget.test.negativeMarks > 0
-                                        ? '-${widget.test.negativeMarks}'
-                                        : '0 Neg',
-                                    bg: AppColors.wrongTint,
-                                    fg: AppColors.wrongCrimson,
-                                  ),
-                                ],
-                              ),
-                            ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Question ${_currentIndex + 1} of ${_questions.length}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.labelLarge,
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    _MarkBadge(
+                                      label: '+${widget.test.positiveMarks}',
+                                      bg: AppColors.indigoTintFor(context),
+                                      fg: AppColors.primaryFor(context),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    _MarkBadge(
+                                      label: widget.test.negativeMarks > 0
+                                          ? '-${widget.test.negativeMarks}'
+                                          : '0 Neg',
+                                      bg: AppColors.wrongTintFor(context),
+                                      fg: AppColors.wrongFor(context),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
-                          const Spacer(),
+                          IconButton(
+                            tooltip: 'Font Size (A- / A+)',
+                            onPressed: state.cycleQuestionFontScale,
+                            icon: const Icon(Icons.text_fields_rounded, size: 20),
+                          ),
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(0, 38),
+                              minimumSize: const Size(0, 44),
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
                             ),
                             onPressed: _openPalette,
                             icon: const Icon(Icons.grid_view_rounded, size: 18),
@@ -488,11 +504,11 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
 
                 // Section Switcher Bar (Official WBCS / TET section tabs)
                 SizedBox(
-                  height: 36,
+                  height: 48,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -514,12 +530,14 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                     },
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
 
-                // Question Card + MCQ Options (smooth question swap + exam-style single-language display)
+                // Question Card + MCQ Options (smooth question swap + bilingual display)
                 Expanded(
                   child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 160),
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 160),
                     switchInCurve: Curves.easeOutCubic,
                     child: ListView(
                       key: ValueKey('${_currentIndex}_${state.language.index}'),
@@ -540,7 +558,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                           vertical: 4,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: AppColors.saffronSoftTint,
+                                          color: AppColors.saffronTintFor(context),
                                           borderRadius: BorderRadius.circular(12),
                                         ),
                                         child: Text(
@@ -550,7 +568,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                           style: Theme.of(context)
                                               .textTheme
                                               .labelMedium
-                                              ?.copyWith(color: AppColors.reviewAmber),
+                                              ?.copyWith(color: AppColors.amberFor(context)),
                                         ),
                                       ),
                                     ),
@@ -563,16 +581,14 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                       ),
                                     ),
                                     const SizedBox(width: 4),
-                                    InkWell(
-                                      onTap: () => _openReportDialog(q),
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: const Padding(
-                                        padding: EdgeInsets.all(4),
-                                        child: Icon(
-                                          Icons.outlined_flag_rounded,
-                                          size: 17,
-                                          color: AppColors.slateMuted,
-                                        ),
+                                    IconButton(
+                                      tooltip: 'Report Question Error',
+                                      onPressed: () => _openReportDialog(q),
+                                      visualDensity: VisualDensity.compact,
+                                      icon: Icon(
+                                        Icons.outlined_flag_rounded,
+                                        size: 18,
+                                        color: AppColors.mutedFor(context),
                                       ),
                                     ),
                                   ],
@@ -594,25 +610,22 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                           final showReveal = widget.isPracticeMode && chosen != null;
                           final isCorrectOpt = optIdx == q.correctIndex;
                           final letter = String.fromCharCode(65 + optIdx);
-                          final text = state.language == StudyLanguage.en
-                              ? q.optionsEn[optIdx]
-                              : q.optionsBn[optIdx];
 
                           Color cardBg = Theme.of(context).cardTheme.color!;
                           Color borderCol = AppColors.borderFor(context);
-                          Color? labelColor;
+                          Color labelColor = AppColors.inkFor(context);
                           if (showReveal && isCorrectOpt) {
                             cardBg = AppColors.correctTintFor(context);
-                            borderCol = AppColors.correctGreen;
-                            labelColor = AppColors.correctGreen;
+                            borderCol = AppColors.correctFor(context);
+                            labelColor = AppColors.correctFor(context);
                           } else if (showReveal && isSelected && !isCorrectOpt) {
                             cardBg = AppColors.wrongTintFor(context);
-                            borderCol = AppColors.wrongCrimson;
-                            labelColor = AppColors.wrongCrimson;
+                            borderCol = AppColors.wrongFor(context);
+                            labelColor = AppColors.wrongFor(context);
                           } else if (isSelected) {
                             cardBg = AppColors.indigoTintFor(context);
-                            borderCol = AppColors.bengalIndigo;
-                            labelColor = AppColors.bengalIndigo;
+                            borderCol = AppColors.primaryFor(context);
+                            labelColor = AppColors.primaryFor(context);
                           }
 
                           return Padding(
@@ -624,7 +637,9 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                 setState(() => _selectedAnswers[_currentIndex] = optIdx);
                               },
                               child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 150),
+                                duration: reduceMotion
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 150),
                                 curve: Curves.easeOutCubic,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 14,
@@ -650,7 +665,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                               ? AppColors.wrongCrimson
                                               : isSelected
                                                   ? AppColors.bengalIndigo
-                                                  : AppColors.scholarCanvas,
+                                                  : Theme.of(context).scaffoldBackgroundColor,
                                       child: Text(
                                         letter,
                                         style: AppTheme.monoStyle(
@@ -658,15 +673,17 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                           weight: FontWeight.w700,
                                           color: (isSelected || (showReveal && isCorrectOpt))
                                               ? Colors.white
-                                              : AppColors.charcoalInk,
+                                              : AppColors.inkFor(context),
                                         ),
                                       ),
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
-                                      child: Text(
-                                        text,
-                                        style: Theme.of(context)
+                                      child: BilingualQuestionText(
+                                        bn: q.optionsBn[optIdx],
+                                        en: q.optionsEn[optIdx],
+                                        language: state.language,
+                                        bnStyle: Theme.of(context)
                                             .textTheme
                                             .bodyLarge
                                             ?.copyWith(
@@ -676,22 +693,29 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                                   ? FontWeight.w600
                                                   : FontWeight.w400,
                                             ),
+                                        enStyle: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.copyWith(
+                                              fontSize: 14 * state.questionFontScale,
+                                              color: labelColor,
+                                            ),
                                       ),
                                     ),
                                     if (showReveal && isCorrectOpt)
-                                      const Icon(
+                                      Icon(
                                         Icons.check_circle_rounded,
-                                        color: AppColors.correctGreen,
+                                        color: AppColors.correctFor(context),
                                       )
                                     else if (showReveal && isSelected && !isCorrectOpt)
-                                      const Icon(
+                                      Icon(
                                         Icons.cancel_rounded,
-                                        color: AppColors.wrongCrimson,
+                                        color: AppColors.wrongFor(context),
                                       )
                                     else if (isSelected)
-                                      const Icon(
+                                      Icon(
                                         Icons.check_circle_outline_rounded,
-                                        color: AppColors.bengalIndigo,
+                                        color: AppColors.primaryFor(context),
                                       ),
                                   ],
                                 ),
@@ -713,15 +737,15 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                   Text(
                                     state.tr('ব্যাখ্যা ও শর্টকাট', 'Solution & Concept'),
                                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                          color: AppColors.correctGreen,
+                                          color: AppColors.correctFor(context),
                                         ),
                                   ),
                                   const SizedBox(height: 6),
-                                  Text(
-                                    state.language == StudyLanguage.en
-                                        ? q.explanationEn
-                                        : q.explanationBn,
-                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  BilingualQuestionText(
+                                    bn: q.explanationBn,
+                                    en: q.explanationEn,
+                                    language: state.language,
+                                    bnStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                           color: AppColors.inkFor(context),
                                           fontSize: 14 * state.questionFontScale,
                                         ),
@@ -741,8 +765,8 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                   decoration: BoxDecoration(
                     color: Theme.of(context).cardTheme.color,
-                    border: const Border(
-                      top: BorderSide(color: AppColors.whisperHairline),
+                    border: Border(
+                      top: BorderSide(color: AppColors.borderFor(context)),
                     ),
                   ),
                   child: Row(
@@ -750,10 +774,14 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           backgroundColor: _markedForReview.contains(_currentIndex)
-                              ? AppColors.reviewTint
-                              : AppColors.saffronSoftTint,
-                          foregroundColor: AppColors.reviewAmber,
-                          side: BorderSide.none,
+                              ? AppColors.saffronTintFor(context)
+                              : Colors.transparent,
+                          foregroundColor: AppColors.amberFor(context),
+                          side: BorderSide(
+                            color: _markedForReview.contains(_currentIndex)
+                                ? AppColors.amberFor(context)
+                                : AppColors.borderFor(context),
+                          ),
                         ),
                         onPressed: () {
                           setState(() {
@@ -841,7 +869,7 @@ class _LegendPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).cardTheme.color,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.whisperHairline),
+        border: Border.all(color: AppColors.borderFor(context)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

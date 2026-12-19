@@ -36,27 +36,37 @@ class LanguageTogglePill extends StatelessWidget {
       builder: (context, _) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final isEn = state.language == StudyLanguage.en;
-        return InkWell(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            state.toggleBnEn();
-          },
-          borderRadius: BorderRadius.circular(20),
-          child: Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.darkCard : AppColors.scholarCanvas,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isDark ? AppColors.darkBorder : AppColors.whisperHairline,
+        return Semantics(
+          button: true,
+          label: isEn ? 'Switch language to Bengali' : 'Switch language to English',
+          child: InkWell(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              state.toggleBnEn();
+            },
+            borderRadius: BorderRadius.circular(22),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Center(
+                widthFactor: 1.0,
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.darkCard : AppColors.scholarCanvas,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AppColors.borderFor(context),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _SegSegment(label: 'বাং', active: !isEn),
+                      _SegSegment(label: 'EN', active: isEn),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _SegSegment(label: 'বাং', active: !isEn),
-                _SegSegment(label: 'EN', active: isEn),
-              ],
             ),
           ),
         );
@@ -73,21 +83,23 @@ class _SegSegment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
+      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 160),
       curve: Curves.easeOutCubic,
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
         color: active ? AppColors.bengalIndigo : Colors.transparent,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w700,
-          color: active ? Colors.white : AppColors.slateMuted,
-        ),
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              height: 1.25,
+              color: active ? Colors.white : AppColors.mutedFor(context),
+            ),
       ),
     );
   }
@@ -166,21 +178,24 @@ class _TactileScaleTapState extends State<TactileScaleTap> {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    return GestureDetector(
-      onTapDown: widget.onTap == null ? null : (_) => setState(() => _pressed = true),
-      onTapUp: widget.onTap == null
-          ? null
-          : (_) {
-              setState(() => _pressed = false);
-              HapticFeedback.lightImpact();
-              widget.onTap?.call();
-            },
-      onTapCancel: () => setState(() => _pressed = false),
-      child: AnimatedScale(
-        scale: (_pressed && !reduceMotion) ? 0.96 : 1.0,
-        duration: const Duration(milliseconds: 140),
-        curve: Curves.easeOutCubic,
-        child: widget.child,
+    return Semantics(
+      button: widget.onTap != null,
+      child: GestureDetector(
+        onTapDown: widget.onTap == null ? null : (_) => setState(() => _pressed = true),
+        onTapUp: widget.onTap == null
+            ? null
+            : (_) {
+                setState(() => _pressed = false);
+                HapticFeedback.lightImpact();
+                widget.onTap?.call();
+              },
+        onTapCancel: () => setState(() => _pressed = false),
+        child: AnimatedScale(
+          scale: (_pressed && !reduceMotion) ? 0.96 : 1.0,
+          duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 140),
+          curve: Curves.easeOutCubic,
+          child: widget.child,
+        ),
       ),
     );
   }

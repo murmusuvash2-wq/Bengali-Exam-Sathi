@@ -94,13 +94,13 @@ class _PatternNotesScreenState extends State<PatternNotesScreen>
           return Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.indigoSoftTint,
+              color: AppColors.indigoTintFor(context),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Text(
               'WBPSC Food SI, Clerkship, WBP Constable ও WBCS অঙ্কের জন্য অধ্যায়ভিত্তিক শর্টকাট সূত্র ও বারবার আসা প্রশ্নের প্যাটার্ন:',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.bengalIndigo,
+                    color: AppColors.primaryFor(context),
                     fontWeight: FontWeight.w600,
                   ),
             ),
@@ -113,11 +113,11 @@ class _PatternNotesScreenState extends State<PatternNotesScreen>
             tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             leading: CircleAvatar(
-              backgroundColor: AppColors.saffronSoftTint,
+              backgroundColor: AppColors.saffronTintFor(context),
               child: Text(
                 '$i',
-                style: const TextStyle(
-                  color: AppColors.saffronAccent,
+                style: TextStyle(
+                  color: AppColors.amberFor(context),
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -135,13 +135,13 @@ class _PatternNotesScreenState extends State<PatternNotesScreen>
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.scholarCanvas,
+                  color: Theme.of(context).scaffoldBackgroundColor,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   'Exam Pattern: ${ch.examPatternNote}',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.charcoalInk,
+                        color: AppColors.inkFor(context),
                       ),
                 ),
               ),
@@ -152,16 +152,17 @@ class _PatternNotesScreenState extends State<PatternNotesScreen>
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.bolt_rounded,
                         size: 18,
-                        color: AppColors.saffronAccent,
+                        color: AppColors.amberFor(context),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           rule,
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: AppColors.inkFor(context),
                                 height: 1.45,
                               ),
                         ),
@@ -175,13 +176,13 @@ class _PatternNotesScreenState extends State<PatternNotesScreen>
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.correctTint,
+                  color: AppColors.correctTintFor(context),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   ch.repeatedExample,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.correctGreen,
+                        color: AppColors.correctFor(context),
                         fontWeight: FontWeight.w600,
                       ),
                 ),
@@ -242,13 +243,13 @@ class _PatternNotesScreenState extends State<PatternNotesScreen>
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppColors.indigoSoftTint,
+                          color: AppColors.indigoTintFor(context),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           topic.category,
                           style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                                color: AppColors.bengalIndigo,
+                                color: AppColors.primaryFor(context),
                                 fontWeight: FontWeight.w700,
                               ),
                         ),

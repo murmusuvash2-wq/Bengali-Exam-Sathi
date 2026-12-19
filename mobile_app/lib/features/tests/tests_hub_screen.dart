@@ -46,7 +46,15 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
           final examOk = selectedExam == 'all' || t.examSlug == selectedExam;
           final typeOk = selectedType == 'all' || t.testType == selectedType;
           return examOk && typeOk;
-        }).toList();
+        }).toList()
+          ..sort((a, b) {
+            if (a.examSlug == b.examSlug &&
+                a.testType == 'full_mock' &&
+                b.testType == 'full_mock') {
+              return a.title.compareTo(b.title);
+            }
+            return 0;
+          });
 
         final selectedPreset = selectedExam == 'all'
             ? null
@@ -121,9 +129,9 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                       padding: const EdgeInsets.all(14),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.verified_outlined,
-                            color: AppColors.bengalIndigo,
+                            color: AppColors.primaryFor(context),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -133,7 +141,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                                 Text(
                                   '${selectedPreset.titleEn} (${selectedPreset.conductingBody} Official Pattern)',
                                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                        color: AppColors.bengalIndigo,
+                                        color: AppColors.primaryFor(context),
                                       ),
                                 ),
                                 const SizedBox(height: 2),
@@ -196,7 +204,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                           width: double.infinity,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.saffronAccent,
+                              backgroundColor: AppColors.reviewAmber,
                               foregroundColor: Colors.white,
                             ),
                             onPressed: () {
@@ -228,7 +236,11 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                           );
                         },
                         icon: const Icon(Icons.edit_note_rounded, size: 18),
-                        label: const Text('Descriptive Mock'),
+                        label: const Text(
+                          'Descriptive',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -243,6 +255,8 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                         icon: const Icon(Icons.bookmarks_outlined, size: 18),
                         label: Text(
                           'Revision (${state.wrongQuestionIds.length + state.bookmarkedQuestionIds.length})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ),
@@ -251,12 +265,16 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                 const SizedBox(height: 16),
 
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      state.tr('পশ্চিমবঙ্গ মক টেস্ট সিরিজ', 'Organized WB Exam Series'),
-                      style: Theme.of(context).textTheme.titleLarge,
+                    Expanded(
+                      child: Text(
+                        state.tr('পশ্চিমবঙ্গ মক টেস্ট সিরিজ', 'Organized WB Exam Series'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       '${tests.length} Tests',
                       style: Theme.of(context).textTheme.labelMedium,
@@ -305,41 +323,97 @@ class _TestSeriesCard extends StatelessWidget {
     final state = AppState.instance;
     final hasDraft = state.hasDraftFor(test.id);
     final draftQ = (state.savedDraftIndexFor(test.id) ?? 0) + 1;
+    final isCompleted = state.isTestCompleted(test.id);
+    final prereq = state.prerequisiteMockFor(test);
+    final isLocked = prereq != null;
     final negText = test.negativeMarks > 0
         ? '-${test.negativeMarks} Neg'
         : 'No Negative';
-    return TactileScaleTap(
-      onTap: () {
-        Navigator.push(
-          context,
-          smoothRoute(
-            LiveTestScreen(test: test, restoreSavedDraft: hasDraft),
-          ),
-        );
-      },
-      child: Card(
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Flexible(
+                  child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.indigoTintFor(context),
+                      color: isLocked
+                          ? AppColors.borderFor(context).withValues(alpha: 0.45)
+                          : AppColors.indigoTintFor(context),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       test.badge,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: AppColors.bengalIndigo,
+                            color: isLocked
+                                ? AppColors.mutedFor(context)
+                                : AppColors.primaryFor(context),
                           ),
                     ),
                   ),
+                ),
+                const SizedBox(width: 8),
+                if (isCompleted) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.correctTintFor(context),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.check_circle_rounded,
+                          size: 13,
+                          color: AppColors.correctFor(context),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Completed',
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                fontSize: 11,
+                                color: AppColors.correctFor(context),
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else if (isLocked) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.saffronTintFor(context),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          size: 13,
+                          color: AppColors.amberFor(context),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Locked',
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                fontSize: 11,
+                                color: AppColors.amberFor(context),
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else ...[
                   Text(
                     'Cutoff: ${test.estimatedCutoff.toStringAsFixed(1)}',
                     style: AppTheme.monoStyle(
@@ -348,19 +422,74 @@ class _TestSeriesCard extends StatelessWidget {
                     ),
                   ),
                 ],
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              test.title,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: isLocked
+                        ? AppColors.mutedFor(context)
+                        : AppColors.inkFor(context),
+                  ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${test.questions.length} Practice Qs • Official ${test.totalQuestions}Q (${test.durationMinutes}m) • $negText',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontSize: 13.5,
+                  ),
+            ),
+            if (isLocked) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.saffronTintFor(context),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.lock_clock_outlined,
+                      size: 18,
+                      color: AppColors.amberFor(context),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        state.tr(
+                          'আনলক করতে আগে "${prereq.title}" সম্পূর্ণ করুন। (PYQ ও প্র্যাকটিস সেট খোলা আছে)',
+                          'Complete "${prereq.title}" first to unlock. (PYQ & Practice remain open)',
+                        ),
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              color: AppColors.inkFor(context),
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 10),
-              Text(
-                test.title,
-                style: Theme.of(context).textTheme.titleMedium,
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      smoothRoute(LiveTestScreen(test: prereq)),
+                    );
+                  },
+                  icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                  label: Text(
+                    state.tr('আগের মক শুরু করুন →', 'Start Prerequisite Mock →'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                '${test.questions.length} Practice Qs • Official ${test.totalQuestions}Q (${test.durationMinutes}m) • $negText',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontSize: 13.5,
-                    ),
-              ),
+            ] else ...[
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -374,7 +503,11 @@ class _TestSeriesCard extends StatelessWidget {
                           ),
                         );
                       },
-                      child: Text(state.tr('প্র্যাকটিস মোড', 'Practice')),
+                      child: Text(
+                        state.tr('প্র্যাকটিস মোড', 'Practice'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -394,14 +527,18 @@ class _TestSeriesCard extends StatelessWidget {
                       child: Text(
                         hasDraft
                             ? 'Resume Q.$draftQ →'
-                            : state.tr('মক টেস্ট দিন →', 'Start Exam →'),
+                            : isCompleted
+                                ? state.tr('পুনরায় দিন →', 'Re-Attempt →')
+                                : state.tr('মক টেস্ট দিন →', 'Start Exam →'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),
                 ],
               ),
             ],
-          ),
+          ],
         ),
       ),
     );

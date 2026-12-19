@@ -110,7 +110,9 @@ class _MainShellState extends State<_MainShell> {
             },
           ),
           body: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 160),
+            duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                ? Duration.zero
+                : const Duration(milliseconds: 160),
             switchInCurve: Curves.easeOutCubic,
             switchOutCurve: Curves.easeOutCubic,
             child: KeyedSubtree(
@@ -176,7 +178,7 @@ class _AppLeftDrawer extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.indigoSoftTint,
+                color: AppColors.indigoTintFor(context),
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
@@ -190,7 +192,7 @@ class _AppLeftDrawer extends StatelessWidget {
                         Text(
                           'Bengali Exam Sathi',
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                color: AppColors.bengalIndigo,
+                                color: AppColors.primaryFor(context),
                                 fontWeight: FontWeight.w800,
                               ),
                         ),
@@ -200,7 +202,7 @@ class _AppLeftDrawer extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                                color: AppColors.slateMuted,
+                                color: AppColors.mutedFor(context),
                               ),
                         ),
                       ],
@@ -212,34 +214,38 @@ class _AppLeftDrawer extends StatelessWidget {
             const SizedBox(height: 16),
             ListTile(
               leading: const Icon(Icons.flag_outlined),
-              title: const Text('Target Exam'),
+              title: Text(state.tr('টার্গেট পরীক্ষা', 'Target Exam')),
               subtitle: Text(preset.titleEn),
               onTap: () => onSelectTab(1),
             ),
             ListTile(
               leading: const Icon(Icons.translate_rounded),
-              title: const Text('Question Language'),
+              title: Text(state.tr('প্রশ্নের ভাষা', 'Question Language')),
               subtitle: Text(
-                state.language == StudyLanguage.en ? 'English' : 'বাংলা (Default)',
+                switch (state.language) {
+                  StudyLanguage.en => 'English',
+                  StudyLanguage.both => 'Bilingual (বাংলা + EN)',
+                  StudyLanguage.bn => 'বাংলা (Default)',
+                },
               ),
               trailing: const LanguageTogglePill(),
               onTap: state.toggleBnEn,
             ),
             SwitchListTile(
               secondary: const Icon(Icons.dark_mode_outlined),
-              title: const Text('Dark Mode'),
+              title: Text(state.tr('ডার্ক মোড', 'Dark Mode')),
               value: state.darkMode,
               onChanged: state.setDarkMode,
             ),
             ListTile(
               leading: const Icon(Icons.emoji_events_outlined),
-              title: const Text('Weekly Report & Leaderboard'),
+              title: Text(state.tr('সাপ্তাহিক রিপোর্ট ও র‍্যাংক', 'Weekly Report & Leaderboard')),
               subtitle: Text('${state.totalXp} XP • Grade ${state.weeklyGrade}'),
               onTap: () => onSelectTab(4),
             ),
             ListTile(
               leading: const Icon(Icons.bookmarks_outlined),
-              title: const Text('Saved & Wrong Revision'),
+              title: Text(state.tr('ভুল ও সেভড রিভিশন', 'Saved & Wrong Revision')),
               subtitle: Text(
                 '${state.wrongQuestionIds.length} wrong • ${state.bookmarkedQuestionIds.length} saved',
               ),
@@ -250,7 +256,7 @@ class _AppLeftDrawer extends StatelessWidget {
             ),
             ListTile(
               leading: const Icon(Icons.functions_rounded),
-              title: const Text('Math Shortcuts & WB GK'),
+              title: Text(state.tr('অঙ্কের শর্টকাট ও GK', 'Math Shortcuts & WB GK')),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(context, smoothRoute(const PatternNotesScreen()));
@@ -258,7 +264,7 @@ class _AppLeftDrawer extends StatelessWidget {
             ),
             ListTile(
               leading: const Icon(Icons.edit_note_rounded),
-              title: const Text('Descriptive Exam & Guide'),
+              title: Text(state.tr('ডেসক্রিপ্টিভ পরীক্ষা ও গাইড', 'Descriptive Exam & Guide')),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
@@ -270,7 +276,7 @@ class _AppLeftDrawer extends StatelessWidget {
             const Divider(),
             ListTile(
               leading: const Icon(Icons.notifications_none_rounded),
-              title: const Text('WB Exam Job Alerts'),
+              title: Text(state.tr('চাকরির বিজ্ঞপ্তি', 'WB Exam Job Alerts')),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(context, smoothRoute(const WbAlertsScreen()));
@@ -278,7 +284,7 @@ class _AppLeftDrawer extends StatelessWidget {
             ),
             ListTile(
               leading: const Icon(Icons.system_update_rounded),
-              title: const Text('Check App Update'),
+              title: Text(state.tr('অ্যাপ আপডেট চেক', 'Check App Update')),
               onTap: () async {
                 Navigator.pop(context);
                 final info = await OtaUpdateService.checkForUpdate();
@@ -289,7 +295,7 @@ class _AppLeftDrawer extends StatelessWidget {
             ),
             ListTile(
               leading: const Icon(Icons.tune_rounded),
-              title: const Text('All Settings'),
+              title: Text(state.tr('সেটিংস', 'All Settings')),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(context, smoothRoute(const SettingsScreen()));
@@ -297,10 +303,10 @@ class _AppLeftDrawer extends StatelessWidget {
             ),
             const Divider(),
             ListTile(
-              leading: const Icon(Icons.logout_rounded, color: AppColors.wrongCrimson),
-              title: const Text(
-                'Sign Out',
-                style: TextStyle(color: AppColors.wrongCrimson),
+              leading: Icon(Icons.logout_rounded, color: AppColors.wrongFor(context)),
+              title: Text(
+                state.tr('লগ আউট', 'Sign Out'),
+                style: TextStyle(color: AppColors.wrongFor(context)),
               ),
               onTap: () async {
                 Navigator.pop(context);

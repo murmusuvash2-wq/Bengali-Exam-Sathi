@@ -56,32 +56,49 @@ class AppColors {
 
   static Color borderFor(BuildContext context) =>
       isDark(context) ? darkBorder : whisperHairline;
+
+  static Color primaryFor(BuildContext context) =>
+      isDark(context) ? const Color(0xFF8AB4FF) : bengalIndigo;
+
+  static Color amberFor(BuildContext context) =>
+      isDark(context) ? const Color(0xFFFBBF24) : reviewAmber;
+
+  static Color correctFor(BuildContext context) =>
+      isDark(context) ? const Color(0xFF4ADE80) : correctGreen;
+
+  static Color wrongFor(BuildContext context) =>
+      isDark(context) ? const Color(0xFFF87171) : wrongCrimson;
 }
 
 class AppTheme {
   AppTheme._();
 
+  static List<String>? get _bnFallback {
+    final bn = GoogleFonts.notoSansBengali().fontFamily;
+    return bn != null ? <String>[bn] : null;
+  }
+
   static TextTheme _buildTextTheme(TextTheme base, Color ink, Color muted) {
     final bengaliBase = GoogleFonts.notoSansBengaliTextTheme(base);
-    final bnFallback = GoogleFonts.notoSansBengali().fontFamily;
-    final fallback = bnFallback != null ? <String>[bnFallback] : null;
+    final fallback = _bnFallback;
     return bengaliBase.copyWith(
       headlineLarge: GoogleFonts.outfit(
         fontSize: 24,
         fontWeight: FontWeight.w700,
         color: ink,
-        letterSpacing: -0.3,
+        height: 1.35,
       ).copyWith(fontFamilyFallback: fallback),
       headlineMedium: GoogleFonts.outfit(
         fontSize: 20,
         fontWeight: FontWeight.w700,
         color: ink,
-        letterSpacing: -0.2,
+        height: 1.35,
       ).copyWith(fontFamilyFallback: fallback),
       titleLarge: GoogleFonts.outfit(
         fontSize: 18,
         fontWeight: FontWeight.w600,
         color: ink,
+        height: 1.35,
       ).copyWith(fontFamilyFallback: fallback),
       titleMedium: GoogleFonts.notoSansBengali(
         fontSize: 16,
@@ -105,11 +122,13 @@ class AppTheme {
         fontSize: 14,
         fontWeight: FontWeight.w600,
         color: ink,
+        height: 1.4,
       ).copyWith(fontFamilyFallback: fallback),
       labelMedium: GoogleFonts.plusJakartaSans(
         fontSize: 12,
         fontWeight: FontWeight.w600,
         color: muted,
+        height: 1.4,
       ).copyWith(fontFamilyFallback: fallback),
     );
   }
@@ -129,6 +148,7 @@ class AppTheme {
 
   static ThemeData light() {
     final base = ThemeData.light(useMaterial3: true);
+    final fallback = _bnFallback;
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.scholarCanvas,
       colorScheme: const ColorScheme.light(
@@ -153,7 +173,8 @@ class AppTheme {
           fontSize: 19,
           fontWeight: FontWeight.w700,
           color: AppColors.charcoalInk,
-        ),
+          height: 1.35,
+        ).copyWith(fontFamilyFallback: fallback),
       ),
       cardTheme: CardThemeData(
         color: AppColors.purePaper,
@@ -180,7 +201,8 @@ class AppTheme {
             fontSize: 12,
             fontWeight: active ? FontWeight.w700 : FontWeight.w500,
             color: active ? AppColors.bengalIndigo : AppColors.slateMuted,
-          );
+            height: 1.3,
+          ).copyWith(fontFamilyFallback: fallback);
         }),
       ),
       chipTheme: ChipThemeData(
@@ -194,12 +216,14 @@ class AppTheme {
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: AppColors.charcoalInk,
-        ),
+          height: 1.35,
+        ).copyWith(fontFamilyFallback: fallback),
         secondaryLabelStyle: GoogleFonts.plusJakartaSans(
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: Colors.white,
-        ),
+          height: 1.35,
+        ).copyWith(fontFamilyFallback: fallback),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -213,7 +237,8 @@ class AppTheme {
           textStyle: GoogleFonts.plusJakartaSans(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-          ),
+            height: 1.35,
+          ).copyWith(fontFamilyFallback: fallback),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -227,7 +252,8 @@ class AppTheme {
           textStyle: GoogleFonts.plusJakartaSans(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-          ),
+            height: 1.35,
+          ).copyWith(fontFamilyFallback: fallback),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -252,6 +278,7 @@ class AppTheme {
 
   static ThemeData dark() {
     final base = ThemeData.dark(useMaterial3: true);
+    final fallback = _bnFallback;
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.darkCanvas,
       colorScheme: const ColorScheme.dark(
@@ -276,7 +303,8 @@ class AppTheme {
           fontSize: 19,
           fontWeight: FontWeight.w700,
           color: AppColors.darkInk,
-        ),
+          height: 1.35,
+        ).copyWith(fontFamilyFallback: fallback),
       ),
       cardTheme: CardThemeData(
         color: AppColors.darkCard,
@@ -303,7 +331,8 @@ class AppTheme {
             fontSize: 12,
             fontWeight: active ? FontWeight.w700 : FontWeight.w500,
             color: active ? Colors.white : AppColors.darkMuted,
-          );
+            height: 1.3,
+          ).copyWith(fontFamilyFallback: fallback);
         }),
       ),
       chipTheme: ChipThemeData(
@@ -317,12 +346,14 @@ class AppTheme {
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: AppColors.darkInk,
-        ),
+          height: 1.35,
+        ).copyWith(fontFamilyFallback: fallback),
         secondaryLabelStyle: GoogleFonts.plusJakartaSans(
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: Colors.white,
-        ),
+          height: 1.35,
+        ).copyWith(fontFamilyFallback: fallback),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -333,6 +364,11 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
+          textStyle: GoogleFonts.plusJakartaSans(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            height: 1.35,
+          ).copyWith(fontFamilyFallback: fallback),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -343,6 +379,11 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
+          textStyle: GoogleFonts.plusJakartaSans(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            height: 1.35,
+          ).copyWith(fontFamilyFallback: fallback),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

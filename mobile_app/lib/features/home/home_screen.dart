@@ -25,7 +25,14 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final _searchController = TextEditingController();
   String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -94,11 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _startQuickMock(BuildContext context) {
-    final tests = AppState.instance.mockTests;
-    final targetTest = tests.firstWhere(
-      (t) => t.examSlug == AppState.instance.selectedExamSlug,
-      orElse: () => tests.first,
-    );
+    final targetTest = AppState.instance.dailySpeedQuizTest;
     Navigator.push(context, smoothRoute(LiveTestScreen(test: targetTest)));
   }
 
@@ -134,7 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
               children: [
-                // Spacious Top Header with Left Hamburger Menu Drawer
+                // Spacious Top Header with Left Hamburger Menu Drawer (fits 360dp cleanly)
                 Row(
                   children: [
                     IconButton(
@@ -143,9 +146,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       onPressed: widget.onOpenDrawer,
                       icon: const Icon(Icons.menu_rounded, size: 24),
                     ),
-                    const SizedBox(width: 4),
-                    const BrandLogoIcon(size: 34, radius: 9),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 2),
+                    const BrandLogoIcon(size: 30, radius: 8),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,51 +158,43 @@ class _HomeScreenState extends State<HomeScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                  fontSize: 17,
-                                  color: Theme.of(context).colorScheme.primary,
+                                  fontSize: 15.5,
+                                  color: AppColors.primaryFor(context),
                                   fontWeight: FontWeight.w800,
                                 ),
                           ),
                           InkWell(
                             onTap: _openExamPicker,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.saffronAccent,
-                                    shape: BoxShape.circle,
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.amberFor(context),
+                                      shape: BoxShape.circle,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 5),
-                                Flexible(
-                                  child: Text(
-                                    '${preset.titleEn} 2026',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context).textTheme.labelMedium,
+                                  const SizedBox(width: 5),
+                                  Flexible(
+                                    child: Text(
+                                      '${preset.titleEn} 2026',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context).textTheme.labelMedium,
+                                    ),
                                   ),
-                                ),
-                                const Icon(Icons.keyboard_arrow_down, size: 15),
-                              ],
+                                  const Icon(Icons.keyboard_arrow_down, size: 15),
+                                ],
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'Leaderboard & Report',
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          smoothRoute(
-                            const ProfileLeaderboardScreen(initialTab: 1),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.emoji_events_outlined, size: 22),
                     ),
                     IconButton(
                       tooltip: 'WB Exam Alerts',
@@ -209,49 +204,105 @@ class _HomeScreenState extends State<HomeScreen> {
                           smoothRoute(const WbAlertsScreen()),
                         );
                       },
-                      icon: const Badge(
+                      icon: Badge(
                         smallSize: 8,
-                        backgroundColor: AppColors.wrongCrimson,
-                        child: Icon(Icons.notifications_none_rounded, size: 23),
+                        backgroundColor: AppColors.wrongFor(context),
+                        child: const Icon(Icons.notifications_none_rounded, size: 23),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 14),
 
-                // Search Bar (concise hint so it never clips)
+                // Search Bar with instant Clear button
                 TextField(
+                  controller: _searchController,
                   onChanged: (v) => setState(() => _searchQuery = v),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: 'Search WBCS, WBP, Food SI...',
-                    prefixIcon: Icon(Icons.search_rounded),
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            tooltip: 'Clear search',
+                            icon: const Icon(Icons.close_rounded, size: 20),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                          )
+                        : null,
                   ),
                 ),
 
+                if (q.isNotEmpty && matchingTests.isEmpty && filteredPresets.isEmpty) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              state.tr(
+                                '"$q" সম্পর্কিত কোনো পরীক্ষা বা মক টেস্ট পাওয়া যায়নি।',
+                                'No exams or mock tests match "$q".',
+                              ),
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                            child: const Text('Reset'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+
                 if (matchingTests.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  ...matchingTests.map(
-                    (test) => Card(
+                  ...matchingTests.map((test) {
+                    final locked = state.isTestLocked(test);
+                    return Card(
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
-                        leading: const Icon(
-                          Icons.quiz_outlined,
-                          color: AppColors.bengalIndigo,
+                        leading: Icon(
+                          locked ? Icons.lock_outline_rounded : Icons.quiz_outlined,
+                          color: locked
+                              ? AppColors.mutedFor(context)
+                              : AppColors.primaryFor(context),
                         ),
                         title: Text(test.title),
                         subtitle: Text(
                           '${test.badge} • ${test.questions.length} Practice Qs',
                         ),
-                        trailing: const Icon(Icons.play_arrow_rounded),
+                        trailing: Icon(
+                          locked ? Icons.lock_rounded : Icons.play_arrow_rounded,
+                        ),
                         onTap: () {
+                          if (locked) {
+                            final prev = state.prerequisiteMockFor(test);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Complete "${prev?.title ?? 'previous mock'}" first to unlock.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
                           Navigator.push(
                             context,
                             smoothRoute(LiveTestScreen(test: test)),
                           );
                         },
                       ),
-                    ),
-                  ),
+                    );
+                  }),
                 ],
                 const SizedBox(height: 16),
 
@@ -263,23 +314,25 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         TweenAnimationBuilder<double>(
                           tween: Tween(begin: 0, end: state.readinessPercent),
-                          duration: const Duration(milliseconds: 650),
+                          duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 650),
                           curve: Curves.easeOutCubic,
                           builder: (context, val, _) {
                             return SizedBox(
-                              width: 90,
-                              height: 90,
+                              width: 88,
+                              height: 88,
                               child: Stack(
                                 alignment: Alignment.center,
                                 children: [
                                   SizedBox(
-                                    width: 84,
-                                    height: 84,
+                                    width: 82,
+                                    height: 82,
                                     child: CircularProgressIndicator(
                                       value: val,
                                       strokeWidth: 7,
-                                      backgroundColor: AppColors.indigoSoftTint,
-                                      color: AppColors.bengalIndigo,
+                                      backgroundColor: AppColors.indigoTintFor(context),
+                                      color: AppColors.primaryFor(context),
                                       strokeCap: StrokeCap.round,
                                     ),
                                   ),
@@ -291,7 +344,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         style: AppTheme.monoStyle(
                                           size: 17,
                                           weight: FontWeight.w800,
-                                          color: Theme.of(context).colorScheme.primary,
+                                          color: AppColors.primaryFor(context),
                                         ),
                                       ),
                                       Text(
@@ -311,32 +364,37 @@ class _HomeScreenState extends State<HomeScreen> {
                             );
                           },
                         ),
-                        const SizedBox(width: 16),
+                        const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.saffronSoftTint,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Text(
-                                      '🔥 ${state.streakDays} Days Streak',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelMedium
-                                          ?.copyWith(color: AppColors.reviewAmber),
+                                  Flexible(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 9,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.saffronTintFor(context),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        '🔥 ${state.streakDays}d Streak',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelMedium
+                                            ?.copyWith(color: AppColors.amberFor(context)),
+                                      ),
                                     ),
                                   ),
+                                  const SizedBox(width: 6),
                                   InkWell(
+                                    borderRadius: BorderRadius.circular(8),
                                     onTap: () {
                                       Navigator.push(
                                         context,
@@ -347,15 +405,21 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ),
                                       );
                                     },
-                                    child: Text(
-                                      'Report →',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelMedium
-                                          ?.copyWith(
-                                            color: AppColors.bengalIndigo,
-                                            fontWeight: FontWeight.w700,
-                                          ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                        vertical: 4,
+                                      ),
+                                      child: Text(
+                                        'Report →',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelMedium
+                                            ?.copyWith(
+                                              color: AppColors.primaryFor(context),
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -363,6 +427,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 8),
                               Text(
                                 '${preset.titleEn} Target',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
                               const SizedBox(height: 4),
@@ -373,8 +439,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 style: AppTheme.monoStyle(
                                   size: 12,
                                   color: goalMet
-                                      ? AppColors.correctGreen
-                                      : AppColors.slateMuted,
+                                      ? AppColors.correctFor(context)
+                                      : AppColors.mutedFor(context),
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -390,8 +456,13 @@ class _HomeScreenState extends State<HomeScreen> {
                               SizedBox(
                                 width: double.infinity,
                                 child: ElevatedButton(
-                                  onPressed: () => _startQuickMock(context),
-                                  child: const Text('Resume Practice →'),
+                                  onPressed: () {
+                                    state.setTestsFilter(state.selectedExamSlug);
+                                    widget.onSwitchTab(1);
+                                  },
+                                  child: Text(
+                                    state.tr('মক টেস্ট শুরু করুন →', 'Resume Practice →'),
+                                  ),
                                 ),
                               ),
                             ],
@@ -405,52 +476,63 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 // Daily Micro-Learning
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      state.tr('দৈনিক অনুশীলন', 'Daily Micro-Learning'),
-                      style: Theme.of(context).textTheme.titleLarge,
+                    Expanded(
+                      child: Text(
+                        state.tr('দৈনিক অনুশীলন', 'Daily Micro-Learning'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
-                      state.tr('লাইভ সিঙ্কড', 'Updated 6:00 AM'),
+                      state.tr('সকাল ৬টা আপডেট', 'Updated 6:00 AM'),
                       style: Theme.of(context).textTheme.labelMedium,
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _MicroActionCard(
-                        badge: state.tr('৫ মিনিট • বাংলা/EN', '5 mins • বাংলা'),
-                        title: state.tr('দৈনিক স্পিড কুইজ', 'Daily Speed Quiz'),
-                        buttonLabel: state.tr('শুরু করুন', 'Start'),
-                        isPrimary: true,
-                        onTap: () => _startQuickMock(context),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _MicroActionCard(
+                          badge: state.tr('৫ মিনিট • বাংলা/EN', '5 mins • বাংলা'),
+                          title: state.tr('দৈনিক স্পিড কুইজ', 'Daily Speed Quiz'),
+                          buttonLabel: state.tr('শুরু করুন', 'Start'),
+                          isPrimary: true,
+                          onTap: () => _startQuickMock(context),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _MicroActionCard(
-                        badge: state.tr('বাংলা ও জাতীয়', 'WB & National'),
-                        title: state.tr('সাম্প্রতিক ঘটনাবলি', 'Current Affairs'),
-                        buttonLabel: state.tr('পড়ুন', 'Read Now'),
-                        isPrimary: false,
-                        onTap: () => widget.onSwitchTab(3),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _MicroActionCard(
+                          badge: state.tr('বাংলা ও জাতীয়', 'WB & National'),
+                          title: state.tr('সাম্প্রতিক ঘটনাবলি', 'Current Affairs'),
+                          buttonLabel: state.tr('পড়ুন', 'Read Now'),
+                          isPrimary: false,
+                          onTap: () => widget.onSwitchTab(3),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 22),
 
                 // Target WB Exams Grid
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      state.tr('পশ্চিমবঙ্গ সরকারি পরীক্ষা', 'Target WB Exams'),
-                      style: Theme.of(context).textTheme.titleLarge,
+                    Expanded(
+                      child: Text(
+                        state.tr('পশ্চিমবঙ্গ সরকারি পরীক্ষা', 'Target WB Exams'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     TextButton(
                       onPressed: () {
                         state.setTestsFilter('all');
@@ -469,7 +551,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisCount: 2,
                     mainAxisSpacing: 10,
                     crossAxisSpacing: 10,
-                    mainAxisExtent: 92,
+                    mainAxisExtent: 104,
                   ),
                   itemBuilder: (context, index) {
                     final exam = filteredPresets[index];
@@ -487,38 +569,41 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 14),
 
                 // Smart Study Tools: Math Shortcuts & GK Pattern + Descriptive Guide
-                Row(
-                  children: [
-                    Expanded(
-                      child: _MicroActionCard(
-                        badge: 'Chapter Formulas',
-                        title: 'Math & WB GK Pattern',
-                        buttonLabel: 'Open Guide',
-                        isPrimary: true,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            smoothRoute(const PatternNotesScreen()),
-                          );
-                        },
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _MicroActionCard(
+                          badge: 'Chapter Formulas',
+                          title: 'Math & WB GK Pattern',
+                          buttonLabel: 'Open Guide',
+                          isPrimary: true,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              smoothRoute(const PatternNotesScreen()),
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _MicroActionCard(
-                        badge: 'Part-II & Mains',
-                        title: 'Descriptive Mock',
-                        buttonLabel: 'Write Now',
-                        isPrimary: false,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            smoothRoute(const DescriptiveExamScreen()),
-                          );
-                        },
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _MicroActionCard(
+                          badge: 'Part-II & Mains',
+                          title: 'Descriptive Mock',
+                          buttonLabel: 'Write Now',
+                          isPrimary: false,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              smoothRoute(const DescriptiveExamScreen()),
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 14),
 
@@ -553,7 +638,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     'Previous Year Solved Papers (PYQ)',
                                   ),
                                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                        color: AppColors.bengalIndigo,
+                                        color: AppColors.primaryFor(context),
                                       ),
                                 ),
                                 const SizedBox(height: 2),
@@ -566,7 +651,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               ],
                             ),
                           ),
-                          const Icon(Icons.chevron_right_rounded, color: AppColors.bengalIndigo),
+                          Icon(Icons.chevron_right_rounded, color: AppColors.primaryFor(context)),
                         ],
                       ),
                     ),
@@ -587,9 +672,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           children: [
                             CircleAvatar(
                               backgroundColor: AppColors.wrongTintFor(context),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.campaign_rounded,
-                                color: AppColors.wrongCrimson,
+                                color: AppColors.wrongFor(context),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -628,7 +713,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 style: Theme.of(context)
                                     .textTheme
                                     .labelMedium
-                                    ?.copyWith(color: AppColors.bengalIndigo),
+                                    ?.copyWith(color: AppColors.primaryFor(context)),
                               ),
                             ),
                           ],
@@ -679,20 +764,23 @@ class _MicroActionCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       color: isPrimary
-                          ? AppColors.bengalIndigo
-                          : AppColors.reviewAmber,
+                          ? AppColors.primaryFor(context)
+                          : AppColors.amberFor(context),
                     ),
               ),
               const SizedBox(height: 6),
               Text(
                 title,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontSize: 14.5,
+                      height: 1.35,
                       color: AppColors.inkFor(context),
                       fontWeight: FontWeight.w700,
                     ),
               ),
+              const Spacer(),
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
@@ -727,37 +815,37 @@ class _ExamGridTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         decoration: BoxDecoration(
           color: Theme.of(context).cardTheme.color,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected
-                ? Theme.of(context).colorScheme.primary
-                : AppColors.whisperHairline,
+                ? AppColors.primaryFor(context)
+                : AppColors.borderFor(context),
             width: isSelected ? 1.6 : 1,
           ),
         ),
         child: Row(
           children: [
             Container(
-              width: 38,
-              height: 38,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(
                 color: isSelected
-                    ? AppColors.indigoSoftTint
-                    : AppColors.saffronSoftTint,
+                    ? AppColors.indigoTintFor(context)
+                    : AppColors.saffronTintFor(context),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 icon,
-                size: 20,
+                size: 19,
                 color: isSelected
-                    ? AppColors.bengalIndigo
-                    : AppColors.saffronAccent,
+                    ? AppColors.primaryFor(context)
+                    : AppColors.amberFor(context),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 9),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -765,7 +853,9 @@ class _ExamGridTile extends StatelessWidget {
                 children: [
                   Text(
                     exam.titleEn,
-                    style: Theme.of(context).textTheme.labelLarge,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          fontSize: 13.5,
+                        ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -776,6 +866,7 @@ class _ExamGridTile extends StatelessWidget {
                           fontSize: 11.5,
                         ),
                     maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),

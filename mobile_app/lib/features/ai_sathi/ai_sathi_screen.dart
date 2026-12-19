@@ -28,6 +28,7 @@ class AiSathiScreen extends StatefulWidget {
 
 class _AiSathiScreenState extends State<AiSathiScreen> {
   final _inputController = TextEditingController();
+  final _scrollController = ScrollController();
   final _picker = ImagePicker();
   String _mode = 'doubt'; // doubt | photo | mains_eval
   bool _sending = false;
@@ -53,7 +54,20 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
   @override
   void dispose() {
     _inputController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
   }
 
   Future<void> _sendMessage(String text, {String? imgB64, String? mime}) async {
@@ -70,6 +84,7 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
       );
       _sending = true;
     });
+    _scrollToBottom();
 
     final reply = await AppState.instance.askAiSathi(
       prompt: trimmed.isEmpty ? 'Solve this question photo step-by-step.' : trimmed,
@@ -83,6 +98,7 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
       _sending = false;
       _messages.add(_ChatMessage(isUser: false, tag: 'Sathi Mentor', text: reply));
     });
+    _scrollToBottom();
   }
 
   Future<void> _pickPhotoDoubt() async {
@@ -124,9 +140,9 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Row(
                 children: [
-                  const CircleAvatar(
-                    backgroundColor: AppColors.indigoSoftTint,
-                    child: Icon(Icons.school_outlined, color: AppColors.bengalIndigo),
+                  CircleAvatar(
+                    backgroundColor: AppColors.indigoTintFor(context),
+                    child: Icon(Icons.school_outlined, color: AppColors.primaryFor(context)),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -200,8 +216,9 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
                     ),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.saffronAccent,
-                        minimumSize: const Size(0, 38),
+                        backgroundColor: AppColors.reviewAmber,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 44),
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
                       onPressed: () => _sendMessage(
@@ -217,6 +234,7 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
             // Chat Thread
             Expanded(
               child: ListView.builder(
+                controller: _scrollController,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 itemCount: _messages.length + (_sending ? 1 : 0),
                 itemBuilder: (context, idx) {
@@ -244,7 +262,7 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
                         borderRadius: BorderRadius.circular(16),
                         border: msg.isUser
                             ? null
-                            : Border.all(color: AppColors.whisperHairline),
+                            : Border.all(color: AppColors.borderFor(context)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,15 +273,18 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
                               style: Theme.of(context)
                                   .textTheme
                                   .labelMedium
-                                  ?.copyWith(color: AppColors.saffronAccent),
+                                  ?.copyWith(color: AppColors.amberFor(context)),
                             ),
                             const SizedBox(height: 6),
                           ],
-                          Text(
+                          SelectableText(
                             msg.text,
                             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                  color: msg.isUser ? Colors.white : null,
+                                  color: msg.isUser
+                                      ? Colors.white
+                                      : AppColors.inkFor(context),
                                   fontSize: 15,
+                                  height: 1.55,
                                 ),
                           ),
                         ],
@@ -276,7 +297,7 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
 
             // Quick Prompt Chips
             SizedBox(
-              height: 36,
+              height: 48,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -310,6 +331,7 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
                   ),
                   const SizedBox(width: 8),
                   IconButton.filled(
+                    tooltip: 'Send message',
                     onPressed: _sending
                         ? null
                         : () => _sendMessage(_inputController.text),

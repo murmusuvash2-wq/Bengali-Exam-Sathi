@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/config/app_config.dart';
 import '../../core/services/ota_update_service.dart';
 import '../../core/services/supabase_service.dart';
+import '../../core/theme/theme.dart';
 import '../../data/models/exam_models.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -103,7 +104,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 20),
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.wrongFor(context),
+                  side: BorderSide(color: AppColors.wrongFor(context).withValues(alpha: 0.4)),
+                ),
                 onPressed: () async {
+                  if (!state.isGuest) {
+                    final confirm = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Sign Out?'),
+                        content: const Text('Your synced progress stays safe on your account.'),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Cancel'),
+                          ),
+                          ElevatedButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: const Text('Sign Out'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirm != true) return;
+                  }
                   await state.signOut();
                   if (context.mounted) Navigator.pop(context);
                 },

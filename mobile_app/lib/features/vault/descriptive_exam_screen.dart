@@ -182,7 +182,7 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppColors.indigoSoftTint,
+            color: AppColors.indigoTintFor(context),
             borderRadius: BorderRadius.circular(14),
           ),
           child: Wrap(
@@ -194,7 +194,7 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.timer_outlined, color: AppColors.bengalIndigo, size: 20),
+                  Icon(Icons.timer_outlined, color: AppColors.primaryFor(context), size: 20),
                   const SizedBox(width: 6),
                   Text(
                     _formatTime(_remainingSeconds),
@@ -202,16 +202,16 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
                       size: 16,
                       weight: FontWeight.w700,
                       color: _remainingSeconds < 120
-                          ? AppColors.wrongCrimson
-                          : AppColors.bengalIndigo,
+                          ? AppColors.wrongFor(context)
+                          : AppColors.primaryFor(context),
                     ),
                   ),
                   const SizedBox(width: 8),
                   TextButton(
                     onPressed: _toggleTimer,
                     style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      minimumSize: Size.zero,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      minimumSize: const Size(0, 44),
                     ),
                     child: Text(_timerRunning ? 'Pause' : 'Start Timer'),
                   ),
@@ -226,13 +226,13 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: AppColors.purePaper,
+                  color: Theme.of(context).cardTheme.color,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   'Words: $_wordCount • ${prompt.wordLimitHint}',
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: AppColors.bengalIndigo,
+                        color: AppColors.primaryFor(context),
                         fontWeight: FontWeight.w700,
                       ),
                 ),
@@ -256,13 +256,13 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppColors.saffronSoftTint,
+                        color: AppColors.saffronTintFor(context),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         '${prompt.examTag} • ${prompt.maxMarks} Marks',
                         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              color: AppColors.saffronAccent,
+                              color: AppColors.amberFor(context),
                               fontWeight: FontWeight.w700,
                             ),
                       ),
@@ -367,7 +367,7 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         Card(
-          color: AppColors.indigoSoftTint,
+          color: AppColors.indigoTintFor(context),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -376,7 +376,7 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
                 Text(
                   '${prompt.typeLabel} লেখার ও নম্বর পাওয়ার নিয়ম',
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: AppColors.bengalIndigo,
+                        color: AppColors.primaryFor(context),
                       ),
                 ),
                 const SizedBox(height: 8),
@@ -384,7 +384,7 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
                   '• Target Exam: ${prompt.examTag}\n'
                   '• Full Marks: ${prompt.maxMarks} • Ideal Length: ${prompt.wordLimitHint}',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.charcoalInk,
+                        color: AppColors.inkFor(context),
                       ),
                 ),
               ],
@@ -443,7 +443,7 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Card(
-          color: AppColors.saffronSoftTint,
+          color: AppColors.saffronTintFor(context),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -452,7 +452,7 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
                 Text(
                   'Self-Check Scoring Sheet (${_checkedCriteria.length}/${rules.length} Rules Met)',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.charcoalInk,
+                        color: AppColors.inkFor(context),
                       ),
                 ),
                 const SizedBox(height: 6),
@@ -464,7 +464,11 @@ class _DescriptiveExamScreenState extends State<DescriptiveExamScreen> {
                     controlAffinity: ListTileControlAffinity.leading,
                     title: Text(
                       rules[i],
-                      style: const TextStyle(color: AppColors.charcoalInk, fontSize: 13.5),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: AppColors.inkFor(context),
+                            fontSize: 13.5,
+                            height: 1.45,
+                          ),
                     ),
                     onChanged: (v) {
                       setState(() {

@@ -25,6 +25,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
   Timer? _petTimer;
   int _petElapsedSec = 0;
   bool _petRunning = false;
+  int _selectedCaDay = 0;
   final _mainsController = TextEditingController();
 
   @override
@@ -42,8 +43,10 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
       return;
     }
     setState(() => _speaking = true);
+    final feed = AppState.instance.currentAffairsFeed;
+    final capsule = feed[_selectedCaDay.clamp(0, feed.length - 1)];
     await _tts.setLanguage('bn-IN');
-    final text = AppState.instance.todayCapsule.bulletsBn.join('. ');
+    final text = capsule.bulletsBn.join('. ');
     await _tts.speak(text);
     _tts.setCompletionHandler(() {
       if (mounted) setState(() => _speaking = false);
@@ -88,13 +91,13 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.indigoSoftTint,
+                        color: AppColors.indigoTintFor(context),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         'Offline Ready',
                         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              color: AppColors.bengalIndigo,
+                              color: AppColors.primaryFor(context),
                             ),
                       ),
                     ),
@@ -102,39 +105,59 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // 4 clean segmented tabs (zero clipping on 360dp phones)
+                // 4 accessible segmented tabs (48dp touch area + zero clipping on 360dp phones)
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     color: Theme.of(context).cardTheme.color,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.whisperHairline),
+                    border: Border.all(color: AppColors.borderFor(context)),
                   ),
                   child: Row(
                     children: List.generate(tabs.length, (i) {
                       final active = _activeTab == i;
+                      final reduceMotion =
+                          MediaQuery.maybeDisableAnimationsOf(context) ?? false;
                       return Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() => _activeTab = i),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 160),
-                            curve: Curves.easeOutCubic,
-                            padding: const EdgeInsets.symmetric(vertical: 9),
-                            decoration: BoxDecoration(
-                              color: active
-                                  ? AppColors.bengalIndigo
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              tabs[i],
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: active ? Colors.white : AppColors.slateMuted,
+                        child: Semantics(
+                          button: true,
+                          selected: active,
+                          label: tabs[i],
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () => setState(() => _activeTab = i),
+                            child: AnimatedContainer(
+                              duration: reduceMotion
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 160),
+                              curve: Curves.easeOutCubic,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? AppColors.bengalIndigo
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  tabs[i],
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelMedium
+                                      ?.copyWith(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: active
+                                            ? Colors.white
+                                            : AppColors.mutedFor(context),
+                                      ),
+                                ),
                               ),
                             ),
                           ),
@@ -146,7 +169,9 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                 const SizedBox(height: 16),
 
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 160),
+                  duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 160),
                   switchInCurve: Curves.easeOutCubic,
                   child: Column(
                     key: ValueKey(_activeTab),
@@ -174,20 +199,52 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
   }
 
   Widget _buildCurrentAffairsCard(BuildContext context) {
-    final capsule = AppState.instance.todayCapsule;
+    final feed = AppState.instance.currentAffairsFeed;
+    final idx = _selectedCaDay.clamp(0, feed.length - 1);
+    final capsule = feed[idx];
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '● DAILY EXAM CAPSULE',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: AppColors.saffronAccent,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '● DAILY EXAM CAPSULE',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: AppColors.amberFor(context),
+                        ),
                   ),
+                ),
+                if (feed.length > 1)
+                  Text(
+                    '${idx + 1}/${feed.length} Days',
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+              ],
             ),
-            const SizedBox(height: 4),
+            if (feed.length > 1) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 44,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: feed.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) {
+                    final dayPart = feed[i].dateLabel.split('•').first.trim();
+                    return ChoiceChip(
+                      label: Text(i == 0 ? 'Latest ($dayPart)' : dayPart),
+                      selected: idx == i,
+                      onSelected: (_) => setState(() => _selectedCaDay = i),
+                    );
+                  },
+                ),
+              ),
+            ],
+            const SizedBox(height: 6),
             Text(capsule.dateLabel, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
             ...List.generate(capsule.bulletsEn.length, (i) {
@@ -229,9 +286,9 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => LiveTestScreen(
-                            test: AppState.instance.mockTests.first,
+                        smoothRoute(
+                          LiveTestScreen(
+                            test: AppState.instance.dailySpeedQuizTest,
                           ),
                         ),
                       );
@@ -267,7 +324,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
             crossAxisCount: 2,
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            mainAxisExtent: 148,
+            mainAxisExtent: 164,
           ),
           itemBuilder: (_, i) {
             final item = modules[i];
@@ -299,14 +356,20 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(item.$3, color: AppColors.bengalIndigo),
+                      Icon(item.$3, color: AppColors.primaryFor(context)),
                       const Spacer(),
-                      Text(item.$1, style: Theme.of(context).textTheme.labelLarge),
+                      Text(
+                        item.$1,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
                       const SizedBox(height: 4),
                       Text(
                         item.$2,
                         style: Theme.of(context).textTheme.labelMedium?.copyWith(fontSize: 11.5),
                         maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
@@ -333,7 +396,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               leading: CircleAvatar(
                 backgroundColor: AppColors.wrongTintFor(context),
-                child: const Icon(Icons.picture_as_pdf_outlined, color: AppColors.wrongCrimson),
+                child: Icon(Icons.picture_as_pdf_outlined, color: AppColors.wrongFor(context)),
               ),
               title: Text(pdf.title),
               subtitle: Text('${pdf.sizeLabel} • ${saved ? 'Saved Offline' : pdf.examTag}'),
@@ -383,10 +446,11 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                 );
               },
               trailing: IconButton(
+                tooltip: saved ? 'Remove offline PDF' : 'Save PDF offline',
                 onPressed: () => state.togglePdfOffline(pdf.id),
                 icon: Icon(
                   saved ? Icons.check_circle_outline : Icons.download_for_offline_outlined,
-                  color: saved ? AppColors.correctGreen : AppColors.bengalIndigo,
+                  color: saved ? AppColors.correctFor(context) : AppColors.primaryFor(context),
                 ),
               ),
             ),
@@ -421,7 +485,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                     style: AppTheme.monoStyle(
                       size: 38,
                       weight: FontWeight.w800,
-                      color: AppColors.bengalIndigo,
+                      color: AppColors.primaryFor(context),
                     ),
                   ),
                 ),

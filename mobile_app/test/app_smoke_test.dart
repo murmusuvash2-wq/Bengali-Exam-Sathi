@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:bengali_exam_sathi/core/services/supabase_service.dart';
 import 'package:bengali_exam_sathi/data/mock_wb_data.dart';
 import 'package:bengali_exam_sathi/data/models/exam_models.dart';
 import 'package:bengali_exam_sathi/data/wb_pyq_bank.dart';
@@ -88,5 +90,30 @@ void main() {
     }
     expect(WbPyqBank.wbcsPyqQuestions.length, greaterThanOrEqualTo(10));
     expect(WbPyqBank.foodSiPyqQuestions.length, greaterThanOrEqualTo(8));
+  });
+
+  test('Sequential unlocking locks Mock 02 until Mock 01 completes, keeping PYQ open', () async {
+    SharedPreferences.setMockInitialValues({});
+    final state = AppState.instance;
+    final mock01 = MockWbData.mockTests.firstWhere((t) => t.id == 'mock-wbcs-01');
+    final mock02 = MockWbData.mockTests.firstWhere((t) => t.id == 'mock-wbcs-02');
+    final pyp = MockWbData.mockTests.firstWhere((t) => t.id == 'pyp-wbcs-2023');
+
+    expect(state.isTestLocked(mock01), isFalse);
+    expect(state.isTestLocked(mock02), isTrue);
+    expect(state.prerequisiteMockFor(mock02)?.id, mock01.id);
+    expect(state.isTestLocked(pyp), isFalse);
+
+    await state.saveTestAttempt(
+      TestAttemptResult(
+        test: mock01,
+        selectedAnswers: {0: mock01.questions[0].correctIndex},
+        markedForReview: const {},
+        timeSpentSeconds: 60,
+      ),
+    );
+
+    expect(state.isTestCompleted(mock01.id), isTrue);
+    expect(state.isTestLocked(mock02), isFalse);
   });
 }

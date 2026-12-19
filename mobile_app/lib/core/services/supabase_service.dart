@@ -32,12 +32,13 @@ class AppState extends ChangeNotifier {
   final Map<String, Map<String, dynamic>> _savedTestDrafts = {};
   final Set<String> _bookmarkedQuestionIds = {};
   final Set<String> _wrongQuestionIds = {};
+  final Set<String> _completedTestIds = {};
   final List<TestAttemptResult> _attemptHistory = [];
   final Set<String> _downloadedPdfIds = {'pdf-1', 'pdf-3'};
 
   List<WbExamPreset> _exams = MockWbData.examPresets;
   List<MockTestSummary> _mockTests = MockWbData.mockTests;
-  CurrentAffairCapsule _todayCapsule = MockWbData.todayCapsule;
+  List<CurrentAffairCapsule> _currentAffairsFeed = [MockWbData.todayCapsule];
   List<WbExamAlert> _alerts = MockWbData.alerts;
   List<StudyPdfItem> _pdfNotes = MockWbData.pdfNotes;
 
@@ -79,14 +80,46 @@ class AppState extends ChangeNotifier {
 
   Map<String, dynamic>? loadDraftFor(String testId) => _savedTestDrafts[testId];
   Set<String> get wrongQuestionIds => _wrongQuestionIds;
+  Set<String> get completedTestIds => Set.unmodifiable(_completedTestIds);
   List<TestAttemptResult> get attemptHistory => List.unmodifiable(_attemptHistory);
   Set<String> get downloadedPdfIds => _downloadedPdfIds;
 
   List<WbExamPreset> get exams => _exams;
   List<MockTestSummary> get mockTests => _mockTests;
-  CurrentAffairCapsule get todayCapsule => _todayCapsule;
+  CurrentAffairCapsule get todayCapsule =>
+      _currentAffairsFeed.isNotEmpty ? _currentAffairsFeed.first : MockWbData.todayCapsule;
+  List<CurrentAffairCapsule> get currentAffairsFeed =>
+      List.unmodifiable(_currentAffairsFeed);
   List<WbExamAlert> get alerts => _alerts;
   List<StudyPdfItem> get pdfNotes => _pdfNotes;
+
+  bool isTestCompleted(String testId) => _completedTestIds.contains(testId);
+
+  /// Sequential lock applies ONLY to Full Mocks (`testType == 'full_mock'`) per exam;
+  /// PYQ sets, Sectional sprints, and Daily Current Affairs quizzes stay unlocked.
+  MockTestSummary? prerequisiteMockFor(MockTestSummary test) {
+    if (test.testType != 'full_mock') return null;
+    final ordered = _mockTests
+        .where((t) => t.examSlug == test.examSlug && t.testType == 'full_mock')
+        .toList()
+      ..sort((a, b) => a.title.compareTo(b.title));
+    final idx = ordered.indexWhere((t) => t.id == test.id);
+    if (idx <= 0) return null;
+    final prev = ordered[idx - 1];
+    return _completedTestIds.contains(prev.id) ? null : prev;
+  }
+
+  bool isTestLocked(MockTestSummary test) => prerequisiteMockFor(test) != null;
+
+  MockTestSummary get dailySpeedQuizTest {
+    return _mockTests.firstWhere(
+      (t) => t.testType == 'daily_quiz',
+      orElse: () => _mockTests.firstWhere(
+        (t) => t.examSlug == _selectedExamSlug && !isTestLocked(t),
+        orElse: () => _mockTests.first,
+      ),
+    );
+  }
 
   List<DailyStudyStat> get weeklyDailyStats {
     const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -178,6 +211,7 @@ class AppState extends ChangeNotifier {
     }
     _bookmarkedQuestionIds.addAll(prefs.getStringList('bookmarked_q_ids') ?? []);
     _wrongQuestionIds.addAll(prefs.getStringList('wrong_q_ids') ?? []);
+    _completedTestIds.addAll(prefs.getStringList('completed_test_ids') ?? []);
     _questionFontScale = prefs.getDouble('q_font_scale') ?? 1.0;
     final rawDrafts = prefs.getString('active_test_drafts');
     if (rawDrafts != null && rawDrafts.isNotEmpty) {
@@ -337,16 +371,34 @@ class AppState extends ChangeNotifier {
           .select()
           .eq('is_published', true)
           .order('published_date', ascending: false)
-          .limit(1);
+          .limit(7);
       if (caRows.isNotEmpty) {
-        final ca = caRows.first;
-        _todayCapsule = CurrentAffairCapsule(
-          id: ca['id'].toString(),
-          dateLabel: '${ca['published_date']} • ${ca['category']}',
-          title: ca['title_en'] as String? ?? 'WB Daily Capsule',
-          bulletsEn: List<String>.from(ca['bullets_en'] as List? ?? []),
-          bulletsBn: List<String>.from(ca['bullets_bn'] as List? ?? []),
-        );
+        _currentAffairsFeed = caRows.map((ca) {
+          return CurrentAffairCapsule(
+            id: ca['id'].toString(),
+            dateLabel: '${ca['published_date']} • ${ca['category']}',
+            title: ca['title_en'] as String? ?? 'WB Daily Capsule',
+            bulletsEn: List<String>.from(ca['bullets_en'] as List? ?? []),
+            bulletsBn: List<String>.from(ca['bullets_bn'] as List? ?? []),
+          );
+        }).toList();
+      }
+
+      final currentUser = client.auth.currentUser;
+      if (currentUser != null) {
+        try {
+          final attemptRows = await client
+              .from('test_attempts')
+              .select('mock_test_id')
+              .eq('user_id', currentUser.id)
+              .eq('status', 'submitted');
+          for (final row in attemptRows) {
+            final tid = row['mock_test_id']?.toString();
+            if (tid != null && tid.isNotEmpty) {
+              _completedTestIds.add(tid);
+            }
+          }
+        } catch (_) {}
       }
 
       final alertRows = await client
@@ -396,6 +448,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> saveTestAttempt(TestAttemptResult result) async {
     _attemptHistory.insert(0, result);
+    _completedTestIds.add(result.test.id);
     result.selectedAnswers.forEach((idx, chosen) {
       if (idx < result.test.questions.length) {
         final q = result.test.questions[idx];
@@ -418,6 +471,7 @@ class AppState extends ChangeNotifier {
       _weeklyDailyCounts.map((e) => e.toString()).toList(),
     );
     await prefs.setStringList('wrong_q_ids', _wrongQuestionIds.toList());
+    await prefs.setStringList('completed_test_ids', _completedTestIds.toList());
     notifyListeners();
 
     if (!AppConfig.hasSupabase) return;
