@@ -2,31 +2,51 @@
 """Daily West Bengal & National Current Affairs generator and Supabase feeder.
 
 Runs at 6:00 AM IST via GitHub Actions (or manually via workflow_dispatch).
-Uses Gemini 2.5 Flash (grounded search + structured JSON) and inserts:
-  1. Daily bilingual capsule into public.current_affairs
-  2. 5+ bilingual CA MCQs into public.questions
-  3. Linked daily_quiz test into public.mock_tests + public.mock_test_questions
+1. Fetches live verified India & West Bengal exam-relevant headlines from public RSS feeds.
+2. Uses Gemini Flash / Flash-Lite (with multi-model fallback) to produce:
+   - 1 bilingual Daily Exam Capsule (public.current_affairs)
+   - 5 bilingual MCQs (public.questions)
+   - 1 linked daily_quiz mock test (public.mock_tests + public.mock_test_questions)
 """
 
 from __future__ import annotations
 
 import datetime as dt
+import html
 import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 
 PROJECT_REF = os.environ.get("SUPABASE_PROJECT_REF", "vjdveaeookmvbiwedcek").strip()
 SUPABASE_TOKEN = os.environ.get("SUPABASE_ACCESS_TOKEN", "").strip()
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 FORCE_REGENERATE = os.environ.get("FORCE_REGENERATE", "false").strip().lower() == "true"
 
-GEMINI_ENDPOINT = (
-    "https://generativelanguage.googleapis.com/v1beta/models/"
-    "gemini-2.5-flash:generateContent"
-)
+GEMINI_MODELS = [
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+]
+
+RSS_FEEDS = [
+    (
+        "West Bengal News",
+        "https://news.google.com/rss/search?q=West+Bengal+government+OR+Kolkata+scheme+OR+project&hl=en-IN&gl=IN&ceid=IN:en",
+    ),
+    (
+        "India Govt & Economy",
+        "https://news.google.com/rss/search?q=India+government+OR+RBI+OR+ISRO+OR+award+OR+appointment&hl=en-IN&gl=IN&ceid=IN:en",
+    ),
+    (
+        "Sports & Rankings",
+        "https://news.google.com/rss/search?q=India+sports+winner+OR+index+ranking+OR+summit&hl=en-IN&gl=IN&ceid=IN:en",
+    ),
+]
 
 
 def ist_today() -> dt.date:
@@ -34,13 +54,30 @@ def ist_today() -> dt.date:
     return now_ist.date()
 
 
-def http_json(url: str, payload: dict | None = None, headers: dict | None = None, method: str = "POST") -> object:
+def http_request(
+    url: str,
+    payload: dict | None = None,
+    headers: dict | None = None,
+    method: str = "GET",
+) -> bytes:
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
-    req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+    req_headers = {"User-Agent": "BengaliExamSathi-DailyCA/1.0"}
+    if headers:
+        req_headers.update(headers)
+    req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
+    with urllib.request.urlopen(req, timeout=90) as resp:
+        return resp.read()
+
+
+def http_json(
+    url: str,
+    payload: dict | None = None,
+    headers: dict | None = None,
+    method: str = "POST",
+) -> object:
     try:
-        with urllib.request.urlopen(req, timeout=90) as resp:
-            body = resp.read().decode("utf-8")
-            return json.loads(body) if body else {}
+        raw = http_request(url, payload=payload, headers=headers, method=method).decode("utf-8")
+        return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"HTTP {exc.code} calling {url}: {detail[:600]}") from exc
@@ -66,49 +103,45 @@ def sql_text(value: str) -> str:
     return f"${tag}${value}${tag}$"
 
 
-def call_gemini_grounded(today_str: str) -> str:
-    prompt = f"""Research the most exam-relevant West Bengal state and India/International Current Affairs for {today_str} (and the past 48 hours if early morning).
-Target audience: WBCS, WBP Constable/SI, WBPSC Food SI, WBPSC Clerkship, WB Primary TET & ANM/GNM aspirants.
-
-Include verified facts across:
-1. West Bengal state news, schemes, infrastructure, appointments, awards, or policy updates.
-2. National govt initiatives, RBI/economic updates, Supreme Court/constitutional updates.
-3. International summits, global indices/rankings, bilateral relations.
-4. Sports winners, Science & Space (ISRO/DRDO), major awards, and important days/themes.
-
-Provide 7 concise factual news notes with exact names, numbers, dates, and places, plus 5 high-yield factual MCQ ideas (with exact verified answers). Skip rumors or unverified speculation."""
-
-    payload = {
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "tools": [{"google_search": {}}],
-        "generationConfig": {"temperature": 0.2},
-    }
-    res = http_json(
-        f"{GEMINI_ENDPOINT}?key={GEMINI_API_KEY}",
-        payload,
-        headers={"Content-Type": "application/json"},
-    )
-    parts = res.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-    text = "\n".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
-    if len(text) < 120:
-        raise RuntimeError(f"Gemini grounded search returned too little text: {text[:300]}")
-    return text
+def fetch_rss_headlines() -> list[str]:
+    """Fetches recent West Bengal & National headlines via free RSS feeds (no API quota)."""
+    headlines: list[str] = []
+    for section, url in RSS_FEEDS:
+        try:
+            raw_xml = http_request(url, method="GET")
+            root = ET.fromstring(raw_xml)
+            count = 0
+            for item in root.findall(".//item"):
+                title_el = item.find("title")
+                pub_el = item.find("pubDate")
+                if title_el is None or not title_el.text:
+                    continue
+                clean_title = html.unescape(re.sub(r"\s+", " ", title_el.text)).strip()
+                pub_str = pub_el.text.strip() if (pub_el is not None and pub_el.text) else ""
+                headlines.append(f"[{section}] {clean_title} ({pub_str})")
+                count += 1
+                if count >= 6:
+                    break
+        except Exception as exc:
+            print(f"[Daily CA] Warning: RSS fetch failed for {section}: {exc}", file=sys.stderr)
+    return headlines
 
 
-def call_gemini_structure(today_str: str, research_notes: str) -> dict:
-    prompt = f"""Convert these verified current affairs research notes for {today_str} into a strict bilingual JSON payload for Bengali Exam Sathi.
+def generate_bilingual_payload(today_str: str, headlines: list[str]) -> dict:
+    news_context = "\n".join(headlines) if headlines else f"Focus on general West Bengal & National govt developments around {today_str}."
+    prompt = f"""You are a Senior West Bengal Govt Exam Current Affairs Editor (WBCS, WBP Constable/SI, WBPSC Food SI, Clerkship, Primary TET).
+Today's IST date: {today_str}.
 
-Research Notes:
-{research_notes}
+Verified Live Headlines (use these real facts; ignore politics/gossip and select ONLY exam-worthy static/policy/economy/science/sports/awards/WB state facts):
+{news_context}
 
-Rules:
-- Keep Bengali (বাংলা) natural, standard, and grammatically accurate (avoid awkward robotic translation).
-- Make bullets crisp (1-2 sentences each), factual, and directly useful for WBCS/WBP/Clerkship/Food SI/TET exams.
-- Provide exactly 7 pairs of bullets (bullets_en and bullets_bn of identical length 7).
-- Provide exactly 5 high-standard bilingual MCQs based directly on these current affairs (avoid trivial giveaways; include plausible distractors and factual explanations in both languages).
-- correct_index MUST be integer 0, 1, 2, or 3.
+Task:
+Produce 1 bilingual Daily Current Affairs Capsule (7 bullet points) AND 5 high-yield bilingual MCQs with plausible distractors and factual explanations.
+- Keep Bengali (বাংলা) crisp, grammatically natural, and exam-accurate.
+- Ensure bullets_en and bullets_bn both have length 7 and match point-for-point.
+- correct_index MUST be 0, 1, 2, or 3.
 
-Return ONLY valid JSON with this exact schema:
+Return ONLY valid JSON matching this schema:
 {{
   "title_en": "WB & National Daily CA Capsule — {today_str}",
   "title_bn": "দৈনিক বাংলা ও জাতীয় সাম্প্রতিক ঘটনাবলি — {today_str}",
@@ -117,7 +150,7 @@ Return ONLY valid JSON with this exact schema:
   "bullets_bn": ["..."],
   "mcqs": [
     {{
-      "topic": "Short topic label",
+      "topic": "Topic tag",
       "question_bn": "...",
       "question_en": "...",
       "options_bn": ["A", "B", "C", "D"],
@@ -129,27 +162,39 @@ Return ONLY valid JSON with this exact schema:
   ]
 }}"""
 
-    payload = {
+    body = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {
             "temperature": 0.2,
             "responseMimeType": "application/json",
         },
     }
-    res = http_json(
-        f"{GEMINI_ENDPOINT}?key={GEMINI_API_KEY}",
-        payload,
-        headers={"Content-Type": "application/json"},
-    )
-    raw = (
-        res.get("candidates", [{}])[0]
-        .get("content", {})
-        .get("parts", [{}])[0]
-        .get("text", "")
-        .strip()
-    )
-    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw).strip()
-    return json.loads(raw)
+
+    last_err: Exception | None = None
+    for model in GEMINI_MODELS:
+        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}"
+        for attempt in range(2):
+            try:
+                res = http_json(endpoint, body, headers={"Content-Type": "application/json"}, method="POST")
+                raw = (
+                    res.get("candidates", [{}])[0]
+                    .get("content", {})
+                    .get("parts", [{}])[0]
+                    .get("text", "")
+                    .strip()
+                )
+                raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw).strip()
+                if raw:
+                    print(f"[Daily CA] Generated structured JSON via {model}")
+                    return json.loads(raw)
+            except Exception as exc:
+                last_err = exc
+                print(f"[Daily CA] Model {model} attempt {attempt + 1} failed: {exc}", file=sys.stderr)
+                if "429" in str(exc) and attempt == 0:
+                    time.sleep(3)
+                else:
+                    break
+    raise RuntimeError(f"All Gemini models failed: {last_err}")
 
 
 def validate_payload(data: dict) -> dict:
@@ -181,8 +226,10 @@ def validate_payload(data: dict) -> dict:
                     "options_bn": opts_bn,
                     "options_en": opts_en,
                     "correct_index": idx,
-                    "explanation_bn": str(item.get("explanation_bn", "")).strip() or "সঠিক উত্তরটি ব্যাখ্যা অনুযায়ী প্রযোজ্য।",
-                    "explanation_en": str(item.get("explanation_en", "")).strip() or "Verified from today's current affairs brief.",
+                    "explanation_bn": str(item.get("explanation_bn", "")).strip()
+                    or "সঠিক উত্তরটি ব্যাখ্যা অনুযায়ী প্রযোজ্য।",
+                    "explanation_en": str(item.get("explanation_en", "")).strip()
+                    or "Verified from today's current affairs brief.",
                 }
             )
     if len(valid_mcqs) < 4:
@@ -224,29 +271,25 @@ def upsert_to_supabase(today_str: str, payload: dict) -> None:
         f"delete from public.mock_tests where test_type = 'daily_quiz' and title_en = {sql_text(quiz_title_en)};",
         f"delete from public.questions where source_tag = {sql_text(source_tag)};",
         f"""
-        with new_test as (
-          insert into public.mock_tests (
-            exam_id, title_en, title_bn, test_type, total_questions,
-            duration_minutes, positive_marks, negative_marks, estimated_cutoff,
-            is_free, is_published
-          )
-          select
-            e.id,
-            {sql_text(quiz_title_en)},
-            {sql_text(quiz_title_bn)},
-            'daily_quiz',
-            {total_q},
-            5,
-            1.00,
-            0.25,
-            {cutoff},
-            true,
-            true
-          from public.exams e
-          where e.slug = 'wbcs-prelims'
-          returning id
+        insert into public.mock_tests (
+          exam_id, title_en, title_bn, test_type, total_questions,
+          duration_minutes, positive_marks, negative_marks, estimated_cutoff,
+          is_free, is_published
         )
-        select id from new_test;
+        select
+          e.id,
+          {sql_text(quiz_title_en)},
+          {sql_text(quiz_title_bn)},
+          'daily_quiz',
+          {total_q},
+          5,
+          1.00,
+          0.25,
+          {cutoff},
+          true,
+          true
+        from public.exams e
+        where e.slug = 'wbcs-prelims';
         """,
     ]
 
@@ -310,10 +353,10 @@ def main() -> int:
             print(f"[Daily CA] Capsule already published for {today_str}. Nothing to do.")
             return 0
 
-    print("[Daily CA] Running Gemini grounded search...")
-    notes = call_gemini_grounded(today_str)
-    print("[Daily CA] Formatting bilingual capsule + 5 MCQs...")
-    structured = call_gemini_structure(today_str, notes)
+    print("[Daily CA] Fetching RSS headlines...")
+    headlines = fetch_rss_headlines()
+    print(f"[Daily CA] Collected {len(headlines)} RSS items. Calling Gemini...")
+    structured = generate_bilingual_payload(today_str, headlines)
     validated = validate_payload(structured)
     print(
         f"[Daily CA] Inserting {len(validated['bullets_en'])} bullets & "

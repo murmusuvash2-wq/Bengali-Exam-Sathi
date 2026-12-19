@@ -6,7 +6,9 @@ on:
     paths-ignore:
       - 'admin_panel/**'
       - 'supabase/**'
+      - '.github/scripts/**'
       - '.github/workflows/supabase-deploy.yml'
+      - '.github/workflows/daily-current-affairs.yml'
       - '.github/workflows/admin-ci.yml'
       - 'README.md'
       - 'DESIGN.md'
