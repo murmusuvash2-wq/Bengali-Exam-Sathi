@@ -39,7 +39,7 @@ jobs:
         if: steps.check_token.outputs.ready == 'true'
         run: |
           if [ -n "$GEMINI_API_KEY" ]; then
-            supabase secrets set --project-ref "$PROJECT_REF" GEMINI_API_KEY="$GEMINI_API_KEY"
+            supabase secrets set --yes --project-ref "$PROJECT_REF" GEMINI_API_KEY="$GEMINI_API_KEY"
           fi
           supabase functions deploy ai-tutor --project-ref "$PROJECT_REF" --no-verify-jwt
           supabase functions deploy ai-generate-mcqs --project-ref "$PROJECT_REF"

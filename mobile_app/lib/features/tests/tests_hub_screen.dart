@@ -15,8 +15,6 @@ class TestsHubScreen extends StatefulWidget {
 }
 
 class _TestsHubScreenState extends State<TestsHubScreen> {
-  String _selectedType = 'all';
-
   @override
   Widget build(BuildContext context) {
     final state = AppState.instance;
@@ -25,6 +23,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
       listenable: state,
       builder: (context, _) {
         final selectedExam = state.testsFilterSlug;
+        final selectedType = state.testsTypeFilter;
 
         final examFilters = [
           ('all', 'All WB'),
@@ -45,7 +44,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
 
         final tests = state.mockTests.where((t) {
           final examOk = selectedExam == 'all' || t.examSlug == selectedExam;
-          final typeOk = _selectedType == 'all' || t.testType == _selectedType;
+          final typeOk = selectedType == 'all' || t.testType == selectedType;
           return examOk && typeOk;
         }).toList();
 
@@ -100,13 +99,13 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: typeFilters.map((item) {
-                      final active = _selectedType == item.$1;
+                      final active = selectedType == item.$1;
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: FilterChip(
                           label: Text(item.$2),
                           selected: active,
-                          onSelected: (_) => setState(() => _selectedType = item.$1),
+                          onSelected: (_) => state.setTestsTypeFilter(item.$1),
                         ),
                       );
                     }).toList(),
@@ -277,7 +276,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                           TextButton(
                             onPressed: () {
                               state.setTestsFilter('all');
-                              setState(() => _selectedType = 'all');
+                              state.setTestsTypeFilter('all');
                             },
                             child: const Text('Reset Filters'),
                           ),

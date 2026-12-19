@@ -520,7 +520,59 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
+
+                // Previous Year Solved Papers (PYQ Archive) Quick Banner
+                TactileScaleTap(
+                  onTap: () {
+                    state.setTestsFilter('all');
+                    state.setTestsTypeFilter('pyp');
+                    widget.onSwitchTab(1);
+                  },
+                  child: Card(
+                    color: AppColors.indigoTintFor(context),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            backgroundColor: AppColors.bengalIndigo,
+                            child: const Icon(
+                              Icons.history_edu_rounded,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  state.tr(
+                                    'বিগত বছরের প্রশ্নপত্র (PYQ ব্যাংক)',
+                                    'Previous Year Solved Papers (PYQ)',
+                                  ),
+                                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                        color: AppColors.bengalIndigo,
+                                      ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'WBCS, WBP, Food SI, Clerkship, TET & ANM/GNM',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.labelMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right_rounded, color: AppColors.bengalIndigo),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
 
                 // Live WB Exam Alert Banner (synced with Supabase wb_exam_alerts)
                 if (latestAlert != null)

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_config.dart';
 import '../../data/models/exam_models.dart';
 import '../../data/mock_wb_data.dart';
+import '../../data/wb_pyq_bank.dart';
 
 /// Central application state & Supabase live sync connector.
 /// Uses live Supabase data when tables are available, falling back seamlessly to offline MockWbData.
@@ -19,6 +20,7 @@ class AppState extends ChangeNotifier {
   StudyLanguage _language = StudyLanguage.bn;
   String _selectedExamSlug = 'wbcs-prelims';
   String _testsFilterSlug = 'all';
+  String _testsTypeFilter = 'all';
   int _streakDays = 12;
   int _dailyAnswered = 12;
   int _dailyGoal = 20;
@@ -50,6 +52,7 @@ class AppState extends ChangeNotifier {
   StudyLanguage get language => _language;
   String get selectedExamSlug => _selectedExamSlug;
   String get testsFilterSlug => _testsFilterSlug;
+  String get testsTypeFilter => _testsTypeFilter;
   int get streakDays => _streakDays;
   int get dailyAnswered => _dailyAnswered;
   int get dailyGoal => _dailyGoal;
@@ -318,7 +321,13 @@ class AppState extends ChangeNotifier {
             );
           }
           if (syncedTests.isNotEmpty) {
-            _mockTests = syncedTests;
+            final seenTitles = syncedTests.map((t) => t.title.toLowerCase()).toSet();
+            _mockTests = [
+              ...syncedTests,
+              ...MockWbData.mockTests.where(
+                (m) => !seenTitles.contains(m.title.toLowerCase()),
+              ),
+            ];
           }
         }
       }
@@ -547,6 +556,11 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setTestsTypeFilter(String type) {
+    _testsTypeFilter = type;
+    notifyListeners();
+  }
+
   Future<void> toggleBookmark(String questionId) async {
     if (_bookmarkedQuestionIds.contains(questionId)) {
       _bookmarkedQuestionIds.remove(questionId);
@@ -573,6 +587,12 @@ class AppState extends ChangeNotifier {
       ...MockWbData.clerkshipQuestions,
       ...MockWbData.anmGnmQuestions,
       ...MockWbData.wbSpecialQuestions,
+      ...WbPyqBank.wbcsPyqQuestions,
+      ...WbPyqBank.wbpPyqQuestions,
+      ...WbPyqBank.foodSiPyqQuestions,
+      ...WbPyqBank.clerkshipPyqQuestions,
+      ...WbPyqBank.tetPyqQuestions,
+      ...WbPyqBank.anmGnmPyqQuestions,
     ]) {
       pool.putIfAbsent(q.id, () => q);
     }

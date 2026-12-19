@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bengali_exam_sathi/data/mock_wb_data.dart';
 import 'package:bengali_exam_sathi/data/models/exam_models.dart';
+import 'package:bengali_exam_sathi/data/wb_pyq_bank.dart';
 
 void main() {
   test('WBCS negative marking calculation is exact (+1.0 / -0.33)', () {
@@ -68,5 +69,24 @@ void main() {
     );
     expect(result.timeForQuestion(1), 52);
     expect(result.slowestQuestionIndex, 1);
+  });
+
+  test('All 6 core WB exams have dedicated Previous Year Papers (pyp) in MockWbData', () {
+    final coreSlugs = [
+      'wbcs-prelims',
+      'wbp-constable',
+      'wbpsc-food-si',
+      'wb-primary-tet',
+      'wbpsc-clerkship',
+      'anm-gnm',
+    ];
+    for (final slug in coreSlugs) {
+      final pypTests = MockWbData.mockTests
+          .where((t) => t.examSlug == slug && t.testType == 'pyp');
+      expect(pypTests, isNotEmpty, reason: 'Missing PYP test for $slug');
+      expect(pypTests.first.questions.length, greaterThanOrEqualTo(6));
+    }
+    expect(WbPyqBank.wbcsPyqQuestions.length, greaterThanOrEqualTo(10));
+    expect(WbPyqBank.foodSiPyqQuestions.length, greaterThanOrEqualTo(8));
   });
 }
