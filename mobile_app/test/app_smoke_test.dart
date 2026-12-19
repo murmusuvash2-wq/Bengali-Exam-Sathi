@@ -116,4 +116,33 @@ void main() {
     expect(state.isTestCompleted(mock01.id), isTrue);
     expect(state.isTestLocked(mock02), isFalse);
   });
+
+  test('Topic speed & accuracy telemetry identifies weak, slow, and fast-wrong traps', () async {
+    SharedPreferences.setMockInitialValues({});
+    final state = AppState.instance;
+    final mock01 = MockWbData.mockTests.firstWhere((t) => t.id == 'mock-wbcs-01');
+    final q0 = mock01.questions[0];
+    final q1 = mock01.questions[1];
+
+    await state.saveTestAttempt(
+      TestAttemptResult(
+        test: mock01,
+        selectedAnswers: {
+          0: q0.correctIndex,
+          1: (q1.correctIndex + 1) % 4, // wrong answer
+        },
+        markedForReview: const {},
+        timeSpentSeconds: 70,
+        questionTimeSeconds: const {0: 55, 1: 12}, // q0 slow & right, q1 fast (<20s) & wrong
+      ),
+    );
+
+    expect(state.hasLiveTopicStats, isTrue);
+    expect(state.slowestTopics.first.topic, q0.topic);
+    expect(state.impulsiveTrapTopics.any((t) => t.topic == q1.topic && t.fastWrongCount >= 1), isTrue);
+
+    final telemetry = state.buildCoachTelemetryPayload();
+    expect(telemetry['weakestTopics'], isA<List>());
+    expect(telemetry['slowestTopics'], isA<List>());
+  });
 }

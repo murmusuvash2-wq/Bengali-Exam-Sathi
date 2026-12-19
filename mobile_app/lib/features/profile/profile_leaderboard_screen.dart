@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/exam_models.dart';
+import '../ai_sathi/ai_sathi_screen.dart';
 import '../shared/widgets.dart';
 import '../tests/revision_hub_screen.dart';
 
@@ -440,6 +441,91 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
               ),
             ),
           ),
+          const SizedBox(height: 14),
+
+          // Speed, Topic & Accuracy Coach Card
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.speed_rounded, color: AppColors.primaryFor(context)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          state.tr(
+                            'টপিক স্পিড ও একুরেসি কোচ',
+                            'Speed, Topic & Accuracy Coach',
+                          ),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (!state.hasLiveTopicStats)
+                    Text(
+                      state.tr(
+                        'প্রথম মক বা প্র্যাকটিস টেস্ট সাবমিট করলেই এখানে আপনার সবচেয়ে দ্রুত, ধীর (slow) ও দুর্বল টপিক দেখাবে।',
+                        'Submit any mock or practice test to unlock per-topic speed (sec/Q), impulsive wrong-answer traps, and custom AI study plans.',
+                      ),
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    )
+                  else ...[
+                    if (state.weakestTopics.isNotEmpty)
+                      _CoachDiagRow(
+                        label: 'Weakest Topic',
+                        value:
+                            '${state.weakestTopics.first.topic} (${state.weakestTopics.first.accuracyPercent.toStringAsFixed(0)}% Acc)',
+                        color: AppColors.wrongFor(context),
+                      ),
+                    if (state.slowestTopics.isNotEmpty)
+                      _CoachDiagRow(
+                        label: 'Slowest Zone',
+                        value:
+                            '${state.slowestTopics.first.topic} (${state.slowestTopics.first.avgSecondsPerQ.toStringAsFixed(0)}s/Q)',
+                        color: AppColors.amberFor(context),
+                      ),
+                    if (state.fastestTopics.isNotEmpty)
+                      _CoachDiagRow(
+                        label: 'Fastest Strong Zone',
+                        value:
+                            '${state.fastestTopics.first.topic} (${state.fastestTopics.first.avgSecondsPerQ.toStringAsFixed(0)}s/Q)',
+                        color: AppColors.correctFor(context),
+                      ),
+                  ],
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          smoothRoute(
+                            AiSathiScreen(
+                              initialMode: 'study_plan',
+                              initialPrompt:
+                                  'Analyze my weak subjects, weak topics, fastest vs slowest topics, and build my 7-day study & accuracy improvement plan for ${state.activePreset.titleEn}.',
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.auto_awesome, size: 18),
+                      label: Text(
+                        state.tr(
+                          'AI স্টাডি প্ল্যান ও পরামর্শ নিন →',
+                          'Build My AI Study Plan →',
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -836,6 +922,44 @@ class _ReportStatTile extends StatelessWidget {
               size: 17,
               weight: FontWeight.w800,
               color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CoachDiagRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _CoachDiagRow({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Text(
+            '$label: ',
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          Expanded(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: color,
+                    fontSize: 13,
+                  ),
             ),
           ),
         ],

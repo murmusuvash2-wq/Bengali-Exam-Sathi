@@ -38,6 +38,19 @@ class ResultAnalyticsScreen extends StatelessWidget {
     final clearedDelta = scorePercent - (cutoffPercent * 100);
     final slowestIdx = result.slowestQuestionIndex;
     final slowestSec = slowestIdx != null ? result.timeForQuestion(slowestIdx) : 0;
+    var fastAccurate = 0;
+    var impulsiveWrong = 0;
+    var slowQs = 0;
+    for (var i = 0; i < result.test.questions.length; i++) {
+      final chosen = result.selectedAnswers[i];
+      final sec = result.timeForQuestion(i);
+      if (sec >= 45) slowQs++;
+      if (chosen != null) {
+        final ok = chosen == result.test.questions[i].correctIndex;
+        if (ok && sec > 0 && sec < 25) fastAccurate++;
+        if (!ok && sec > 0 && sec < 20) impulsiveWrong++;
+      }
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -210,7 +223,7 @@ class ResultAnalyticsScreen extends StatelessWidget {
                   if (slowestIdx != null && slowestSec > 0) ...[
                     const SizedBox(height: 6),
                     Text(
-                      'Time Analytics: Slowest was Q.${slowestIdx + 1} (${slowestSec}s)',
+                      'Time Analytics: Slowest was Q.${slowestIdx + 1} (${slowestSec}s) • Fast & Accurate: $fastAccurate • Slow (>=45s): $slowQs${impulsiveWrong > 0 ? ' • Fast Wrong (<20s): $impulsiveWrong' : ''}',
                       style: Theme.of(context).textTheme.labelMedium,
                     ),
                   ],
@@ -326,13 +339,14 @@ class ResultAnalyticsScreen extends StatelessWidget {
                               context,
                               MaterialPageRoute<void>(
                                 builder: (_) => AiSathiScreen(
+                                  initialMode: 'study_plan',
                                   initialPrompt:
-                                      'My accuracy in ${result.test.title} was ${result.accuracyPercent.toStringAsFixed(0)}%. Suggest a 7-day WB revision strategy.',
+                                      'In ${result.test.title}, my accuracy was ${result.accuracyPercent.toStringAsFixed(0)}%, fast-wrong traps (<20s): $impulsiveWrong, slow questions (>=45s): $slowQs. Suggest a targeted study & speed improvement plan.',
                                 ),
                               ),
                             );
                           },
-                          child: const Text('Ask Study Mentor →'),
+                          child: const Text('Ask AI Study Coach →'),
                         ),
                       ],
                     ),

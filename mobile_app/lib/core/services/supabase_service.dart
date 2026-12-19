@@ -33,6 +33,7 @@ class AppState extends ChangeNotifier {
   final Set<String> _bookmarkedQuestionIds = {};
   final Set<String> _wrongQuestionIds = {};
   final Set<String> _completedTestIds = {};
+  final Map<String, TopicPerfStat> _topicStats = {};
   final List<TestAttemptResult> _attemptHistory = [];
   final Set<String> _downloadedPdfIds = {'pdf-1', 'pdf-3'};
 
@@ -175,6 +176,82 @@ class AppState extends ChangeNotifier {
     });
   }
 
+  bool get hasLiveTopicStats => _topicStats.isNotEmpty;
+
+  List<TopicPerfStat> get topicStatsList => _topicStats.values.toList();
+
+  List<TopicPerfStat> get weakestTopics {
+    final list = _topicStats.values.where((s) => s.attemptedCount > 0).toList()
+      ..sort((a, b) => a.accuracyPercent.compareTo(b.accuracyPercent));
+    return list;
+  }
+
+  List<TopicPerfStat> get slowestTopics {
+    final list = _topicStats.values.where((s) => s.attempts > 0).toList()
+      ..sort((a, b) => b.avgSecondsPerQ.compareTo(a.avgSecondsPerQ));
+    return list;
+  }
+
+  List<TopicPerfStat> get fastestTopics {
+    final list = _topicStats.values.where((s) => s.attemptedCount > 0).toList()
+      ..sort((a, b) => a.avgSecondsPerQ.compareTo(b.avgSecondsPerQ));
+    return list;
+  }
+
+  List<TopicPerfStat> get impulsiveTrapTopics => _topicStats.values
+      .where((s) => s.fastWrongCount > 0)
+      .toList()
+    ..sort((a, b) => b.fastWrongCount.compareTo(a.fastWrongCount));
+
+  Map<String, dynamic> buildCoachTelemetryPayload() {
+    final subjects = subjectMasteryMap.entries.toList()
+      ..sort((a, b) => a.value.compareTo(b.value));
+    return {
+      'targetExam': activePreset.titleEn,
+      'conductingBody': activePreset.conductingBody,
+      'dailyGoalQs': _dailyGoal,
+      'dailyAnsweredQs': _dailyAnswered,
+      'streakDays': _streakDays,
+      'totalXp': _totalXp,
+      'overallAccuracyPercent': double.parse(weeklyAccuracyPercent.toStringAsFixed(1)),
+      'testsCompleted': _completedTestIds.length,
+      'weakestSubjects': subjects
+          .take(3)
+          .map((e) => {'subject': e.key, 'accuracyPercent': e.value.round()})
+          .toList(),
+      'weakestTopics': weakestTopics
+          .take(5)
+          .map((t) => {
+                'topic': t.topic,
+                'section': t.sectionName,
+                'accuracyPercent': t.accuracyPercent.round(),
+                'avgSecPerQ': t.avgSecondsPerQ.round(),
+                'diagnosis': t.speedDiagnosis,
+              })
+          .toList(),
+      'slowestTopics': slowestTopics
+          .take(4)
+          .map((t) => {
+                'topic': t.topic,
+                'section': t.sectionName,
+                'avgSecPerQ': t.avgSecondsPerQ.round(),
+                'accuracyPercent': t.accuracyPercent.round(),
+              })
+          .toList(),
+      'fastestTopics': fastestTopics
+          .take(3)
+          .map((t) => {
+                'topic': t.topic,
+                'section': t.sectionName,
+                'avgSecPerQ': t.avgSecondsPerQ.round(),
+                'accuracyPercent': t.accuracyPercent.round(),
+              })
+          .toList(),
+      'impulsiveWrongCount': _topicStats.values
+          .fold<int>(0, (sum, t) => sum + t.fastWrongCount),
+    };
+  }
+
   WbExamPreset get activePreset => _exams.firstWhere(
         (e) => e.slug == _selectedExamSlug,
         orElse: () => _exams.first,
@@ -220,6 +297,17 @@ class AppState extends ChangeNotifier {
         decoded.forEach((k, v) {
           if (v is Map<String, dynamic>) {
             _savedTestDrafts[k] = v;
+          }
+        });
+      } catch (_) {}
+    }
+    final rawTopicStats = prefs.getString('topic_perf_stats');
+    if (rawTopicStats != null && rawTopicStats.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawTopicStats) as Map<String, dynamic>;
+        decoded.forEach((k, v) {
+          if (v is Map<String, dynamic>) {
+            _topicStats[k] = TopicPerfStat.fromJson(v);
           }
         });
       } catch (_) {}
@@ -449,16 +537,29 @@ class AppState extends ChangeNotifier {
   Future<void> saveTestAttempt(TestAttemptResult result) async {
     _attemptHistory.insert(0, result);
     _completedTestIds.add(result.test.id);
-    result.selectedAnswers.forEach((idx, chosen) {
-      if (idx < result.test.questions.length) {
-        final q = result.test.questions[idx];
-        if (q.correctIndex == chosen) {
+    for (var i = 0; i < result.test.questions.length; i++) {
+      final q = result.test.questions[i];
+      final chosen = result.selectedAnswers[i];
+      final isSkipped = chosen == null;
+      final isCorrect = !isSkipped && chosen == q.correctIndex;
+      final isWrong = !isSkipped && !isCorrect;
+      if (!isSkipped) {
+        if (isCorrect) {
           _wrongQuestionIds.remove(q.id);
         } else {
           _wrongQuestionIds.add(q.id);
         }
       }
-    });
+      final key = '${q.sectionName}::${q.topic}';
+      final prev = _topicStats[key] ??
+          TopicPerfStat(topic: q.topic, sectionName: q.sectionName);
+      _topicStats[key] = prev.merge(
+        isCorrect: isCorrect,
+        isWrong: isWrong,
+        isSkipped: isSkipped,
+        seconds: result.timeForQuestion(i),
+      );
+    }
     _dailyAnswered += result.selectedAnswers.length;
     _totalXp += (result.correctCount * 10) + 25;
     final dayIdx = (DateTime.now().weekday - 1).clamp(0, 6);
@@ -472,6 +573,10 @@ class AppState extends ChangeNotifier {
     );
     await prefs.setStringList('wrong_q_ids', _wrongQuestionIds.toList());
     await prefs.setStringList('completed_test_ids', _completedTestIds.toList());
+    await prefs.setString(
+      'topic_perf_stats',
+      jsonEncode(_topicStats.map((k, v) => MapEntry(k, v.toJson()))),
+    );
     notifyListeners();
 
     if (!AppConfig.hasSupabase) return;
@@ -510,35 +615,97 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<String?> sendPhoneOtp(String tenDigitPhone) async {
+  Future<void> _syncLocalProgressAfterLogin({String? fallbackName}) async {
+    if (!AppConfig.hasSupabase) return;
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    if (fallbackName != null && fallbackName.trim().isNotEmpty) {
+      _userName = fallbackName.trim();
+    } else if (_userName == 'WB Aspirant') {
+      final metaName = user.userMetadata?['full_name'] as String?;
+      if (metaName != null && metaName.trim().isNotEmpty) {
+        _userName = metaName.trim();
+      } else if (user.email != null && user.email!.contains('@')) {
+        _userName = user.email!.split('@').first;
+      }
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('is_guest', false);
+    await prefs.setString('user_name', _userName);
+    try {
+      await Supabase.instance.client.from('profiles').upsert({
+        'id': user.id,
+        'full_name': _userName,
+        'district': _userDistrict,
+        'target_exam_slug': _selectedExamSlug,
+        'daily_goal_qs': _dailyGoal,
+        'total_xp': _totalXp,
+        'streak_days': _streakDays,
+      });
+    } catch (_) {}
+    await refreshLiveContent();
+  }
+
+  Future<String?> signInWithEmail(String email, String password) async {
     if (!AppConfig.hasSupabase) {
       await enterAsGuest();
       return null;
     }
     try {
-      await Supabase.instance.client.auth.signInWithOtp(
-        phone: '+91$tenDigitPhone',
+      await Supabase.instance.client.auth.signInWithPassword(
+        email: email.trim(),
+        password: password,
       );
+      _isGuest = false;
+      await _syncLocalProgressAfterLogin();
+      notifyListeners();
       return null;
+    } on AuthException catch (e) {
+      return e.message;
     } catch (e) {
       return e.toString();
     }
   }
 
-  Future<String?> verifyPhoneOtp(String tenDigitPhone, String otp) async {
+  Future<String?> signUpWithEmail({
+    required String email,
+    required String password,
+    required String fullName,
+  }) async {
     if (!AppConfig.hasSupabase) {
+      _userName = fullName.trim().isEmpty ? 'WB Aspirant' : fullName.trim();
       await enterAsGuest();
       return null;
     }
     try {
-      await Supabase.instance.client.auth.verifyOTP(
-        phone: '+91$tenDigitPhone',
-        token: otp,
-        type: OtpType.sms,
+      final res = await Supabase.instance.client.auth.signUp(
+        email: email.trim(),
+        password: password,
+        data: {'full_name': fullName.trim()},
       );
+      if (res.session == null) {
+        return 'Account created! Please check your email inbox to confirm, then Sign In.';
+      }
       _isGuest = false;
+      await _syncLocalProgressAfterLogin(fallbackName: fullName);
       notifyListeners();
       return null;
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  Future<String?> sendPasswordReset(String email) async {
+    if (!AppConfig.hasSupabase) {
+      return 'Offline mode active — no password reset required.';
+    }
+    try {
+      await Supabase.instance.client.auth.resetPasswordForEmail(email.trim());
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
     } catch (e) {
       return e.toString();
     }
@@ -555,6 +722,7 @@ class AppState extends ChangeNotifier {
         redirectTo: 'com.bengaliexamsathi.app://login-callback',
       );
       _isGuest = false;
+      await _syncLocalProgressAfterLogin();
       notifyListeners();
       return null;
     } catch (e) {
@@ -928,6 +1096,7 @@ class AppState extends ChangeNotifier {
             'prompt': prompt,
             'mode': mode,
             'language': _language == StudyLanguage.en ? 'en' : 'bn',
+            'telemetry': buildCoachTelemetryPayload(),
             if (imageBase64 != null) 'imageBase64': imageBase64,
             if (imageMimeType != null) 'imageMimeType': imageMimeType,
           },
@@ -949,6 +1118,28 @@ class AppState extends ChangeNotifier {
   }
 
   String _offlineAiReply(String prompt, String mode) {
+    if (mode == 'study_plan') {
+      final weakList = weakestTopics;
+      final slowList = slowestTopics;
+      final weakTxt = weakList.isNotEmpty
+          ? '${weakList.first.topic} (${weakList.first.accuracyPercent.toStringAsFixed(0)}% Acc)'
+          : 'Arithmetic & WB Geography';
+      final slowTxt = slowList.isNotEmpty
+          ? '${slowList.first.topic} (${slowList.first.avgSecondsPerQ.toStringAsFixed(0)}s/Q)'
+          : 'Time & Work / Data Sets';
+      final traps = impulsiveTrapTopics.isNotEmpty
+          ? '${impulsiveTrapTopics.first.fastWrongCount} fast mistakes (<20s)'
+          : 'Negative marking control';
+      return '${activePreset.titleEn} Personalized Study Plan (Offline Coach):\n'
+          '• Accuracy: ${weeklyAccuracyPercent.toStringAsFixed(0)}% | Daily Goal: $_dailyAnswered/$_dailyGoal Qs\n'
+          '• Weakest Topic: $weakTxt\n'
+          '• Slowest Topic: $slowTxt\n'
+          '• Speed vs Accuracy Tip: $traps — 50-50 doubtful MCQ-তে তাড়াহুড়ো করবেন না।\n'
+          '• 7-Day Action:\n'
+          '  1. প্রতিদিন সকালে ১৫ মিনিট $weakTxt রিভিশন ও Wrong Bank প্র্যাকটিস।\n'
+          '  2. Vault -> Math Shortcuts দিয়ে $slowTxt-এর শর্টকাট সূত্র অভ্যাস করুন।\n'
+          '  3. রাতে 1টি PYQ সেট + Daily CA Speed Quiz দিন।';
+    }
     if (mode == 'mains_eval') {
       return 'WBCS / Clerkship Mains Evaluation (Preview):\n'
           '• Structure: 7.5/10 — Clear opening & factual body.\n'

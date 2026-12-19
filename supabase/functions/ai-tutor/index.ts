@@ -10,13 +10,18 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-const SYSTEM_PROMPT = `You are "Sathi Mentor", an expert study mentor for West Bengal State Government Exams (WBCS, WBP Constable/SI, WBPSC Food SI, Clerkship, Primary TET, WBJEEB ANM & GNM).
+const SYSTEM_PROMPT = `You are "Sathi Mentor", an expert study coach & exam strategist for West Bengal State Government Exams (WBCS, WBP Constable/SI, WBPSC Food SI, Clerkship, Primary TET, WBJEEB ANM & GNM).
 Rules:
 1. Reply clearly in bilingual Bengali + English (or match the student's requested language).
 2. For Arithmetic/Reasoning, give the shortest exam-hall shortcut trick step-by-step.
 3. For GK/History/Polity/WB Geography, cite accurate constitutional articles, dates, or West Bengal district facts.
 4. For WBCS Mains / Clerkship Part-II descriptive drafts, evaluate structure, grammar, and give a score out of 10 with concrete improvements.
-5. Keep tone encouraging, concise, and exam-focused.`;
+5. When Mode is "study_plan" or student telemetry is attached, diagnose:
+   - Weakest subjects & weakest topics (lowest accuracy)
+   - Slowest topics (high sec/Q needing speed shortcuts) vs fastest strong topics
+   - Impulsive negative-marking mistakes (<20s wrong answers)
+   - Concrete accuracy-improvement rules & a practical 7-day target-exam schedule.
+6. Keep tone encouraging, structured with short bullet points, and zero fluff.`;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -29,14 +34,25 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'GEMINI_API_KEY secret is not configured in Supabase.' }, 500);
     }
 
-    const { prompt, mode = 'doubt', language = 'bn', imageBase64, imageMimeType } = await req.json();
+    const {
+      prompt,
+      mode = 'doubt',
+      language = 'bn',
+      imageBase64,
+      imageMimeType,
+      telemetry,
+    } = await req.json();
     if (!prompt && !imageBase64) {
       return jsonResponse({ error: 'Prompt or image is required.' }, 400);
     }
 
+    const telemetryBlock = telemetry
+      ? `\nLive Student Performance Telemetry (use these exact figures when advising):\n${JSON.stringify(telemetry)}`
+      : '';
+
     const parts: Array<Record<string, unknown>> = [
       {
-        text: `${SYSTEM_PROMPT}\nMode: ${mode}\nPreferred Language: ${language === 'bn' ? 'Bengali with English terms' : 'English with Bengali key terms'}\nStudent Query:\n${prompt ?? 'Solve the question shown in this image step by step.'}`,
+        text: `${SYSTEM_PROMPT}\nMode: ${mode}\nPreferred Language: ${language === 'bn' ? 'Bengali with English key terms' : 'English with Bengali key terms'}${telemetryBlock}\nStudent Query:\n${prompt ?? 'Solve the question shown in this image step by step.'}`,
       },
     ];
 

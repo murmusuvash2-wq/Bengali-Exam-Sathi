@@ -335,3 +335,95 @@ class DailyStudyStat {
     required this.goalCount,
   });
 }
+
+class TopicPerfStat {
+  final String topic;
+  final String sectionName;
+  final int attempts;
+  final int correct;
+  final int wrong;
+  final int skipped;
+  final int totalSeconds;
+  final int fastWrongCount; // < 20s and wrong (impulsive / negative trap)
+  final int slowRightCount; // >= 45s and correct (needs shortcut trick)
+
+  const TopicPerfStat({
+    required this.topic,
+    required this.sectionName,
+    this.attempts = 0,
+    this.correct = 0,
+    this.wrong = 0,
+    this.skipped = 0,
+    this.totalSeconds = 0,
+    this.fastWrongCount = 0,
+    this.slowRightCount = 0,
+  });
+
+  int get attemptedCount => correct + wrong;
+
+  double get accuracyPercent =>
+      attemptedCount == 0 ? 0.0 : (correct / attemptedCount) * 100.0;
+
+  double get avgSecondsPerQ =>
+      attempts == 0 ? 0.0 : totalSeconds / attempts;
+
+  String get speedDiagnosis {
+    if (attemptedCount == 0) return 'Unattempted';
+    if (fastWrongCount > wrong / 2 && accuracyPercent < 60) {
+      return 'Impulsive Trap (<20s)';
+    }
+    if (avgSecondsPerQ >= 45 && accuracyPercent >= 65) {
+      return 'Slow • Needs Shortcut';
+    }
+    if (accuracyPercent < 60) return 'Concept Gap';
+    if (avgSecondsPerQ <= 28 && accuracyPercent >= 75) return 'Fast & Strong';
+    return 'Steady';
+  }
+
+  TopicPerfStat merge({
+    required bool isCorrect,
+    required bool isWrong,
+    required bool isSkipped,
+    required int seconds,
+  }) {
+    final nextFastWrong =
+        isWrong && seconds > 0 && seconds < 20 ? fastWrongCount + 1 : fastWrongCount;
+    final nextSlowRight =
+        isCorrect && seconds >= 45 ? slowRightCount + 1 : slowRightCount;
+    return TopicPerfStat(
+      topic: topic,
+      sectionName: sectionName,
+      attempts: attempts + 1,
+      correct: correct + (isCorrect ? 1 : 0),
+      wrong: wrong + (isWrong ? 1 : 0),
+      skipped: skipped + (isSkipped ? 1 : 0),
+      totalSeconds: totalSeconds + seconds,
+      fastWrongCount: nextFastWrong,
+      slowRightCount: nextSlowRight,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'topic': topic,
+        'sectionName': sectionName,
+        'attempts': attempts,
+        'correct': correct,
+        'wrong': wrong,
+        'skipped': skipped,
+        'totalSeconds': totalSeconds,
+        'fastWrongCount': fastWrongCount,
+        'slowRightCount': slowRightCount,
+      };
+
+  factory TopicPerfStat.fromJson(Map<String, dynamic> json) => TopicPerfStat(
+        topic: json['topic'] as String? ?? 'General',
+        sectionName: json['sectionName'] as String? ?? 'General',
+        attempts: (json['attempts'] as num?)?.toInt() ?? 0,
+        correct: (json['correct'] as num?)?.toInt() ?? 0,
+        wrong: (json['wrong'] as num?)?.toInt() ?? 0,
+        skipped: (json['skipped'] as num?)?.toInt() ?? 0,
+        totalSeconds: (json['totalSeconds'] as num?)?.toInt() ?? 0,
+        fastWrongCount: (json['fastWrongCount'] as num?)?.toInt() ?? 0,
+        slowRightCount: (json['slowRightCount'] as num?)?.toInt() ?? 0,
+      );
+}

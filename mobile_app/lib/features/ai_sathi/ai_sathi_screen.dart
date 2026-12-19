@@ -19,8 +19,13 @@ class _ChatMessage {
 
 class AiSathiScreen extends StatefulWidget {
   final String? initialPrompt;
+  final String initialMode;
 
-  const AiSathiScreen({super.key, this.initialPrompt});
+  const AiSathiScreen({
+    super.key,
+    this.initialPrompt,
+    this.initialMode = 'doubt',
+  });
 
   @override
   State<AiSathiScreen> createState() => _AiSathiScreenState();
@@ -30,7 +35,7 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
   final _inputController = TextEditingController();
   final _scrollController = ScrollController();
   final _picker = ImagePicker();
-  String _mode = 'doubt'; // doubt | photo | mains_eval
+  late String _mode = widget.initialMode; // doubt | study_plan | photo | mains_eval
   bool _sending = false;
   final List<_ChatMessage> _messages = [
     const _ChatMessage(
@@ -120,16 +125,29 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final state = AppState.instance;
     final modes = [
       ('doubt', 'Doubt Chat'),
+      ('study_plan', 'Study Plan'),
       ('photo', 'Photo Solve'),
       ('mains_eval', 'Mains Grader'),
     ];
     final quickChips = [
+      'Analyze my weak topics & speed',
+      'How do I boost accuracy & cut negatives?',
       'Explain train speed shortcut in বাংলা',
       'List 5 key WB Govt Schemes for WBCS',
       'Check my Clerkship Part-II report draft',
     ];
+    final weakTopic = state.weakestTopics.isNotEmpty
+        ? state.weakestTopics.first
+        : null;
+    final slowTopic = state.slowestTopics.isNotEmpty
+        ? state.slowestTopics.first
+        : null;
+    final focusHeadline = weakTopic != null
+        ? 'Weakest: ${weakTopic.topic} (${weakTopic.accuracyPercent.toStringAsFixed(0)}%) • Slowest: ${slowTopic?.avgSecondsPerQ.toStringAsFixed(0) ?? '--'}s/Q'
+        : 'Weak Area: WB Geography & Arithmetic';
 
     return Scaffold(
       body: SafeArea(
@@ -183,7 +201,7 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
               ),
             ),
 
-            // 7-Day AI Weak Area Card
+            // Live AI Study Plan & Telemetry Coach Card
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: Container(
@@ -194,26 +212,32 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '7-Day Smart Revision Focus',
-                            style: TextStyle(color: Colors.white70, fontSize: 12),
+                            'AI Study Coach • ${state.activePreset.titleEn} (${state.weeklyAccuracyPercent.toStringAsFixed(0)}% Acc)',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white70, fontSize: 12),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Text(
-                            'Weak Area: WB Geography & Arithmetic',
-                            style: TextStyle(
+                            focusHeadline,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
-                              fontSize: 14.5,
+                              fontSize: 13.5,
+                              height: 1.35,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    const SizedBox(width: 10),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.reviewAmber,
@@ -221,9 +245,12 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
                         minimumSize: const Size(0, 44),
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
-                      onPressed: () => _sendMessage(
-                        'Create a focused 7-day revision plan for WB Geography & Arithmetic speed.',
-                      ),
+                      onPressed: () {
+                        setState(() => _mode = 'study_plan');
+                        _sendMessage(
+                          'Analyze my weak subjects, weak topics, fastest vs slowest topics, and build a 7-day study & accuracy plan for ${state.activePreset.titleEn}.',
+                        );
+                      },
                       child: const Text('7-Day Plan'),
                     ),
                   ],
