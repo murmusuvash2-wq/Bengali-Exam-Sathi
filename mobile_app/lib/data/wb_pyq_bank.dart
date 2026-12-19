@@ -913,7 +913,7 @@ class WbPyqBank {
       topic: 'Letter & Word Analogy',
       format: 'mcq',
       difficulty: 'moderate',
-      questionBn: 'সম্পর্ক বজায় রেখে '?' স্থানে কী বসবে: acme : mace :: alga : ?',
+      questionBn: 'সম্পর্ক বজায় রেখে \'?\' স্থানে কী বসবে: acme : mace :: alga : ?',
       questionEn: 'Choose the correct alternative: acme : mace :: alga : ?',
       optionsBn: ['glaa', 'gaal', 'laga', 'gala'],
       optionsEn: ['glaa', 'gaal', 'laga', 'gala'],
