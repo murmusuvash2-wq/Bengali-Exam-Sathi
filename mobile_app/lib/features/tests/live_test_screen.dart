@@ -150,10 +150,10 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
   }
 
   String _formatClock(int sec) {
-    final h = (sec ~/ 3600).toString().padLeft(2, '0');
+    final hours = sec ~/ 3600;
     final m = ((sec % 3600) ~/ 60).toString().padLeft(2, '0');
     final s = (sec % 60).toString().padLeft(2, '0');
-    return '$h:$m:$s';
+    return hours > 0 ? '$hours:$m:$s' : '$m:$s';
   }
 
   void _jumpTo(int index) {
@@ -583,20 +583,26 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
               children: [
                 // 1. Clean CBT Exam Header: un-clipped Full Countdown Timer + Language + Submit
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 6, 12, 4),
+                  padding: const EdgeInsets.fromLTRB(10, 6, 12, 4),
                   child: Row(
                     children: [
-                      IconButton(
-                        tooltip: 'Pause & Save',
-                        visualDensity: VisualDensity.compact,
-                        onPressed: _pauseAndExit,
-                        icon: const Icon(Icons.pause_circle_outline_rounded, size: 23),
+                      Tooltip(
+                        message: 'Pause & Save',
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: _pauseAndExit,
+                          child: const SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: Icon(Icons.pause_circle_outline_rounded, size: 22),
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 4),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
+                          horizontal: 9,
+                          vertical: 5,
                         ),
                         decoration: BoxDecoration(
                           color: timerBg,
@@ -605,8 +611,8 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.timer_outlined, size: 15, color: timerFg),
-                            const SizedBox(width: 5),
+                            Icon(Icons.timer_outlined, size: 14, color: timerFg),
+                            const SizedBox(width: 4),
                             Text(
                               widget.isPracticeMode
                                   ? _formatClock(_elapsedSeconds)
@@ -614,7 +620,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                               maxLines: 1,
                               softWrap: false,
                               style: AppTheme.monoStyle(
-                                size: 13,
+                                size: 12.5,
                                 weight: FontWeight.w700,
                                 color: timerFg,
                               ),
@@ -624,11 +630,12 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                       ),
                       const Spacer(),
                       const LanguageTogglePill(),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(66, 38),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          minimumSize: const Size(58, 36),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         onPressed: _confirmSubmit,
                         child: const Text('Submit'),
@@ -640,9 +647,10 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                 // 2. Slim Unified Question Meta Strip (zero overlapping badges)
                 Container(
                   margin: const EdgeInsets.fromLTRB(14, 2, 14, 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).cardTheme.color,
+                    color: Theme.of(context).cardTheme.color ??
+                        Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppColors.borderFor(context)),
                   ),
@@ -654,55 +662,68 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                             Text(
                               'Q.${_currentIndex + 1}/${_questions.length}',
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.labelLarge,
                             ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.indigoTintFor(context),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                '$posLabel / $negLabel',
-                                maxLines: 1,
-                                style: AppTheme.monoStyle(
-                                  size: 11,
-                                  color: AppColors.primaryFor(context),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.indigoTintFor(context),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    '$posLabel / $negLabel',
+                                    maxLines: 1,
+                                    style: AppTheme.monoStyle(
+                                      size: 11,
+                                      color: AppColors.primaryFor(context),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      IconButton(
-                        tooltip: isBookmarked ? 'Remove Bookmark' : 'Bookmark Question',
-                        visualDensity: VisualDensity.compact,
-                        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                        padding: EdgeInsets.zero,
-                        onPressed: () => state.toggleBookmark(q.id),
-                        icon: Icon(
-                          isBookmarked
-                              ? Icons.bookmark_rounded
-                              : Icons.bookmark_border_rounded,
-                          size: 20,
-                          color: isBookmarked
-                              ? AppColors.amberFor(context)
-                              : AppColors.mutedFor(context),
+                      const SizedBox(width: 6),
+                      Tooltip(
+                        message: isBookmarked ? 'Remove Bookmark' : 'Bookmark Question',
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => state.toggleBookmark(q.id),
+                          child: SizedBox(
+                            width: 32,
+                            height: 34,
+                            child: Icon(
+                              isBookmarked
+                                  ? Icons.bookmark_rounded
+                                  : Icons.bookmark_border_rounded,
+                              size: 20,
+                              color: isBookmarked
+                                  ? AppColors.amberFor(context)
+                                  : AppColors.mutedFor(context),
+                            ),
+                          ),
                         ),
                       ),
                       PopupMenuButton<String>(
                         tooltip: 'Question Options',
                         padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 34, minHeight: 36),
-                        icon: Icon(
-                          Icons.more_vert_rounded,
-                          size: 20,
-                          color: AppColors.mutedFor(context),
+                        child: SizedBox(
+                          width: 30,
+                          height: 34,
+                          child: Icon(
+                            Icons.more_vert_rounded,
+                            size: 20,
+                            color: AppColors.mutedFor(context),
+                          ),
                         ),
                         onSelected: (value) {
                           if (value == 'font') {
@@ -742,7 +763,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                         onTap: _openPalette,
                         child: Container(
                           height: 34,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          padding: const EdgeInsets.symmetric(horizontal: 9),
                           decoration: BoxDecoration(
                             color: AppColors.indigoTintFor(context),
                             borderRadius: BorderRadius.circular(10),
@@ -752,10 +773,10 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                             children: [
                               Icon(
                                 Icons.grid_view_rounded,
-                                size: 16,
+                                size: 15,
                                 color: AppColors.primaryFor(context),
                               ),
-                              const SizedBox(width: 5),
+                              const SizedBox(width: 4),
                               Text(
                                 'Palette',
                                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
