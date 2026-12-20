@@ -7,6 +7,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../features/shared/widgets.dart';
 import '../config/app_config.dart';
 import '../theme/theme.dart';
 import 'supabase_service.dart';
@@ -159,7 +160,7 @@ class OtaUpdateService {
     bool downloading = false;
     String? errorMsg;
 
-    return showModalBottomSheet<void>(
+    return showAppModalSheet<void>(
       context: context,
       isDismissible: !info.forceUpdate,
       enableDrag: !info.forceUpdate,
@@ -167,11 +168,9 @@ class OtaUpdateService {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
-            return SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                child: Column(
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -265,7 +264,6 @@ class OtaUpdateService {
                       child: const Text('Close'),
                     ),
                 ],
-              ),
               ),
             );
           },

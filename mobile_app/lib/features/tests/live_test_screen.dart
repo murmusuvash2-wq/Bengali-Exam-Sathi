@@ -183,7 +183,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
       'Bengali / English Typo',
       'Outdated Fact / Syllabus',
     ];
-    showModalBottomSheet<void>(
+    showAppModalSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -324,7 +324,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
     }
     String selectedSection = 'all';
 
-    showModalBottomSheet<void>(
+    showAppModalSheet<void>(
       context: context,
       isScrollControlled: true,
       builder: (ctx) {
@@ -579,6 +579,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
 
         return Scaffold(
           body: SafeArea(
+            bottom: false,
             child: Column(
               children: [
                 // 1. Clean CBT Exam Header: un-clipped Full Countdown Timer + Language + Submit
@@ -1065,17 +1066,12 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                   ),
                 ),
 
-                // Sticky Bottom Exam Controls
-                Container(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardTheme.color,
-                    border: Border(
-                      top: BorderSide(color: AppColors.borderFor(context)),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
+                // Sticky Bottom Exam Controls (always clears Android 3-button / gesture bars)
+                SafeBottomBar(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                    child: Row(
+                      children: [
                       Tooltip(
                         message: 'Previous Question',
                         child: InkWell(
@@ -1196,6 +1192,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                         ),
                       ),
                     ],
+                  ),
                   ),
                 ),
               ],

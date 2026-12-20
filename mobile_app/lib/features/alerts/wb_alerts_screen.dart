@@ -49,7 +49,7 @@ class _WbAlertsScreenState extends State<WbAlertsScreen> {
         ? alert.selectionBn
         : alert.selectionEn;
 
-    showModalBottomSheet<void>(
+    showAppModalSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

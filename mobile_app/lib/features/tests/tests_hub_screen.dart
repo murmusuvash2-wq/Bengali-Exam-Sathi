@@ -67,7 +67,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
     AppState state,
     List<(String, String)> examFilters,
   ) {
-    showModalBottomSheet<void>(
+    showAppModalSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -143,7 +143,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
       ('moderate', 'Moderate', 'Balanced official exam pattern'),
       ('hard', 'Hard', 'Ranker analytical & tricky cutoff papers'),
     ];
-    showModalBottomSheet<void>(
+    showAppModalSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -768,7 +768,7 @@ class _TestSeriesCard extends StatelessWidget {
     final state = AppState.instance;
     final negText =
         test.negativeMarks > 0 ? '-${test.negativeMarks} per wrong' : 'No negative marking';
-    showModalBottomSheet<void>(
+    showAppModalSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Padding(

@@ -20,6 +20,7 @@ import 'features/vault/study_vault_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   runApp(const BengaliExamSathiApp());
 }
 
@@ -32,13 +33,26 @@ class BengaliExamSathiApp extends StatelessWidget {
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) {
-        return MaterialApp(
-          title: 'Bengali Exam Sathi',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          themeMode: state.darkMode ? ThemeMode.dark : ThemeMode.light,
-          home: const _RootGate(),
+        final isDark = state.darkMode;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+            systemNavigationBarColor: isDark ? AppColors.darkBg : Colors.white,
+            systemNavigationBarDividerColor:
+                isDark ? AppColors.darkBorder : AppColors.borderGray,
+            systemNavigationBarIconBrightness:
+                isDark ? Brightness.light : Brightness.dark,
+            systemNavigationBarContrastEnforced: true,
+          ),
+          child: MaterialApp(
+            title: 'Bengali Exam Sathi',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+            home: const _RootGate(),
+          ),
         );
       },
     );

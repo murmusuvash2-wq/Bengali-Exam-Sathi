@@ -62,7 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openExamPicker() {
-    showModalBottomSheet<void>(
+    showAppModalSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (ctx) {

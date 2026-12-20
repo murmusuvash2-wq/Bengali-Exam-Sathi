@@ -438,7 +438,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
               title: Text(pdf.title),
               subtitle: Text('${pdf.sizeLabel} • ${saved ? 'Saved Offline' : pdf.examTag}'),
               onTap: () {
-                showModalBottomSheet<void>(
+                showAppModalSheet<void>(
                   context: context,
                   builder: (ctx) => SafeArea(
                     child: Padding(

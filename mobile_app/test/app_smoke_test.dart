@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:bengali_exam_sathi/core/services/ota_update_service.dart';
 import 'package:bengali_exam_sathi/core/services/supabase_service.dart';
 import 'package:bengali_exam_sathi/core/theme/theme.dart';
 import 'package:bengali_exam_sathi/data/mock_wb_data.dart';
@@ -439,5 +440,68 @@ void main() {
       expect(a.vacanciesLabel, isNotEmpty);
       expect(a.selectionBn, isNotEmpty);
     }
+  });
+
+  testWidgets('Android 3-button nav bar (48dp viewPadding) never overlaps Update modal or LiveTest bottom dock', (tester) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({});
+
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.viewPadding = const FakeViewPadding(bottom: 48.0);
+    tester.view.padding = FakeViewPadding.zero;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      tester.view.resetViewPadding();
+      tester.view.resetPadding();
+    });
+
+    final sample = MockWbData.mockTests.firstWhere((t) => t.questions.length >= 2);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Builder(
+          builder: (ctx) => Stack(
+            children: [
+              LiveTestScreen(test: sample),
+              Positioned(
+                top: 0,
+                left: 0,
+                child: TextButton(
+                  onPressed: () {
+                    OtaUpdateService.showUpdateModal(
+                      ctx,
+                      const UpdateInfo(
+                        currentVersion: '1.0.33',
+                        latestVersion: '1.0.34',
+                        releaseNotes: 'Android bottom bar safe-area polish.',
+                        apkDownloadUrl: 'https://github.com/murmusuvash2-wq/Bengali-Exam-Sathi/releases/download/v1.0.34/app.apk',
+                        hasUpdate: true,
+                      ),
+                    );
+                  },
+                  child: const Text('TriggerUpdate'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+
+    // 1. LiveTestScreen bottom CTA bar clears 48dp Android 3-button nav bar (780 - 48 = 732)
+    final nextRect = tester.getRect(find.text('Save & Next →'));
+    expect(nextRect.bottom, lessThanOrEqualTo(732.0));
+
+    // 2. Open Update Available modal and confirm Later / Update Now clear 48dp 3-button nav bar
+    await tester.tap(find.text('TriggerUpdate'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Update Now'), findsOneWidget);
+    final updateRect = tester.getRect(find.text('Update Now'));
+    final laterRect = tester.getRect(find.text('Later'));
+    expect(updateRect.bottom, lessThanOrEqualTo(732.0));
+    expect(laterRect.bottom, lessThanOrEqualTo(732.0));
   });
 }

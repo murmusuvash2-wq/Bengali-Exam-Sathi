@@ -369,6 +369,83 @@ class TonalActionButton extends StatelessWidget {
   }
 }
 
+/// Ensures sticky bottom CTA bars always stay above Android 3-button
+/// navigation bars and gesture pills even when `padding.bottom == 0` under edge-to-edge.
+class SafeBottomBar extends StatelessWidget {
+  final Widget child;
+  final Color? backgroundColor;
+  final Border? border;
+
+  const SafeBottomBar({
+    super.key,
+    required this.child,
+    this.backgroundColor,
+    this.border,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final bottomInset = media.viewPadding.bottom > media.padding.bottom
+        ? media.viewPadding.bottom
+        : media.padding.bottom;
+    return Container(
+      decoration: BoxDecoration(
+        color: backgroundColor ?? Theme.of(context).cardTheme.color,
+        border: border ??
+            Border(
+              top: BorderSide(color: AppColors.borderFor(context)),
+            ),
+      ),
+      child: MediaQuery.removePadding(
+        context: context,
+        removeTop: true,
+        removeBottom: true,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: bottomInset),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Android edge-to-edge safe modal bottom sheet: clears both gesture pills
+/// and Android 3-button navigation bars (`viewPadding.bottom`) as well as the keyboard.
+Future<T?> showAppModalSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isScrollControlled = false,
+  bool isDismissible = true,
+  bool enableDrag = true,
+  bool showDragHandle = false,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: isScrollControlled,
+    isDismissible: isDismissible,
+    enableDrag: enableDrag,
+    showDragHandle: showDragHandle,
+    builder: (ctx) {
+      final media = MediaQuery.of(ctx);
+      final sysBottom = media.viewPadding.bottom > media.padding.bottom
+          ? media.viewPadding.bottom
+          : media.padding.bottom;
+      final bottomInset =
+          media.viewInsets.bottom > sysBottom ? media.viewInsets.bottom : sysBottom;
+      return MediaQuery.removePadding(
+        context: ctx,
+        removeBottom: true,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: bottomInset),
+          child: Builder(builder: builder),
+        ),
+      );
+    },
+  );
+}
+
 /// Official West Bengal Previous Year Category-Wise Cutoff Archive Sheet.
 Future<void> showCutoffArchiveSheet(
   BuildContext context, {
@@ -383,15 +460,14 @@ Future<void> showCutoffArchiveSheet(
     });
   }
 
-  await showModalBottomSheet<void>(
+  await showAppModalSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder: (ctx) => SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(ctx).height * 0.82,
-        ),
-        child: Padding(
+    builder: (ctx) => ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(ctx).height * 0.82,
+      ),
+      child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -501,7 +577,6 @@ Future<void> showCutoffArchiveSheet(
           ),
         ),
       ),
-    ),
   );
 }
 
