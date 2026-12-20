@@ -145,7 +145,7 @@ class _MainShellState extends State<_MainShell> {
               NavigationDestination(
                 icon: const Icon(Icons.folder_special_outlined),
                 selectedIcon: const Icon(Icons.folder_special_rounded),
-                label: state.tr('ভল্ট', 'Vault'),
+                label: state.tr('স্টাডি হাব', 'Study Hub'),
               ),
               NavigationDestination(
                 icon: const Icon(Icons.emoji_events_outlined),

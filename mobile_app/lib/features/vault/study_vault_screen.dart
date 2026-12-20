@@ -18,7 +18,7 @@ class StudyVaultScreen extends StatefulWidget {
 
 class _StudyVaultScreenState extends State<StudyVaultScreen> {
   final _tts = FlutterTts();
-  int _activeTab = 0; // 0: Daily CA, 1: WB GK, 2: PDFs, 3: PET & Mains
+  int _activeTab = 0; // 0: Daily CA, 1: Exam Notes, 2: PDFs, 3: Mains & PET
   bool _speaking = false;
 
   // WBP PET/PMT Running Stopwatch
@@ -67,7 +67,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tabs = ['Daily CA', 'WB GK', 'PDFs', 'PET & Mains'];
+    final tabs = ['Daily CA', 'Exam Notes', 'PDFs', 'Mains & PET'];
     final state = AppState.instance;
 
     return ListenableBuilder(
@@ -80,11 +80,26 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
               children: [
                 Row(
                   children: [
-                    Text(
-                      'Study Vault',
-                      style: Theme.of(context).textTheme.headlineMedium,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            state.tr('স্টাডি হাব', 'Study Hub'),
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            state.tr(
+                              'কারেন্ট অ্যাফেয়ার্স • নোটস • পিডিএফ • মেইনস',
+                              'Daily CA • Exam Notes • PDFs • Mains & PET',
+                            ),
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -181,12 +196,6 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                       if (_activeTab == 1) _buildWbSpecialGrid(context),
                       if (_activeTab == 2) _buildPdfsSection(context, state),
                       if (_activeTab == 3) _buildPetAndMainsSection(context),
-                      if (_activeTab == 0) ...[
-                        const SizedBox(height: 18),
-                        _buildWbSpecialGrid(context),
-                        const SizedBox(height: 18),
-                        _buildPdfsSection(context, state),
-                      ],
                     ],
                   ),
                 ),
@@ -274,16 +283,19 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _toggleAudioRead,
-                    icon: Icon(_speaking ? Icons.stop_rounded : Icons.headphones),
-                    label: Text(_speaking ? 'Stop Audio' : 'Audio Read'),
+                  child: TonalActionButton(
+                    label: _speaking ? 'Stop Audio' : 'Audio Read',
+                    icon: _speaking ? Icons.stop_rounded : Icons.headphones,
+                    height: 44,
+                    onTap: _toggleAudioRead,
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
+                  child: PrimaryCtaButton(
+                    label: 'Take CA Quiz',
+                    height: 44,
+                    onTap: () {
                       Navigator.push(
                         context,
                         smoothRoute(
@@ -293,7 +305,6 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                         ),
                       );
                     },
-                    child: const Text('Take CA Quiz'),
                   ),
                 ),
               ],

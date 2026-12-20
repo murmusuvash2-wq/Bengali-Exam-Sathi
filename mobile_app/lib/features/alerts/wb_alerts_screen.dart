@@ -173,7 +173,10 @@ class _WbAlertsScreenState extends State<WbAlertsScreen> {
                       child: OutlinedButton.icon(
                         onPressed: () async {
                           final uri = Uri.tryParse(alert.officialUrl);
-                          if (uri == null || !(await canLaunchUrl(uri))) {
+                          final isSafeHttp = uri != null &&
+                              (uri.scheme == 'https' || uri.scheme == 'http') &&
+                              uri.host.isNotEmpty;
+                          if (!isSafeHttp || !(await canLaunchUrl(uri))) {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(

@@ -222,6 +222,59 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
     );
   }
 
+  Future<void> _confirmSubmit() async {
+    final answered = _selectedAnswers.length;
+    final marked = _markedForReview.length;
+    final skipped = (_questions.length - answered).clamp(0, _questions.length);
+
+    final shouldSubmit = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Submit Mock Test?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Answered: $answered / ${_questions.length}',
+              style: Theme.of(ctx).textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Marked for Review: $marked • Skipped: $skipped',
+              style: Theme.of(ctx).textTheme.bodyMedium,
+            ),
+            if (!widget.isPracticeMode) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Time Remaining: ${_formatClock(_remainingSeconds)}',
+                style: AppTheme.monoStyle(
+                  size: 13,
+                  weight: FontWeight.w700,
+                  color: AppColors.primaryFor(ctx),
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Resume Test'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Submit Now'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldSubmit == true && mounted) {
+      _submitTest();
+    }
+  }
+
   void _submitTest() {
     _timer?.cancel();
     if (!widget.isPracticeMode) {
@@ -357,7 +410,9 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                 return Padding(
                                   padding: const EdgeInsets.only(right: 8),
                                   child: ChoiceChip(
-                                    label: Text('$sec ($secCount)'),
+                                    label: Text(
+                                      '${ExamQuestion.formatSectionLabel(sec)} ($secCount)',
+                                    ),
                                     selected: selectedSection == sec,
                                     onSelected: (_) =>
                                         setModalState(() => selectedSection = sec),
@@ -436,7 +491,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                         warmAccent: true,
                         onTap: () {
                           Navigator.pop(ctx);
-                          _submitTest();
+                          _confirmSubmit();
                         },
                       ),
                     ],
@@ -511,196 +566,239 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
 
         final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
+        final isLowTime = !widget.isPracticeMode && _remainingSeconds <= 300;
+        final timerBg = isLowTime
+            ? AppColors.wrongTintFor(context)
+            : AppColors.indigoTintFor(context);
+        final timerFg = isLowTime
+            ? AppColors.wrongFor(context)
+            : AppColors.primaryFor(context);
+        final posLabel = '+${widget.test.positiveForQuestion(q)}';
+        final negVal = widget.test.negativeForQuestion(q);
+        final negLabel = negVal > 0 ? '-$negVal' : '0 Neg';
+
         return Scaffold(
           body: SafeArea(
             child: Column(
               children: [
-                // Focused Exam Top Bar (zero overflow on 360dp phones)
+                // 1. Clean CBT Exam Header: un-clipped Full Countdown Timer + Language + Submit
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 6, 12, 6),
+                  padding: const EdgeInsets.fromLTRB(6, 6, 12, 4),
                   child: Row(
                     children: [
                       IconButton(
                         tooltip: 'Pause & Save',
+                        visualDensity: VisualDensity.compact,
                         onPressed: _pauseAndExit,
-                        icon: const Icon(Icons.pause_circle_outline_rounded),
+                        icon: const Icon(Icons.pause_circle_outline_rounded, size: 23),
                       ),
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.indigoTintFor(context),
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.timer_outlined,
-                                size: 15,
-                                color: AppColors.primaryFor(context),
+                      const SizedBox(width: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: timerBg,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.timer_outlined, size: 15, color: timerFg),
+                            const SizedBox(width: 5),
+                            Text(
+                              widget.isPracticeMode
+                                  ? _formatClock(_elapsedSeconds)
+                                  : _formatClock(_remainingSeconds),
+                              maxLines: 1,
+                              softWrap: false,
+                              style: AppTheme.monoStyle(
+                                size: 13,
+                                weight: FontWeight.w700,
+                                color: timerFg,
                               ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  widget.isPracticeMode
-                                      ? 'Practice'
-                                      : _formatClock(_remainingSeconds),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTheme.monoStyle(
-                                    size: 12,
-                                    weight: FontWeight.w700,
-                                    color: AppColors.primaryFor(context),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                       const Spacer(),
                       const LanguageTogglePill(),
-                      IconButton(
-                        tooltip: isBookmarked ? 'Remove Bookmark' : 'Bookmark Question',
-                        onPressed: () => state.toggleBookmark(q.id),
-                        icon: Icon(
-                          isBookmarked
-                              ? Icons.bookmark_rounded
-                              : Icons.bookmark_border_rounded,
-                          size: 21,
-                          color: isBookmarked ? AppColors.amberFor(context) : null,
-                        ),
-                      ),
+                      const SizedBox(width: 8),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(64, 44),
+                          minimumSize: const Size(66, 38),
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
-                        onPressed: _submitTest,
+                        onPressed: _confirmSubmit,
                         child: const Text('Submit'),
                       ),
                     ],
                   ),
                 ),
 
-                // Question Status Strip + Font Size + Palette
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Question ${_currentIndex + 1} of ${_questions.length}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.labelLarge,
+                // 2. Slim Unified Question Meta Strip (zero overlapping badges)
+                Container(
+                  margin: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).cardTheme.color,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.borderFor(context)),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Text(
+                              'Q.${_currentIndex + 1}/${_questions.length}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.indigoTintFor(context),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '$posLabel / $negLabel',
+                                maxLines: 1,
+                                style: AppTheme.monoStyle(
+                                  size: 11,
+                                  color: AppColors.primaryFor(context),
                                 ),
-                                const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    _MarkBadge(
-                                      label: '+${widget.test.positiveForQuestion(q)}',
-                                      bg: AppColors.indigoTintFor(context),
-                                      fg: AppColors.primaryFor(context),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    _MarkBadge(
-                                      label: widget.test.negativeForQuestion(q) > 0
-                                          ? '-${widget.test.negativeForQuestion(q)}'
-                                          : '0 Neg',
-                                      bg: AppColors.wrongTintFor(context),
-                                      fg: AppColors.wrongFor(context),
-                                    ),
-                                    if (q.format == 'category_2') ...[
-                                      const SizedBox(width: 6),
-                                      _MarkBadge(
-                                        label: 'Cat-2',
-                                        bg: AppColors.saffronTintFor(context),
-                                        fg: AppColors.amberFor(context),
-                                      ),
-                                    ],
-                                    const SizedBox(width: 6),
-                                    _MarkBadge(
-                                      label: switch (q.difficulty) {
-                                        'easy' => 'Easy',
-                                        'hard' => 'Hard',
-                                        _ => 'Moderate',
-                                      },
-                                      bg: switch (q.difficulty) {
-                                        'easy' => AppColors.correctTintFor(context),
-                                        'hard' => AppColors.saffronTintFor(context),
-                                        _ => AppColors.indigoTintFor(context),
-                                      },
-                                      fg: switch (q.difficulty) {
-                                        'easy' => AppColors.correctFor(context),
-                                        'hard' => AppColors.amberFor(context),
-                                        _ => AppColors.primaryFor(context),
-                                      },
-                                    ),
-                                  ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: isBookmarked ? 'Remove Bookmark' : 'Bookmark Question',
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                        padding: EdgeInsets.zero,
+                        onPressed: () => state.toggleBookmark(q.id),
+                        icon: Icon(
+                          isBookmarked
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_border_rounded,
+                          size: 20,
+                          color: isBookmarked
+                              ? AppColors.amberFor(context)
+                              : AppColors.mutedFor(context),
+                        ),
+                      ),
+                      PopupMenuButton<String>(
+                        tooltip: 'Question Options',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 34, minHeight: 36),
+                        icon: Icon(
+                          Icons.more_vert_rounded,
+                          size: 20,
+                          color: AppColors.mutedFor(context),
+                        ),
+                        onSelected: (value) {
+                          if (value == 'font') {
+                            state.cycleQuestionFontScale();
+                          } else if (value == 'report') {
+                            _openReportDialog(q);
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: 'font',
+                            child: Row(
+                              children: [
+                                const Icon(Icons.text_fields_rounded, size: 18),
+                                const SizedBox(width: 10),
+                                Text(
+                                  'Text Size (${(state.questionFontScale * 100).round()}%)',
                                 ),
                               ],
                             ),
                           ),
-                          IconButton(
-                            tooltip: 'Font Size (A- / A+)',
-                            onPressed: state.cycleQuestionFontScale,
-                            icon: const Icon(Icons.text_fields_rounded, size: 20),
-                          ),
-                          OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(0, 44),
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                          const PopupMenuItem(
+                            value: 'report',
+                            child: Row(
+                              children: [
+                                Icon(Icons.outlined_flag_rounded, size: 18),
+                                SizedBox(width: 10),
+                                Text('Report Question Error'),
+                              ],
                             ),
-                            onPressed: _openPalette,
-                            icon: const Icon(Icons.grid_view_rounded, size: 18),
-                            label: const Text('Palette'),
                           ),
                         ],
                       ),
+                      const SizedBox(width: 4),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: _openPalette,
+                        child: Container(
+                          height: 34,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: AppColors.indigoTintFor(context),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.grid_view_rounded,
+                                size: 16,
+                                color: AppColors.primaryFor(context),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'Palette',
+                                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                      color: AppColors.primaryFor(context),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // 3. Section Switcher Bar (Clean Title Case section names)
+                if (sections.length > 1) ...[
+                  SizedBox(
+                    height: 38,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      itemCount: sections.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (_, idx) {
+                        final sec = sections[idx];
+                        final active = sec == q.sectionName;
+                        return ChoiceChip(
+                          visualDensity: VisualDensity.compact,
+                          label: Text(ExamQuestion.formatSectionLabel(sec)),
+                          selected: active,
+                          onSelected: (_) {
+                            final target = _questions.indexWhere(
+                              (item) => item.sectionName == sec,
+                            );
+                            if (target != -1) _jumpTo(target);
+                          },
+                        );
+                      },
                     ),
                   ),
-                ),
-                const SizedBox(height: 8),
-
-                // Section Switcher Bar (Official WBCS / TET section tabs)
-                SizedBox(
-                  height: 48,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: sections.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (_, idx) {
-                      final sec = sections[idx];
-                      final active = sec == q.sectionName;
-                      return ChoiceChip(
-                        label: Text(sec),
-                        selected: active,
-                        onSelected: (_) {
-                          final target = _questions.indexWhere(
-                            (item) => item.sectionName == sec,
-                          );
-                          if (target != -1) _jumpTo(target);
-                        },
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 8),
+                  const SizedBox(height: 8),
+                ],
 
                 // Question Card + MCQ Options (smooth question swap + bilingual display)
                 Expanded(
@@ -721,43 +819,22 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                               children: [
                                 Row(
                                   children: [
-                                    Flexible(
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.saffronTintFor(context),
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        child: Text(
-                                          '● ${q.topic} • ${q.sectionName}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .labelMedium
-                                              ?.copyWith(color: AppColors.amberFor(context)),
-                                        ),
+                                    Expanded(
+                                      child: Text(
+                                        '${q.topic}${q.format == 'category_2' ? ' • Cat-2 (2M)' : ''}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelMedium
+                                            ?.copyWith(color: AppColors.mutedFor(context)),
                                       ),
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      'Q.${_currentIndex + 1} • ${_questionTimeSeconds[_currentIndex] ?? 0}s',
+                                      'Time: ${_questionTimeSeconds[_currentIndex] ?? 0}s',
                                       style: AppTheme.monoStyle(
-                                        size: 12,
-                                        color: AppColors.mutedFor(context),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    IconButton(
-                                      tooltip: 'Report Question Error',
-                                      onPressed: () => _openReportDialog(q),
-                                      visualDensity: VisualDensity.compact,
-                                      icon: Icon(
-                                        Icons.outlined_flag_rounded,
-                                        size: 18,
+                                        size: 11.5,
                                         color: AppColors.mutedFor(context),
                                       ),
                                     ),
@@ -1055,7 +1132,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                             if (_currentIndex < _questions.length - 1) {
                               _jumpTo(_currentIndex + 1);
                             } else {
-                              _submitTest();
+                              _confirmSubmit();
                             }
                           },
                         ),
@@ -1068,33 +1145,6 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
           ),
         );
       },
-    );
-  }
-}
-
-class _MarkBadge extends StatelessWidget {
-  final String label;
-  final Color bg;
-  final Color fg;
-
-  const _MarkBadge({
-    required this.label,
-    required this.bg,
-    required this.fg,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: AppTheme.monoStyle(size: 11.5, color: fg),
-      ),
     );
   }
 }

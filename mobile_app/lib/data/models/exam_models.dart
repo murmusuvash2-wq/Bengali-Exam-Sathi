@@ -60,6 +60,31 @@ class ExamQuestion {
     required this.explanationEn,
     required this.sourceTag,
   });
+
+  /// Converts raw database slugs like `general-studies` or `english-l2`
+  /// into readable title labels across CBT chips, charts, and review cards.
+  static String formatSectionLabel(String raw) {
+    final cleaned = raw.trim();
+    if (cleaned.isEmpty) return 'General';
+    return cleaned
+        .split(RegExp(r'[-_\s]+'))
+        .where((w) => w.isNotEmpty)
+        .map((w) {
+          final lower = w.toLowerCase();
+          if (lower == 'gk' ||
+              lower == 'evs' ||
+              lower == 'cdp' ||
+              lower == 'wb' ||
+              lower == 'inm' ||
+              lower == 'l1' ||
+              lower == 'l2' ||
+              lower == 'ca') {
+            return lower.toUpperCase();
+          }
+          return '${lower[0].toUpperCase()}${lower.substring(1)}';
+        })
+        .join(' ');
+  }
 }
 
 class MockTestSummary {

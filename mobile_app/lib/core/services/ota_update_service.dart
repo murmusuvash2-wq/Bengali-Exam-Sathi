@@ -93,10 +93,12 @@ class OtaUpdateService {
       'https://api.github.com/repos/${AppConfig.githubOwner}/${AppConfig.githubRepo}/releases/latest',
     );
     try {
-      final res = await http.get(
-        uri,
-        headers: {'Accept': 'application/vnd.github+json'},
-      );
+      final res = await http
+          .get(
+            uri,
+            headers: {'Accept': 'application/vnd.github+json'},
+          )
+          .timeout(const Duration(seconds: 12));
 
       if (res.statusCode != 200) {
         return UpdateInfo(
@@ -272,29 +274,51 @@ class OtaUpdateService {
     );
   }
 
+  static bool _isTrustedApkUrl(String apkUrl) {
+    final uri = Uri.tryParse(apkUrl);
+    if (uri == null || uri.scheme != 'https') return false;
+    final host = uri.host.toLowerCase();
+    return host == 'github.com' ||
+        host.endsWith('.github.com') ||
+        host == 'githubusercontent.com' ||
+        host.endsWith('.githubusercontent.com');
+  }
+
   static Future<void> downloadAndInstallApk(
     String apkUrl, {
     void Function(double progress)? onProgress,
   }) async {
     if (!AppConfig.isGitHubFlavor) return;
+    if (!_isTrustedApkUrl(apkUrl)) {
+      throw StateError('Blocked untrusted APK download host.');
+    }
 
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/bengali-exam-sathi-update.apk');
 
     final request = http.Request('GET', Uri.parse(apkUrl));
-    final streamed = await request.send();
+    final streamed = await request.send().timeout(const Duration(seconds: 25));
+    if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
+      throw HttpException(
+        'Update download failed (HTTP ${streamed.statusCode}).',
+      );
+    }
     final total = streamed.contentLength ?? 0;
     var received = 0;
 
     final sink = file.openWrite();
-    await for (final chunk in streamed.stream) {
-      sink.add(chunk);
-      received += chunk.length;
-      if (total > 0 && onProgress != null) {
-        onProgress(received / total);
+    try {
+      await for (final chunk in streamed.stream) {
+        sink.add(chunk);
+        received += chunk.length;
+        if (total > 0 && onProgress != null) {
+          onProgress(received / total);
+        }
       }
+      await sink.flush();
+    } finally {
+      await sink.close();
     }
-    await sink.close();
 
     await OpenFilex.open(file.path);
   }

@@ -27,18 +27,17 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _bootstrap() async {
-    try {
-      final info = await PackageInfo.fromPlatform();
-      if (mounted) {
-        setState(() => _version = 'v${info.version}');
-      }
-    } catch (_) {}
-
-    await AppState.instance.init();
-    await Future<void>.delayed(const Duration(milliseconds: 1100));
-    if (mounted) {
-      widget.onReady();
-    }
+    String detectedVersion = _version;
+    await Future.wait([
+      PackageInfo.fromPlatform().then((info) {
+        detectedVersion = 'v${info.version}';
+      }).catchError((_) {}),
+      AppState.instance.init(),
+      Future<void>.delayed(const Duration(milliseconds: 350)),
+    ]);
+    if (!mounted) return;
+    setState(() => _version = detectedVersion);
+    widget.onReady();
   }
 
   @override

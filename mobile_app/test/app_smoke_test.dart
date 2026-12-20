@@ -1,9 +1,12 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bengali_exam_sathi/core/services/supabase_service.dart';
 import 'package:bengali_exam_sathi/data/mock_wb_data.dart';
 import 'package:bengali_exam_sathi/data/models/exam_models.dart';
 import 'package:bengali_exam_sathi/data/wb_pyq_bank.dart';
+import 'package:bengali_exam_sathi/features/tests/live_test_screen.dart';
 
 void main() {
   test('WBCS negative marking calculation is exact (+1.0 / -0.33)', () {
@@ -269,5 +272,67 @@ void main() {
     final latest = app.latestAttemptFor(loaded.id);
     expect(latest, isNotNull);
     expect(latest!.timeSpentSeconds, 42);
+  });
+
+  test('ExamQuestion.formatSectionLabel normalizes raw slugs cleanly', () {
+    expect(ExamQuestion.formatSectionLabel('general-studies'), 'General Studies');
+    expect(ExamQuestion.formatSectionLabel('arithmetic'), 'Arithmetic');
+    expect(ExamQuestion.formatSectionLabel('english-l2'), 'English L2');
+    expect(ExamQuestion.formatSectionLabel('wb-gk'), 'WB GK');
+    expect(ExamQuestion.formatSectionLabel('  '), 'General');
+  });
+
+  test('AppState.init loads local prefs quickly without blocking', () async {
+    SharedPreferences.setMockInitialValues({});
+    final sw = Stopwatch()..start();
+    await AppState.instance.init();
+    sw.stop();
+    expect(sw.elapsedMilliseconds, lessThan(1500));
+  });
+
+  testWidgets('LiveTestScreen shows un-clipped full timer, bilingual switch & submit dialog on 360dp phone', (tester) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({});
+    await AppState.instance.setLanguage(StudyLanguage.bn);
+
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final sample = MockWbData.mockTests.firstWhere((t) => t.questions.length >= 2);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LiveTestScreen(test: sample),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+
+    // Full countdown clock renders visibly with real width (never squished to empty pill)
+    final clockFinder = find.textContaining(':');
+    expect(clockFinder, findsWidgets);
+    final clockRect = tester.getRect(clockFinder.first);
+    expect(clockRect.width, greaterThanOrEqualTo(45.0));
+
+    // Default Bengali text is visible
+    expect(find.text(sample.questions.first.questionBn), findsOneWidget);
+
+    // Toggle language pill -> English text renders live
+    await tester.tap(find.text('EN'));
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(find.text(sample.questions.first.questionEn), findsOneWidget);
+
+    // Tapping Submit opens safety confirmation dialog instead of exiting immediately
+    await tester.tap(find.text('Submit'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Submit Mock Test?'), findsOneWidget);
+
+    // Cancel and verify test screen remains mounted
+    await tester.tap(find.text('Resume Test'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Submit Mock Test?'), findsNothing);
+    expect(find.text(sample.questions.first.questionEn), findsOneWidget);
   });
 }

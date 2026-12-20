@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -338,7 +339,8 @@ class AppState extends ChangeNotifier {
     notifyListeners();
 
     if (AppConfig.hasSupabase) {
-      await refreshLiveContent();
+      // Sync live Supabase catalog in background so startup opens immediately.
+      unawaited(refreshLiveContent());
     }
   }
 
@@ -348,7 +350,9 @@ class AppState extends ChangeNotifier {
     final parsed = ExamQuestion(
       id: q['id'].toString(),
       examSlug: q['exam_slug'] as String? ?? 'wbcs-prelims',
-      sectionName: q['section_slug'] as String? ?? 'General',
+      sectionName: ExamQuestion.formatSectionLabel(
+        q['section_slug'] as String? ?? 'General',
+      ),
       topic: q['topic'] as String? ?? 'WB Exam',
       format: q['question_format'] as String? ?? 'mcq',
       difficulty: q['difficulty'] as String? ?? 'moderate',
@@ -571,17 +575,88 @@ class AppState extends ChangeNotifier {
     final client = Supabase.instance.client;
 
     try {
-      final examRows = await client
+      final existingById = {
+        for (final m in _mockTests) m.id: m.questions,
+      };
+      final currentUser = client.auth.currentUser;
+
+      // Run independent catalog, user attempts, CA, alerts, and PDF queries concurrently.
+      final examsFuture = client
           .from('exams')
           .select()
           .eq('is_active', true)
-          .order('sort_order');
+          .order('sort_order')
+          .catchError((_) => <Map<String, dynamic>>[]);
+
+      final attemptsFuture = currentUser == null
+          ? Future<List<Map<String, dynamic>>>.value(const [])
+          : client
+              .from('test_attempts')
+              .select('mock_test_id')
+              .eq('user_id', currentUser.id)
+              .eq('status', 'submitted')
+              .catchError((_) => <Map<String, dynamic>>[]);
+
+      final nonFullFuture = client
+          .from('mock_tests')
+          .select()
+          .eq('is_published', true)
+          .neq('test_type', 'full_mock')
+          .order('title_en')
+          .limit(200)
+          .catchError((_) => <Map<String, dynamic>>[]);
+
+      final caFuture = client
+          .from('current_affairs')
+          .select()
+          .eq('is_published', true)
+          .order('published_date', ascending: false)
+          .limit(7)
+          .catchError((_) => <Map<String, dynamic>>[]);
+
+      final alertFuture = client
+          .from('wb_exam_alerts')
+          .select()
+          .eq('is_published', true)
+          .order('created_at', ascending: false)
+          .catchError((_) => <Map<String, dynamic>>[]);
+
+      final pdfFuture = client
+          .from('study_pdfs')
+          .select()
+          .eq('is_published', true)
+          .order('created_at', ascending: false)
+          .catchError((_) => <Map<String, dynamic>>[]);
+
+      final results = await Future.wait<dynamic>([
+        examsFuture,
+        attemptsFuture,
+        nonFullFuture,
+        caFuture,
+        alertFuture,
+        pdfFuture,
+      ]);
+
+      final examRows = results[0] as List<dynamic>;
+      final attemptRows = results[1] as List<dynamic>;
+      final nonFullRows = results[2] as List<dynamic>;
+      final caRows = results[3] as List<dynamic>;
+      final alertRows = results[4] as List<dynamic>;
+      final pdfRows = results[5] as List<dynamic>;
+
+      for (final row in attemptRows) {
+        final tid = (row as Map<String, dynamic>)['mock_test_id']?.toString();
+        if (tid != null && tid.isNotEmpty) {
+          _completedTestIds.add(tid);
+        }
+      }
 
       if (examRows.isNotEmpty) {
         _examIdBySlug.clear();
         _slugByExamId.clear();
         final parsedExams = <WbExamPreset>[];
-        for (final row in examRows) {
+        for (final raw in examRows) {
+          final row = raw as Map<String, dynamic>;
           final slug = row['slug'] as String;
           final examId = row['id'].toString();
           _examIdBySlug[slug] = examId;
@@ -611,66 +686,21 @@ class AppState extends ChangeNotifier {
           _fullMockOffsetBySlug.clear();
           _hasMoreMocksBySlug.clear();
         }
-
-        final existingById = {
-          for (final m in _mockTests) m.id: m.questions,
-        };
-
-        // 1) Sync user's completed mock IDs first so we can jump straight to their unlocked frontier
-        final currentUser = client.auth.currentUser;
-        if (currentUser != null) {
-          try {
-            final attemptRows = await client
-                .from('test_attempts')
-                .select('mock_test_id')
-                .eq('user_id', currentUser.id)
-                .eq('status', 'submitted');
-            for (final row in attemptRows) {
-              final tid = row['mock_test_id']?.toString();
-              if (tid != null && tid.isNotEmpty) {
-                _completedTestIds.add(tid);
-              }
-            }
-          } catch (_) {}
-        }
-
-        // 2) Fetch lightweight non-full_mock items (PYPs, Daily Quiz, Sectionals)
-        final nonFullRows = await client
-            .from('mock_tests')
-            .select()
-            .eq('is_published', true)
-            .neq('test_type', 'full_mock')
-            .order('title_en')
-            .limit(200);
-        final parsedNonFull = nonFullRows
-            .map((t) => _parseMockRow(t, existingById[t['id'].toString()] ?? const <ExamQuestion>[]))
-            .toList();
-        _mergeSyncedTests(parsedNonFull, replaceRemote: forceReload);
-
-        // 3) Fetch active target exam's window & advance automatically if user already finished all loaded mocks
-        await loadMoreMocksFor(_selectedExamSlug, reset: forceReload || (_fullMockOffsetBySlug[_selectedExamSlug] ?? 0) == 0);
-        var safety = 0;
-        while (safety < 15 && hasMoreMocksFor(_selectedExamSlug)) {
-          final uncompleted = _mockTests
-              .where((m) => m.examSlug == _selectedExamSlug && m.testType == 'full_mock' && !_completedTestIds.contains(m.id))
-              .length;
-          if (uncompleted >= 2) break;
-          await loadMoreMocksFor(_selectedExamSlug);
-          safety++;
-        }
-        if (_testsFilterSlug != _selectedExamSlug) {
-          await loadMoreMocksFor(_testsFilterSlug, reset: forceReload || (_fullMockOffsetBySlug[_testsFilterSlug] ?? 0) == 0);
-        }
       }
 
-      final caRows = await client
-          .from('current_affairs')
-          .select()
-          .eq('is_published', true)
-          .order('published_date', ascending: false)
-          .limit(7);
+      if (nonFullRows.isNotEmpty) {
+        final parsedNonFull = nonFullRows
+            .map((t) => _parseMockRow(
+                  t as Map<String, dynamic>,
+                  existingById[t['id'].toString()] ?? const <ExamQuestion>[],
+                ))
+            .toList();
+        _mergeSyncedTests(parsedNonFull, replaceRemote: forceReload);
+      }
+
       if (caRows.isNotEmpty) {
-        _currentAffairsFeed = caRows.map((ca) {
+        _currentAffairsFeed = caRows.map((raw) {
+          final ca = raw as Map<String, dynamic>;
           return CurrentAffairCapsule(
             id: ca['id'].toString(),
             dateLabel: '${ca['published_date']} • ${ca['category']}',
@@ -681,13 +711,9 @@ class AppState extends ChangeNotifier {
         }).toList();
       }
 
-      final alertRows = await client
-          .from('wb_exam_alerts')
-          .select()
-          .eq('is_published', true)
-          .order('created_at', ascending: false);
       if (alertRows.isNotEmpty) {
-        _alerts = alertRows.map((a) {
+        _alerts = alertRows.map((raw) {
+          final a = raw as Map<String, dynamic>;
           return WbExamAlert(
             id: a['id'].toString(),
             body: a['conducting_body'] as String? ?? 'WBPSC',
@@ -701,13 +727,9 @@ class AppState extends ChangeNotifier {
         }).toList();
       }
 
-      final pdfRows = await client
-          .from('study_pdfs')
-          .select()
-          .eq('is_published', true)
-          .order('created_at', ascending: false);
       if (pdfRows.isNotEmpty) {
-        _pdfNotes = pdfRows.map((p) {
+        _pdfNotes = pdfRows.map((raw) {
+          final p = raw as Map<String, dynamic>;
           final id = p['id'].toString();
           return StudyPdfItem(
             id: id,
@@ -721,6 +743,32 @@ class AppState extends ChangeNotifier {
       }
 
       notifyListeners();
+
+      // Load active exam full mocks window & advance if already completed.
+      if (examRows.isNotEmpty) {
+        await loadMoreMocksFor(
+          _selectedExamSlug,
+          reset: forceReload || (_fullMockOffsetBySlug[_selectedExamSlug] ?? 0) == 0,
+        );
+        var safety = 0;
+        while (safety < 15 && hasMoreMocksFor(_selectedExamSlug)) {
+          final uncompleted = _mockTests
+              .where((m) =>
+                  m.examSlug == _selectedExamSlug &&
+                  m.testType == 'full_mock' &&
+                  !_completedTestIds.contains(m.id))
+              .length;
+          if (uncompleted >= 2) break;
+          await loadMoreMocksFor(_selectedExamSlug);
+          safety++;
+        }
+        if (_testsFilterSlug != _selectedExamSlug) {
+          await loadMoreMocksFor(
+            _testsFilterSlug,
+            reset: forceReload || (_fullMockOffsetBySlug[_testsFilterSlug] ?? 0) == 0,
+          );
+        }
+      }
     } catch (_) {
       // Preserve offline fallback silently
     }
@@ -1356,7 +1404,7 @@ class AppState extends ChangeNotifier {
           '• Speed vs Accuracy Tip: $traps — 50-50 doubtful MCQ-তে তাড়াহুড়ো করবেন না।\n'
           '• 7-Day Action:\n'
           '  1. প্রতিদিন সকালে ১৫ মিনিট $weakTxt রিভিশন ও Wrong Bank প্র্যাকটিস।\n'
-          '  2. Vault -> Math Shortcuts দিয়ে $slowTxt-এর শর্টকাট সূত্র অভ্যাস করুন।\n'
+          '  2. Study Hub -> Math Shortcuts দিয়ে $slowTxt-এর শর্টকাট সূত্র অভ্যাস করুন।\n'
           '  3. রাতে 1টি PYQ সেট + Daily CA Speed Quiz দিন।';
     }
     if (mode == 'mains_eval') {
@@ -1368,6 +1416,6 @@ class AppState extends ChangeNotifier {
     return 'Sathi Mentor (Offline Study Guide):\n'
         'প্রশ্ন: "$prompt"\n\n'
         '• Exam Shortcut: প্রথমে প্রশ্নটি কোন WBCS / WBP / Food SI / ANM-GNM টপিকের তা চিহ্নিত করুন এবং অঙ্কের ক্ষেত্রে unit ratio বা 18/5 rule ব্যবহার করুন।\n'
-        '• বিস্তারিত শর্টকাট সূত্র পেতে Vault ট্যাবের Math Formula & GK Pattern গাইড দেখুন।';
+        '• বিস্তারিত শর্টকাট সূত্র পেতে Study Hub ট্যাবের Math Formula & GK Pattern গাইড দেখুন।';
   }
 }

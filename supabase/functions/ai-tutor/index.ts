@@ -45,14 +45,21 @@ Deno.serve(async (req) => {
     if (!prompt && !imageBase64) {
       return jsonResponse({ error: 'Prompt or image is required.' }, 400);
     }
+    const safePrompt =
+      typeof prompt === 'string'
+        ? prompt.slice(0, 6000)
+        : 'Solve the question shown in this image step by step.';
+    if (typeof imageBase64 === 'string' && imageBase64.length > 6_000_000) {
+      return jsonResponse({ error: 'Image size too large (max ~4.5 MB).' }, 413);
+    }
 
     const telemetryBlock = telemetry
-      ? `\nLive Student Performance Telemetry (use these exact figures when advising):\n${JSON.stringify(telemetry)}`
+      ? `\nLive Student Performance Telemetry (use these exact figures when advising):\n${JSON.stringify(telemetry).slice(0, 4000)}`
       : '';
 
     const parts: Array<Record<string, unknown>> = [
       {
-        text: `${SYSTEM_PROMPT}\nMode: ${mode}\nPreferred Language: ${language === 'bn' ? 'Bengali with English key terms' : 'English with Bengali key terms'}${telemetryBlock}\nStudent Query:\n${prompt ?? 'Solve the question shown in this image step by step.'}`,
+        text: `${SYSTEM_PROMPT}\nMode: ${mode}\nPreferred Language: ${language === 'bn' ? 'Bengali with English key terms' : 'English with Bengali key terms'}${telemetryBlock}\nStudent Query:\n${safePrompt}`,
       },
     ];
 
