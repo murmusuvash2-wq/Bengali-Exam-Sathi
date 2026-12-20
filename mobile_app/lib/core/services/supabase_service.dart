@@ -699,32 +699,85 @@ class AppState extends ChangeNotifier {
       }
 
       if (caRows.isNotEmpty) {
-        _currentAffairsFeed = caRows.map((raw) {
+        final seenDates = <String>{};
+        final dedupedCa = <CurrentAffairCapsule>[];
+        for (final raw in caRows) {
           final ca = raw as Map<String, dynamic>;
-          return CurrentAffairCapsule(
-            id: ca['id'].toString(),
-            dateLabel: '${ca['published_date']} • ${ca['category']}',
-            title: ca['title_en'] as String? ?? 'WB Daily Capsule',
-            bulletsEn: List<String>.from(ca['bullets_en'] as List? ?? []),
-            bulletsBn: List<String>.from(ca['bullets_bn'] as List? ?? []),
+          final pDate = ca['published_date']?.toString() ?? ca['id'].toString();
+          if (!seenDates.add(pDate)) continue;
+          dedupedCa.add(
+            CurrentAffairCapsule(
+              id: ca['id'].toString(),
+              dateLabel: '$pDate • ${ca['category']}',
+              title: ca['title_en'] as String? ?? 'WB Daily Capsule',
+              bulletsEn: List<String>.from(ca['bullets_en'] as List? ?? []),
+              bulletsBn: List<String>.from(ca['bullets_bn'] as List? ?? []),
+            ),
           );
-        }).toList();
+        }
+        if (dedupedCa.isNotEmpty) _currentAffairsFeed = dedupedCa;
       }
 
       if (alertRows.isNotEmpty) {
-        _alerts = alertRows.map((raw) {
+        final seenAlerts = <String>{};
+        final parsedAlerts = <WbExamAlert>[];
+        for (final raw in alertRows) {
           final a = raw as Map<String, dynamic>;
-          return WbExamAlert(
-            id: a['id'].toString(),
-            body: a['conducting_body'] as String? ?? 'WBPSC',
-            title: a['title'] as String? ?? '',
-            statusBadge: a['status_badge'] as String? ?? 'Upcoming',
-            summary: a['summary'] as String? ?? '',
-            deadlineLabel: a['deadline_date']?.toString() ?? 'Check Notice',
-            examDateLabel: a['exam_date']?.toString() ?? 'TBA',
-            officialUrl: a['official_url'] as String? ?? 'https://psc.wb.gov.in',
+          final title = a['title'] as String? ?? '';
+          final body = a['conducting_body'] as String? ?? 'WBPSC';
+          final key = '${body.toLowerCase()}::${title.toLowerCase().trim()}';
+          if (title.isEmpty || !seenAlerts.add(key)) continue;
+          final slug = a['exam_slug'] as String? ?? 'wbcs-prelims';
+          final fallback = MockWbData.alerts.firstWhere(
+            (m) => m.examSlug == slug || m.title.toLowerCase() == title.toLowerCase(),
+            orElse: () => MockWbData.alerts.first,
           );
-        }).toList();
+          parsedAlerts.add(
+            WbExamAlert(
+              id: a['id'].toString(),
+              body: body,
+              examSlug: slug,
+              title: title,
+              titleBn: (a['title_bn'] as String?)?.trim().isNotEmpty == true
+                  ? a['title_bn'] as String
+                  : fallback.titleBn,
+              statusBadge: a['status_badge'] as String? ?? 'Upcoming',
+              summary: a['summary'] as String? ?? '',
+              summaryBn: (a['summary_bn'] as String?)?.trim().isNotEmpty == true
+                  ? a['summary_bn'] as String
+                  : fallback.summaryBn,
+              deadlineLabel: (a['last_date_label'] as String?)?.trim().isNotEmpty == true
+                  ? a['last_date_label'] as String
+                  : (a['deadline_date']?.toString() ?? 'Check Notice'),
+              examDateLabel: (a['exam_date_label'] as String?)?.trim().isNotEmpty == true
+                  ? a['exam_date_label'] as String
+                  : (a['exam_date']?.toString() ?? 'TBA'),
+              officialUrl: a['official_url'] as String? ?? 'https://psc.wb.gov.in',
+              qualificationEn: (a['qualification_en'] as String?)?.trim().isNotEmpty == true
+                  ? a['qualification_en'] as String
+                  : fallback.qualificationEn,
+              qualificationBn: (a['qualification_bn'] as String?)?.trim().isNotEmpty == true
+                  ? a['qualification_bn'] as String
+                  : fallback.qualificationBn,
+              vacanciesLabel: (a['vacancies_label'] as String?)?.trim().isNotEmpty == true
+                  ? a['vacancies_label'] as String
+                  : fallback.vacanciesLabel,
+              ageLimitLabel: (a['age_limit_label'] as String?)?.trim().isNotEmpty == true
+                  ? a['age_limit_label'] as String
+                  : fallback.ageLimitLabel,
+              feeLabel: (a['fee_label'] as String?)?.trim().isNotEmpty == true
+                  ? a['fee_label'] as String
+                  : fallback.feeLabel,
+              selectionEn: (a['selection_en'] as String?)?.trim().isNotEmpty == true
+                  ? a['selection_en'] as String
+                  : fallback.selectionEn,
+              selectionBn: (a['selection_bn'] as String?)?.trim().isNotEmpty == true
+                  ? a['selection_bn'] as String
+                  : fallback.selectionBn,
+            ),
+          );
+        }
+        if (parsedAlerts.isNotEmpty) _alerts = parsedAlerts;
       }
 
       if (pdfRows.isNotEmpty) {

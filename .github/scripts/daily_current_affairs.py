@@ -35,16 +35,16 @@ GEMINI_MODELS = [
 
 RSS_FEEDS = [
     (
-        "West Bengal News",
-        "https://news.google.com/rss/search?q=West+Bengal+government+OR+Kolkata+scheme+OR+project&hl=en-IN&gl=IN&ceid=IN:en",
+        "WB Govt Schemes & State GK",
+        "https://news.google.com/rss/search?q=%22West+Bengal%22+(scheme+OR+GI+tag+OR+metro+OR+budget+OR+Nabanna+OR+award+OR+sanctuary)&hl=en-IN&gl=IN&ceid=IN:en",
     ),
     (
-        "India Govt & Economy",
-        "https://news.google.com/rss/search?q=India+government+OR+RBI+OR+ISRO+OR+award+OR+appointment&hl=en-IN&gl=IN&ceid=IN:en",
+        "National Policy, RBI & Appointments",
+        "https://news.google.com/rss/search?q=(PIB+OR+RBI+OR+appointed+OR+Union+Cabinet+OR+%22Supreme+Court%22+OR+commission)+India&hl=en-IN&gl=IN&ceid=IN:en",
     ),
     (
-        "Sports & Rankings",
-        "https://news.google.com/rss/search?q=India+sports+winner+OR+index+ranking+OR+summit&hl=en-IN&gl=IN&ceid=IN:en",
+        "ISRO, Defence, Awards & Sports",
+        "https://news.google.com/rss/search?q=(ISRO+OR+DRDO+OR+%22Padma%22+OR+%22Sahitya+Akademi%22+OR+index+ranking+OR+Asian+Games+OR+champion)+India&hl=en-IN&gl=IN&ceid=IN:en",
     ),
 ]
 
@@ -132,13 +132,15 @@ def generate_bilingual_payload(today_str: str, headlines: list[str]) -> dict:
     prompt = f"""You are a Senior West Bengal Govt Exam Current Affairs Editor (WBCS, WBP Constable/SI, WBPSC Food SI, Clerkship, Primary TET).
 Today's IST date: {today_str}.
 
-Verified Live Headlines (use these real facts; ignore politics/gossip and select ONLY exam-worthy static/policy/economy/science/sports/awards/WB state facts):
+Verified Live Headlines (strictly select ONLY high-yield competitive exam facts: Govt Schemes, Constitutional/Legal rulings, RBI Policy, ISRO/DRDO, Major Appointments, National/International Awards, Global Indices, Sports Winners, WB State initiatives):
 {news_context}
 
 Task:
-Produce 1 bilingual Daily Current Affairs Capsule (7 bullet points) AND 5 high-yield bilingual MCQs with plausible distractors and factual explanations.
-- Keep Bengali (বাংলা) crisp, grammatically natural, and exam-accurate.
-- Ensure bullets_en and bullets_bn both have length 7 and match point-for-point.
+Produce 1 Daily Current Affairs Capsule (7 crisp English bullet points) AND 5 high-yield bilingual MCQs with plausible distractors and factual explanations.
+Strict Rules:
+- REJECT and EXCLUDE private corporate deals, real-estate investments, routine local seminars/workshops, crime reports, party-political remarks, and entertainment gossip.
+- Format each bullet_en cleanly as "[Category] Concise factual exam statement with key name/number/place/date." (Keep bullets_en sharp, direct, exam-ready English — do NOT make awkward literal translations; provide concise accurate bullets_bn matching length 7).
+- Do NOT invent mnemonic/shortcut tricks for GK or Current Affairs explanations.
 - correct_index MUST be 0, 1, 2, or 3.
 
 Return ONLY valid JSON matching this schema:

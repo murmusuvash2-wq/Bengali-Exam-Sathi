@@ -893,7 +893,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                 BilingualQuestionText(
                                   bn: q.questionBn,
                                   en: q.questionEn,
-                                  language: state.language,
+                                  language: q.effectiveQuestionLanguage(state.language),
                                 ),
                               ],
                             ),
@@ -979,7 +979,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                       child: BilingualQuestionText(
                                         bn: q.optionsBn[optIdx],
                                         en: q.optionsEn[optIdx],
-                                        language: state.language,
+                                        language: q.effectiveQuestionLanguage(state.language),
                                         bnStyle: Theme.of(context)
                                             .textTheme
                                             .bodyLarge

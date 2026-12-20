@@ -105,6 +105,38 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: switch (q.difficulty) {
+                                        'easy' => AppColors.correctTintFor(context),
+                                        'hard' => AppColors.saffronTintFor(context),
+                                        _ => AppColors.indigoTintFor(context),
+                                      },
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      switch (q.difficulty) {
+                                        'easy' => 'Easy',
+                                        'hard' => 'Hard',
+                                        _ => 'Moderate',
+                                      },
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelMedium
+                                          ?.copyWith(
+                                            color: switch (q.difficulty) {
+                                              'easy' => AppColors.correctFor(context),
+                                              'hard' => AppColors.amberFor(context),
+                                              _ => AppColors.primaryFor(context),
+                                            },
+                                          ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
                                   if (qSec > 0) ...[
                                     Container(
                                       padding: const EdgeInsets.symmetric(
@@ -176,7 +208,7 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
                                   BilingualQuestionText(
                                     bn: q.questionBn,
                                     en: q.questionEn,
-                                    language: state.language,
+                                    language: q.effectiveQuestionLanguage(state.language),
                                   ),
                                   const SizedBox(height: 14),
                                   ...List.generate(4, (i) {
@@ -213,7 +245,7 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
                                             child: BilingualQuestionText(
                                               bn: q.optionsBn[i],
                                               en: q.optionsEn[i],
-                                              language: state.language,
+                                              language: q.effectiveQuestionLanguage(state.language),
                                               bnStyle: Theme.of(context)
                                                   .textTheme
                                                   .bodyLarge

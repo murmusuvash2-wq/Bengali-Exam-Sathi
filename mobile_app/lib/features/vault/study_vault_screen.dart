@@ -45,8 +45,8 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
     setState(() => _speaking = true);
     final feed = AppState.instance.currentAffairsFeed;
     final capsule = feed[_selectedCaDay.clamp(0, feed.length - 1)];
-    await _tts.setLanguage('bn-IN');
-    final text = capsule.bulletsBn.join('. ');
+    await _tts.setLanguage('en-IN');
+    final text = capsule.bulletsEn.join('. ');
     await _tts.speak(text);
     _tts.setCompletionHandler(() {
       if (mounted) setState(() => _speaking = false);
@@ -254,32 +254,58 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
               ),
             ],
             const SizedBox(height: 6),
-            Text(capsule.dateLabel, style: Theme.of(context).textTheme.titleLarge),
+            Text(capsule.title, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text(
+              capsule.dateLabel,
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
             const SizedBox(height: 12),
             ...List.generate(capsule.bulletsEn.length, (i) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Column(
+              return Container(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  border: i < capsule.bulletsEn.length - 1
+                      ? Border(
+                          bottom: BorderSide(color: AppColors.borderFor(context)),
+                        )
+                      : null,
+                ),
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '• ${capsule.bulletsEn[i]}',
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                          ),
+                    Container(
+                      width: 26,
+                      height: 26,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.indigoTintFor(context),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        (i + 1).toString().padLeft(2, '0'),
+                        style: AppTheme.monoStyle(
+                          size: 11.5,
+                          weight: FontWeight.w700,
+                          color: AppColors.primaryFor(context),
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      capsule.bulletsBn[i],
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontSize: 14,
-                          ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        capsule.bulletsEn[i],
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              fontSize: 14.5,
+                              height: 1.5,
+                            ),
+                      ),
                     ),
                   ],
                 ),
               );
             }),
+            const SizedBox(height: 10),
             Row(
               children: [
                 Expanded(

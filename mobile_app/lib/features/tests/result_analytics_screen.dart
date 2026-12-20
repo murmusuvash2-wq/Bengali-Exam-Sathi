@@ -280,6 +280,72 @@ class ResultAnalyticsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
+          // Difficulty Breakdown (Easy / Moderate / Hard shown post-exam in Result!)
+          if (result.difficultyBreakdown.isNotEmpty) ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Difficulty Breakdown',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 12),
+                    ...result.difficultyBreakdown.map((stat) {
+                      final label = switch (stat.tier) {
+                        'easy' => 'Easy',
+                        'hard' => 'Hard',
+                        _ => 'Moderate',
+                      };
+                      final barColor = stat.accuracyPercent >= 70
+                          ? AppColors.correctFor(context)
+                          : stat.accuracyPercent >= 45
+                              ? AppColors.amberFor(context)
+                              : AppColors.wrongFor(context);
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  label,
+                                  style: Theme.of(context).textTheme.labelLarge,
+                                ),
+                                const Spacer(),
+                                Text(
+                                  '${stat.correct}/${stat.total} Right • ${stat.accuracyPercent.toStringAsFixed(0)}% Acc',
+                                  style: AppTheme.monoStyle(
+                                    size: 12,
+                                    color: AppColors.mutedFor(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: LinearProgressIndicator(
+                                value: (stat.accuracyPercent / 100).clamp(0.0, 1.0),
+                                minHeight: 7,
+                                backgroundColor: AppColors.indigoTintFor(context),
+                                color: barColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+
           // Subject Breakdown Chart (`fl_chart`)
           Card(
             child: Padding(

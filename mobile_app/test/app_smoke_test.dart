@@ -390,5 +390,54 @@ void main() {
     expect(mathQ.isMathSubject, isTrue);
     expect(gkQ.isMathSubject, isFalse);
     expect(engQ.isMathSubject, isFalse);
+    expect(engQ.isEnglishSubject, isTrue);
+    expect(engQ.effectiveQuestionLanguage(StudyLanguage.bn), StudyLanguage.en);
+    expect(gkQ.effectiveQuestionLanguage(StudyLanguage.bn), StudyLanguage.bn);
+  });
+
+  test('TestAttemptResult.difficultyBreakdown computes Easy/Moderate/Hard stats accurately', () {
+    const qEasy = ExamQuestion(
+      id: 'd1', examSlug: 'wbcs-prelims', sectionName: 'History', topic: 'T1',
+      format: 'mcq', difficulty: 'easy', questionBn: 'bn', questionEn: 'en1',
+      optionsBn: ['a', 'b', 'c', 'd'], optionsEn: ['a', 'b', 'c', 'd'],
+      correctIndex: 0, explanationBn: 'eb', explanationEn: 'ee', sourceTag: 'WB',
+    );
+    const qMod = ExamQuestion(
+      id: 'd2', examSlug: 'wbcs-prelims', sectionName: 'Polity', topic: 'T2',
+      format: 'mcq', difficulty: 'moderate', questionBn: 'bn', questionEn: 'en2',
+      optionsBn: ['a', 'b', 'c', 'd'], optionsEn: ['a', 'b', 'c', 'd'],
+      correctIndex: 1, explanationBn: 'eb', explanationEn: 'ee', sourceTag: 'WB',
+    );
+    const qHard = ExamQuestion(
+      id: 'd3', examSlug: 'wbcs-prelims', sectionName: 'Economy', topic: 'T3',
+      format: 'mcq', difficulty: 'hard', questionBn: 'bn', questionEn: 'en3',
+      optionsBn: ['a', 'b', 'c', 'd'], optionsEn: ['a', 'b', 'c', 'd'],
+      correctIndex: 2, explanationBn: 'eb', explanationEn: 'ee', sourceTag: 'WB',
+    );
+    final summary = MockWbData.mockTests.first.copyWith(questions: [qEasy, qMod, qHard]);
+    final result = TestAttemptResult(
+      test: summary,
+      selectedAnswers: {0: 0, 1: 0}, // easy right, moderate wrong, hard skipped
+      markedForReview: const {},
+      timeSpentSeconds: 90,
+    );
+    final stats = result.difficultyBreakdown;
+    expect(stats.length, 3);
+    expect(stats[0].tier, 'easy');
+    expect(stats[0].accuracyPercent, 100.0);
+    expect(stats[1].tier, 'moderate');
+    expect(stats[1].accuracyPercent, 0.0);
+    expect(stats[2].tier, 'hard');
+    expect(stats[2].attempted, 0);
+  });
+
+  test('Rich bilingual WB govt job alerts include qualification, vacancy & selection details', () {
+    expect(MockWbData.alerts, isNotEmpty);
+    for (final a in MockWbData.alerts) {
+      expect(a.titleBn, isNotEmpty);
+      expect(a.qualificationBn, isNotEmpty);
+      expect(a.vacanciesLabel, isNotEmpty);
+      expect(a.selectionBn, isNotEmpty);
+    }
   });
 }

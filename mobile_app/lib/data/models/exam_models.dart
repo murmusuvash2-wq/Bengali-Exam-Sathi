@@ -61,6 +61,24 @@ class ExamQuestion {
     required this.sourceTag,
   });
 
+  bool get isEnglishSubject {
+    final s = sectionName.toLowerCase();
+    return s.contains('english');
+  }
+
+  bool get isBengaliSubject {
+    final s = sectionName.toLowerCase();
+    return s.contains('bengali') || s.contains('বাংলা');
+  }
+
+  /// English subject papers are always shown in English (question & options),
+  /// Bengali L1 papers in Bengali, and bilingual papers respect user toggle.
+  StudyLanguage effectiveQuestionLanguage(StudyLanguage userLang) {
+    if (isEnglishSubject) return StudyLanguage.en;
+    if (isBengaliSubject) return StudyLanguage.bn;
+    return userLang;
+  }
+
   bool get isMathSubject {
     final s = sectionName.toLowerCase();
     final t = topic.toLowerCase();
@@ -191,22 +209,42 @@ class CurrentAffairCapsule {
 class WbExamAlert {
   final String id;
   final String body;
+  final String examSlug;
   final String title;
+  final String titleBn;
   final String statusBadge;
   final String summary;
+  final String summaryBn;
   final String deadlineLabel;
   final String examDateLabel;
   final String officialUrl;
+  final String qualificationEn;
+  final String qualificationBn;
+  final String vacanciesLabel;
+  final String ageLimitLabel;
+  final String feeLabel;
+  final String selectionEn;
+  final String selectionBn;
 
   const WbExamAlert({
     required this.id,
     required this.body,
+    this.examSlug = 'wbcs-prelims',
     required this.title,
+    this.titleBn = '',
     required this.statusBadge,
     required this.summary,
+    this.summaryBn = '',
     required this.deadlineLabel,
     required this.examDateLabel,
     required this.officialUrl,
+    this.qualificationEn = '',
+    this.qualificationBn = '',
+    this.vacanciesLabel = '',
+    this.ageLimitLabel = '',
+    this.feeLabel = '',
+    this.selectionEn = '',
+    this.selectionBn = '',
   });
 }
 
@@ -386,6 +424,53 @@ class TestAttemptResult {
       return MapEntry(sec, (passed / outcomes.length) * 100);
     });
   }
+
+  List<DifficultyBreakdownStat> get difficultyBreakdown {
+    final counts = <String, List<int>>{
+      'easy': [0, 0, 0],
+      'moderate': [0, 0, 0],
+      'hard': [0, 0, 0],
+    };
+    for (var i = 0; i < test.questions.length; i++) {
+      final q = test.questions[i];
+      final rawTier = q.difficulty.toLowerCase();
+      final tier = counts.containsKey(rawTier) ? rawTier : 'moderate';
+      counts[tier]![0]++;
+      final chosen = selectedAnswers[i];
+      if (chosen != null) {
+        counts[tier]![1]++;
+        if (chosen == q.correctIndex) counts[tier]![2]++;
+      }
+    }
+    return ['easy', 'moderate', 'hard']
+        .where((t) => counts[t]![0] > 0)
+        .map(
+          (t) => DifficultyBreakdownStat(
+            tier: t,
+            total: counts[t]![0],
+            attempted: counts[t]![1],
+            correct: counts[t]![2],
+          ),
+        )
+        .toList();
+  }
+}
+
+class DifficultyBreakdownStat {
+  final String tier;
+  final int total;
+  final int attempted;
+  final int correct;
+
+  const DifficultyBreakdownStat({
+    required this.tier,
+    required this.total,
+    required this.attempted,
+    required this.correct,
+  });
+
+  double get accuracyPercent =>
+      attempted == 0 ? 0.0 : (correct / attempted) * 100.0;
 }
 
 class LeaderboardEntry {
