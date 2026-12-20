@@ -309,12 +309,12 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
                                     onTap: () {
                                       final chosenText = (chosen != null &&
                                               chosen >= 0 &&
-                                              chosen < q.options.length)
-                                          ? '\nStudent marked: ${q.options[chosen].en}'
+                                              chosen < q.optionsEn.length)
+                                          ? '\nStudent marked: ${q.optionsEn[chosen]}'
                                           : '';
                                       final correctText = q.correctIndex >= 0 &&
-                                              q.correctIndex < q.options.length
-                                          ? '\nCorrect answer: ${q.options[q.correctIndex].en}'
+                                              q.correctIndex < q.optionsEn.length
+                                          ? '\nCorrect answer: ${q.optionsEn[q.correctIndex]}'
                                           : '';
                                       Navigator.push(
                                         context,
