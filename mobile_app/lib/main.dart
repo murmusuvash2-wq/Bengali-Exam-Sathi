@@ -38,9 +38,10 @@ class BengaliExamSathiApp extends StatelessWidget {
           value: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
             statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-            systemNavigationBarColor: isDark ? AppColors.darkBg : Colors.white,
+            systemNavigationBarColor:
+                isDark ? AppColors.darkCanvas : AppColors.purePaper,
             systemNavigationBarDividerColor:
-                isDark ? AppColors.darkBorder : AppColors.borderGray,
+                isDark ? AppColors.darkBorder : AppColors.whisperHairline,
             systemNavigationBarIconBrightness:
                 isDark ? Brightness.light : Brightness.dark,
             systemNavigationBarContrastEnforced: true,
