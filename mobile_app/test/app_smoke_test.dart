@@ -211,4 +211,15 @@ void main() {
     expect(loaded.questions, isNotEmpty);
     expect(loaded.copyWith(difficulty: 'hard').difficulty, 'hard');
   });
+
+  test('Window pagination state and dynamic exam preset list work safely offline', () {
+    final app = AppState.instance;
+    expect(app.exams.length, greaterThanOrEqualTo(6));
+    expect(app.hasMoreMocksFor('wbcs-prelims'), isFalse);
+    expect(app.isLoadingMoreMocks, isFalse);
+
+    app.setTestsFilter('wbcs-prelims');
+    expect(app.testsFilterSlug, 'wbcs-prelims');
+    app.setTestsFilter('all');
+  });
 }

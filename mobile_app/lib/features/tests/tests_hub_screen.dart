@@ -15,6 +15,29 @@ class TestsHubScreen extends StatefulWidget {
 }
 
 class _TestsHubScreenState extends State<TestsHubScreen> {
+  bool _showFullLockedQueue = false;
+
+  String _shortExamLabel(WbExamPreset e) {
+    switch (e.slug) {
+      case 'wbcs-prelims':
+        return 'WBCS';
+      case 'wbp-constable':
+        return 'WBP';
+      case 'wbpsc-food-si':
+        return 'Food SI';
+      case 'wb-primary-tet':
+        return 'Primary TET';
+      case 'wbpsc-clerkship':
+        return 'Clerkship';
+      case 'anm-gnm':
+        return 'ANM & GNM';
+      case 'wb-special-gk':
+        return 'WB GK';
+      default:
+        return e.titleEn;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppState.instance;
@@ -26,15 +49,18 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
         final selectedType = state.testsTypeFilter;
         final selectedDiff = state.testsDifficultyFilter;
 
+        final Map<String, String> dynamicExams = {
+          for (final e in state.exams) e.slug: _shortExamLabel(e),
+        };
+        for (final t in state.mockTests) {
+          dynamicExams.putIfAbsent(
+            t.examSlug,
+            () => t.badge.isNotEmpty ? t.badge : t.examSlug.toUpperCase(),
+          );
+        }
         final examFilters = [
           ('all', 'All WB'),
-          ('wbcs-prelims', 'WBCS'),
-          ('wbp-constable', 'WBP'),
-          ('wbpsc-food-si', 'Food SI'),
-          ('wb-primary-tet', 'Primary TET'),
-          ('wbpsc-clerkship', 'Clerkship'),
-          ('anm-gnm', 'ANM & GNM'),
-          ('wb-special-gk', 'WB GK'),
+          ...dynamicExams.entries.map((e) => (e.key, e.value)),
         ];
         final typeFilters = [
           ('all', 'All Types'),
@@ -56,13 +82,34 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
           return examOk && typeOk && diffOk;
         }).toList()
           ..sort((a, b) {
-            if (a.examSlug == b.examSlug &&
-                a.testType == 'full_mock' &&
-                b.testType == 'full_mock') {
-              return a.title.compareTo(b.title);
-            }
-            return 0;
+            final examCmp = a.examSlug.compareTo(b.examSlug);
+            if (examCmp != 0) return examCmp;
+            int typeRank(String t) => switch (t) {
+                  'daily_quiz' => 0,
+                  'full_mock' => 1,
+                  'pyp' => 2,
+                  _ => 3,
+                };
+            final typeCmp = typeRank(a.testType).compareTo(typeRank(b.testType));
+            if (typeCmp != 0) return typeCmp;
+            return a.title.compareTo(b.title);
           });
+
+        final activeAndReady = <MockTestSummary>[];
+        final nextLockedPreview = <MockTestSummary>[];
+        final deepLockedQueue = <MockTestSummary>[];
+        final seenLockedExam = <String>{};
+
+        for (final t in tests) {
+          if (!state.isTestLocked(t)) {
+            activeAndReady.add(t);
+          } else if (!seenLockedExam.contains(t.examSlug)) {
+            seenLockedExam.add(t.examSlug);
+            nextLockedPreview.add(t);
+          } else {
+            deepLockedQueue.add(t);
+          }
+        }
 
         final selectedPreset = selectedExam == 'all'
             ? null
@@ -73,9 +120,12 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
 
         return Scaffold(
           body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              children: [
+            child: RefreshIndicator(
+              onRefresh: () => state.refreshLiveContent(forceReload: true),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                children: [
                 Row(
                   children: [
                     const Icon(Icons.quiz_outlined),
@@ -331,10 +381,73 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                       ),
                     ),
                   )
-                else
-                  ...tests.map((test) => _TestSeriesCard(test: test)),
+                else ...[
+                  ...activeAndReady.map((test) => _TestSeriesCard(test: test)),
+                  ...nextLockedPreview.map((test) => _TestSeriesCard(test: test)),
+                  if (deepLockedQueue.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Card(
+                      child: ListTile(
+                        leading: Icon(
+                          _showFullLockedQueue
+                              ? Icons.expand_less_rounded
+                              : Icons.lock_clock_outlined,
+                          color: AppColors.amberFor(context),
+                        ),
+                        title: Text(
+                          state.tr(
+                            'পরবর্তী লকড মক সিরিজ (${deepLockedQueue.length}টি)',
+                            'Upcoming Locked Queue (${deepLockedQueue.length})',
+                          ),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        subtitle: Text(
+                          state.tr(
+                            'আগের মক শেষ হলেই ধাপে ধাপে আনলক হবে',
+                            'Unlocks sequentially as you finish earlier mocks',
+                          ),
+                        ),
+                        trailing: TextButton(
+                          onPressed: () => setState(
+                            () => _showFullLockedQueue = !_showFullLockedQueue,
+                          ),
+                          child: Text(_showFullLockedQueue ? 'Hide' : 'Show All'),
+                        ),
+                      ),
+                    ),
+                    if (_showFullLockedQueue) ...[
+                      const SizedBox(height: 8),
+                      ...deepLockedQueue.map((test) => _TestSeriesCard(test: test)),
+                    ],
+                  ],
+                  if (state.hasMoreMocksFor(selectedExam) ||
+                      state.isLoadingMoreMocks) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: state.isLoadingMoreMocks
+                            ? null
+                            : () => state.loadMoreMocksFor(selectedExam),
+                        icon: state.isLoadingMoreMocks
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.cloud_download_outlined, size: 18),
+                        label: Text(
+                          state.isLoadingMoreMocks
+                              ? 'Loading next mocks...'
+                              : 'Load More Mocks from Cloud →',
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ],
             ),
+          ),
           ),
         );
       },

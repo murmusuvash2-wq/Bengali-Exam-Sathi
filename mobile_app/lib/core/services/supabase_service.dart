@@ -38,6 +38,12 @@ class AppState extends ChangeNotifier {
   final List<TestAttemptResult> _attemptHistory = [];
   final Set<String> _downloadedPdfIds = {'pdf-1', 'pdf-3'};
   final Map<String, ExamQuestion> _questionCacheById = {};
+  final Map<String, String> _examIdBySlug = {};
+  final Map<String, String> _slugByExamId = {};
+  final Map<String, int> _fullMockOffsetBySlug = {};
+  final Map<String, bool> _hasMoreMocksBySlug = {};
+  bool _isLoadingMoreMocks = false;
+  static const int _fullMockPageSize = 20;
 
   List<WbExamPreset> _exams = MockWbData.examPresets;
   List<MockTestSummary> _mockTests = MockWbData.mockTests;
@@ -446,9 +452,106 @@ class AppState extends ChangeNotifier {
     return updated;
   }
 
-  /// Syncs live exams, mock test metadata, current affairs, alerts, and PDFs from Supabase.
+  bool get isLoadingMoreMocks => _isLoadingMoreMocks;
+  bool hasMoreMocksFor(String slug) => _hasMoreMocksBySlug[slug] ?? false;
+
+  MockTestSummary _parseMockRow(Map<String, dynamic> t, List<ExamQuestion> cachedQs) {
+    final testId = t['id'].toString();
+    final slug = _slugByExamId[t['exam_id']] ?? 'wbcs-prelims';
+    return MockTestSummary(
+      id: testId,
+      examSlug: slug,
+      badge: slug.toUpperCase(),
+      title: t['title_en'] as String? ?? 'WB Mock Test',
+      testType: t['test_type'] as String? ?? 'full_mock',
+      difficulty: t['difficulty'] as String? ?? 'moderate',
+      totalQuestions: (t['total_questions'] as num?)?.toInt() ?? 100,
+      totalMarks: (t['total_marks'] as num?)?.toInt() ??
+          (slug == 'anm-gnm' ? 115 : null),
+      durationMinutes: (t['duration_minutes'] as num?)?.toInt() ?? 90,
+      positiveMarks: (t['positive_marks'] as num?)?.toDouble() ?? 1.0,
+      negativeMarks: (t['negative_marks'] as num?)?.toDouble() ?? 0.25,
+      estimatedCutoff: (t['estimated_cutoff'] as num?)?.toDouble() ?? 60.0,
+      questions: cachedQs,
+    );
+  }
+
+  void _mergeSyncedTests(List<MockTestSummary> incoming, {bool replaceRemote = false}) {
+    if (incoming.isEmpty && !replaceRemote) return;
+    final Map<String, MockTestSummary> byId = {};
+    if (!replaceRemote) {
+      for (final existing in _mockTests) {
+        if (!existing.id.startsWith('mock-') &&
+            !existing.id.startsWith('pyp-') &&
+            !existing.id.startsWith('sprint-') &&
+            existing.id != 'wb-gk-pack') {
+          byId[existing.id] = existing;
+        }
+      }
+    }
+    for (final item in incoming) {
+      final prev = byId[item.id];
+      byId[item.id] = (prev != null && prev.questions.isNotEmpty && item.questions.isEmpty)
+          ? item.copyWith(questions: prev.questions)
+          : item;
+    }
+    final syncedList = byId.values.toList();
+    final seenTitles = syncedList.map((t) => t.title.toLowerCase()).toSet();
+    _mockTests = [
+      ...syncedList,
+      ...MockWbData.mockTests.where(
+        (m) => !seenTitles.contains(m.title.toLowerCase()),
+      ),
+    ];
+  }
+
+  /// Fetches the next window of `full_mock` metadata rows (20 per page) for [slug]
+  /// (`'all'` or an exam slug), so adding 60+ or 500+ mocks in Supabase scales cleanly.
+  Future<void> loadMoreMocksFor(String slug, {bool reset = false}) async {
+    if (!AppConfig.hasSupabase || _isLoadingMoreMocks) return;
+    final client = Supabase.instance.client;
+    if (!reset && _hasMoreMocksBySlug[slug] == false) return;
+
+    _isLoadingMoreMocks = true;
+    notifyListeners();
+    try {
+      final offset = reset ? 0 : (_fullMockOffsetBySlug[slug] ?? 0);
+      final examId = slug == 'all' ? null : _examIdBySlug[slug];
+      if (slug != 'all' && examId == null) return;
+
+      final existingById = {
+        for (final m in _mockTests) m.id: m.questions,
+      };
+      var query = client
+          .from('mock_tests')
+          .select()
+          .eq('is_published', true)
+          .eq('test_type', 'full_mock');
+      if (examId != null) {
+        query = query.eq('exam_id', examId);
+      }
+      final rows = await query
+          .order('title_en')
+          .range(offset, offset + _fullMockPageSize - 1);
+
+      final parsed = rows
+          .map((t) => _parseMockRow(t, existingById[t['id'].toString()] ?? const <ExamQuestion>[]))
+          .toList();
+
+      _fullMockOffsetBySlug[slug] = offset + rows.length;
+      _hasMoreMocksBySlug[slug] = rows.length >= _fullMockPageSize;
+      _mergeSyncedTests(parsed);
+    } catch (_) {
+      // Preserve offline/cached mocks silently
+    } finally {
+      _isLoadingMoreMocks = false;
+      notifyListeners();
+    }
+  }
+
+  /// Syncs live exams, initial mock test window, current affairs, alerts, and PDFs from Supabase.
   /// Mock questions load lazily per-test via [ensureTestQuestionsLoaded].
-  Future<void> refreshLiveContent() async {
+  Future<void> refreshLiveContent({bool forceReload = false}) async {
     if (!AppConfig.hasSupabase) return;
     final client = Supabase.instance.client;
 
@@ -460,11 +563,14 @@ class AppState extends ChangeNotifier {
           .order('sort_order');
 
       if (examRows.isNotEmpty) {
-        final Map<String, String> examIdToSlug = {};
+        _examIdBySlug.clear();
+        _slugByExamId.clear();
         final parsedExams = <WbExamPreset>[];
         for (final row in examRows) {
           final slug = row['slug'] as String;
-          examIdToSlug[row['id'] as String] = slug;
+          final examId = row['id'].toString();
+          _examIdBySlug[slug] = examId;
+          _slugByExamId[examId] = slug;
           final fallback = MockWbData.examPresets.firstWhere(
             (e) => e.slug == slug,
             orElse: () => MockWbData.examPresets.first,
@@ -486,50 +592,59 @@ class AppState extends ChangeNotifier {
         }
         _exams = parsedExams;
 
-        final testRows = await client
+        if (forceReload) {
+          _fullMockOffsetBySlug.clear();
+          _hasMoreMocksBySlug.clear();
+        }
+
+        final existingById = {
+          for (final m in _mockTests) m.id: m.questions,
+        };
+
+        // 1) Sync user's completed mock IDs first so we can jump straight to their unlocked frontier
+        final currentUser = client.auth.currentUser;
+        if (currentUser != null) {
+          try {
+            final attemptRows = await client
+                .from('test_attempts')
+                .select('mock_test_id')
+                .eq('user_id', currentUser.id)
+                .eq('status', 'submitted');
+            for (final row in attemptRows) {
+              final tid = row['mock_test_id']?.toString();
+              if (tid != null && tid.isNotEmpty) {
+                _completedTestIds.add(tid);
+              }
+            }
+          } catch (_) {}
+        }
+
+        // 2) Fetch lightweight non-full_mock items (PYPs, Daily Quiz, Sectionals)
+        final nonFullRows = await client
             .from('mock_tests')
             .select()
             .eq('is_published', true)
+            .neq('test_type', 'full_mock')
             .order('title_en')
-            .limit(500);
+            .limit(200);
+        final parsedNonFull = nonFullRows
+            .map((t) => _parseMockRow(t, existingById[t['id'].toString()] ?? const <ExamQuestion>[]))
+            .toList();
+        _mergeSyncedTests(parsedNonFull, replaceRemote: forceReload);
 
-        if (testRows.isNotEmpty) {
-          final existingById = {
-            for (final m in _mockTests) m.id: m.questions,
-          };
-          final syncedTests = <MockTestSummary>[];
-          for (final t in testRows) {
-            final testId = t['id'].toString();
-            final slug = examIdToSlug[t['exam_id']] ?? 'wbcs-prelims';
-            final cachedQs = existingById[testId] ?? const <ExamQuestion>[];
-            syncedTests.add(
-              MockTestSummary(
-                id: testId,
-                examSlug: slug,
-                badge: slug.toUpperCase(),
-                title: t['title_en'] as String? ?? 'WB Mock Test',
-                testType: t['test_type'] as String? ?? 'full_mock',
-                difficulty: t['difficulty'] as String? ?? 'moderate',
-                totalQuestions: (t['total_questions'] as num?)?.toInt() ?? 100,
-                totalMarks: (t['total_marks'] as num?)?.toInt() ??
-                    (slug == 'anm-gnm' ? 115 : null),
-                durationMinutes: (t['duration_minutes'] as num?)?.toInt() ?? 90,
-                positiveMarks: (t['positive_marks'] as num?)?.toDouble() ?? 1.0,
-                negativeMarks: (t['negative_marks'] as num?)?.toDouble() ?? 0.25,
-                estimatedCutoff: (t['estimated_cutoff'] as num?)?.toDouble() ?? 60.0,
-                questions: cachedQs,
-              ),
-            );
-          }
-          if (syncedTests.isNotEmpty) {
-            final seenTitles = syncedTests.map((t) => t.title.toLowerCase()).toSet();
-            _mockTests = [
-              ...syncedTests,
-              ...MockWbData.mockTests.where(
-                (m) => !seenTitles.contains(m.title.toLowerCase()),
-              ),
-            ];
-          }
+        // 3) Fetch active target exam's window & advance automatically if user already finished all loaded mocks
+        await loadMoreMocksFor(_selectedExamSlug, reset: forceReload || (_fullMockOffsetBySlug[_selectedExamSlug] ?? 0) == 0);
+        var safety = 0;
+        while (safety < 15 && hasMoreMocksFor(_selectedExamSlug)) {
+          final uncompleted = _mockTests
+              .where((m) => m.examSlug == _selectedExamSlug && m.testType == 'full_mock' && !_completedTestIds.contains(m.id))
+              .length;
+          if (uncompleted >= 2) break;
+          await loadMoreMocksFor(_selectedExamSlug);
+          safety++;
+        }
+        if (_testsFilterSlug != _selectedExamSlug) {
+          await loadMoreMocksFor(_testsFilterSlug, reset: forceReload || (_fullMockOffsetBySlug[_testsFilterSlug] ?? 0) == 0);
         }
       }
 
@@ -549,23 +664,6 @@ class AppState extends ChangeNotifier {
             bulletsBn: List<String>.from(ca['bullets_bn'] as List? ?? []),
           );
         }).toList();
-      }
-
-      final currentUser = client.auth.currentUser;
-      if (currentUser != null) {
-        try {
-          final attemptRows = await client
-              .from('test_attempts')
-              .select('mock_test_id')
-              .eq('user_id', currentUser.id)
-              .eq('status', 'submitted');
-          for (final row in attemptRows) {
-            final tid = row['mock_test_id']?.toString();
-            if (tid != null && tid.isNotEmpty) {
-              _completedTestIds.add(tid);
-            }
-          }
-        } catch (_) {}
       }
 
       final alertRows = await client
@@ -658,6 +756,21 @@ class AppState extends ChangeNotifier {
       jsonEncode(_topicStats.map((k, v) => MapEntry(k, v.toJson()))),
     );
     notifyListeners();
+
+    // Auto-prefetch next 20-mock window once user nears the end of currently loaded mocks for an exam
+    final loadedFullCount = _mockTests
+        .where((m) => m.examSlug == result.test.examSlug && m.testType == 'full_mock')
+        .length;
+    final completedFullCount = _mockTests
+        .where((m) =>
+            m.examSlug == result.test.examSlug &&
+            m.testType == 'full_mock' &&
+            _completedTestIds.contains(m.id))
+        .length;
+    if (loadedFullCount - completedFullCount <= 3 &&
+        hasMoreMocksFor(result.test.examSlug)) {
+      loadMoreMocksFor(result.test.examSlug);
+    }
 
     if (!AppConfig.hasSupabase) return;
     final user = Supabase.instance.client.auth.currentUser;
@@ -851,11 +964,17 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('target_exam', slug);
     notifyListeners();
+    if (AppConfig.hasSupabase && (_fullMockOffsetBySlug[slug] ?? 0) == 0) {
+      loadMoreMocksFor(slug, reset: true);
+    }
   }
 
   void setTestsFilter(String slug) {
     _testsFilterSlug = slug;
     notifyListeners();
+    if (AppConfig.hasSupabase && (_fullMockOffsetBySlug[slug] ?? 0) == 0) {
+      loadMoreMocksFor(slug, reset: true);
+    }
   }
 
   void setTestsTypeFilter(String type) {
