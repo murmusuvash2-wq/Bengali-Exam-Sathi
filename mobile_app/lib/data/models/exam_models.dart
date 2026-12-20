@@ -61,6 +61,25 @@ class ExamQuestion {
     required this.sourceTag,
   });
 
+  bool get isMathSubject {
+    final s = sectionName.toLowerCase();
+    final t = topic.toLowerCase();
+    return s.contains('math') ||
+        s.contains('arith') ||
+        s.contains('quant') ||
+        s.contains('mensuration') ||
+        t.contains('math') ||
+        t.contains('percentage') ||
+        t.contains('profit') ||
+        t.contains('ratio') ||
+        t.contains('time & work') ||
+        t.contains('train') ||
+        t.contains('interest') ||
+        t.contains('geometry') ||
+        t.contains('algebra') ||
+        t.contains('hcf');
+  }
+
   /// Converts raw database slugs like `general-studies` or `english-l2`
   /// into readable title labels across CBT chips, charts, and review cards.
   static String formatSectionLabel(String raw) {
@@ -456,7 +475,9 @@ class TopicPerfStat {
       return 'Impulsive Trap (<20s)';
     }
     if (avgSecondsPerQ >= 45 && accuracyPercent >= 65) {
-      return 'Slow • Needs Shortcut';
+      final lowerSec = sectionName.toLowerCase();
+      final isMath = lowerSec.contains('math') || lowerSec.contains('arith');
+      return isMath ? 'Slow • Needs Shortcut' : 'Slow • Speed Practice';
     }
     if (accuracyPercent < 60) return 'Concept Gap';
     if (avgSecondsPerQ <= 28 && accuracyPercent >= 75) return 'Fast & Strong';

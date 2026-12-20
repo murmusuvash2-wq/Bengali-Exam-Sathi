@@ -1032,7 +1032,15 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    state.tr('ব্যাখ্যা ও শর্টকাট', 'Solution & Concept'),
+                                    q.isMathSubject
+                                        ? state.tr(
+                                            'অঙ্কের শর্টকাট ও ব্যাখ্যা',
+                                            'Math Shortcut & Solution',
+                                          )
+                                        : state.tr(
+                                            'মূল ব্যাখ্যা ও তথ্য',
+                                            'Solution & Concept',
+                                          ),
                                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                                           color: AppColors.correctFor(context),
                                         ),

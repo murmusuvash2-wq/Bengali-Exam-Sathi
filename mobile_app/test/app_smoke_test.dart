@@ -337,4 +337,58 @@ void main() {
     expect(find.text('Submit Mock Test?'), findsNothing);
     expect(find.text(sample.questions.first.questionEn), findsOneWidget);
   });
+
+  test('ExamQuestion.isMathSubject enables shortcuts ONLY for math subjects', () {
+    const mathQ = ExamQuestion(
+      id: 'm1',
+      examSlug: 'wbpsc-food-si',
+      sectionName: 'Arithmetic',
+      topic: 'Percentage',
+      format: 'numerical',
+      difficulty: 'moderate',
+      questionBn: 'bn',
+      questionEn: 'en',
+      optionsBn: ['a', 'b', 'c', 'd'],
+      optionsEn: ['a', 'b', 'c', 'd'],
+      correctIndex: 0,
+      explanationBn: 'eb',
+      explanationEn: 'ee',
+      sourceTag: 'WB',
+    );
+    const gkQ = ExamQuestion(
+      id: 'g1',
+      examSlug: 'wbcs-prelims',
+      sectionName: 'History',
+      topic: 'Mughal Period',
+      format: 'mcq',
+      difficulty: 'moderate',
+      questionBn: 'bn',
+      questionEn: 'en',
+      optionsBn: ['a', 'b', 'c', 'd'],
+      optionsEn: ['a', 'b', 'c', 'd'],
+      correctIndex: 0,
+      explanationBn: 'eb',
+      explanationEn: 'ee',
+      sourceTag: 'WB',
+    );
+    const engQ = ExamQuestion(
+      id: 'e1',
+      examSlug: 'wbpsc-clerkship',
+      sectionName: 'English',
+      topic: 'Phrasal Verbs',
+      format: 'mcq',
+      difficulty: 'moderate',
+      questionBn: 'bn',
+      questionEn: 'en',
+      optionsBn: ['a', 'b', 'c', 'd'],
+      optionsEn: ['a', 'b', 'c', 'd'],
+      correctIndex: 0,
+      explanationBn: 'eb',
+      explanationEn: 'ee',
+      sourceTag: 'WB',
+    );
+    expect(mathQ.isMathSubject, isTrue);
+    expect(gkQ.isMathSubject, isFalse);
+    expect(engQ.isMathSubject, isFalse);
+  });
 }

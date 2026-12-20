@@ -17,6 +17,29 @@ class TestsHubScreen extends StatefulWidget {
 
 class _TestsHubScreenState extends State<TestsHubScreen> {
   bool _showFullLockedQueue = false;
+  String _sectionalSubject = 'all';
+
+  bool _matchesSubject(MockTestSummary t, String subjectKey) {
+    if (subjectKey == 'all') return true;
+    final title = '${t.title} ${t.badge}'.toLowerCase();
+    return switch (subjectKey) {
+      'gk' => title.contains('gk') ||
+          title.contains('general') ||
+          title.contains('history') ||
+          title.contains('geography') ||
+          title.contains('polity') ||
+          title.contains('current'),
+      'math' => title.contains('math') || title.contains('arithmetic'),
+      'english' => title.contains('english') || title.contains('grammar'),
+      'reasoning' => title.contains('reasoning') || title.contains('mental'),
+      'science' => title.contains('science') ||
+          title.contains('tet') ||
+          title.contains('cdp') ||
+          title.contains('evs') ||
+          title.contains('anm'),
+      _ => true,
+    };
+  }
 
   String _shortExamLabel(WbExamPreset e) {
     switch (e.slug) {
@@ -213,7 +236,9 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
           final examOk = selectedExam == 'all' || t.examSlug == selectedExam;
           final typeOk = selectedType == 'all' || t.testType == selectedType;
           final diffOk = selectedDiff == 'all' || t.difficulty == selectedDiff;
-          return examOk && typeOk && diffOk;
+          final subjOk = selectedType != 'sectional' ||
+              _matchesSubject(t, _sectionalSubject);
+          return examOk && typeOk && diffOk && subjOk;
         }).toList()
           ..sort((a, b) {
             final examCmp = a.examSlug.compareTo(b.examSlug);
@@ -411,6 +436,37 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                       }).toList(),
                     ),
                   ),
+
+                  // Subject filter pills when Sectional (25-Q Quick Tests) is selected
+                  if (selectedType == 'sectional') ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 38,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          ('all', 'All Subjects'),
+                          ('gk', 'GK & GS'),
+                          ('math', 'Math'),
+                          ('english', 'English'),
+                          ('reasoning', 'Reasoning'),
+                          ('science', 'Science & TET'),
+                        ].map((s) {
+                          final active = _sectionalSubject == s.$1;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              visualDensity: VisualDensity.compact,
+                              label: Text(s.$2),
+                              selected: active,
+                              onSelected: (_) =>
+                                  setState(() => _sectionalSubject = s.$1),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ],
 
                   // Optional slim active difficulty badge when filtered
                   if (selectedDiff != 'all') ...[

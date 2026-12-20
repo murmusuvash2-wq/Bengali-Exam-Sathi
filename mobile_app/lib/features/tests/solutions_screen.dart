@@ -304,7 +304,9 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
                                   ),
                                   const SizedBox(height: 14),
                                   TonalActionButton(
-                                    label: 'Explain Shortcut in AI Sathi',
+                                    label: q.isMathSubject
+                                        ? 'Explain Math Shortcut in AI Sathi'
+                                        : 'Explain Concept in AI Sathi',
                                     icon: Icons.auto_awesome_rounded,
                                     onTap: () {
                                       final chosenText = (chosen != null &&
@@ -316,12 +318,15 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
                                               q.correctIndex < q.optionsEn.length
                                           ? '\nCorrect answer: ${q.optionsEn[q.correctIndex]}'
                                           : '';
+                                      final instruction = q.isMathSubject
+                                          ? 'Solve this WB exam Math question step-by-step with the fastest exam-hall shortcut trick:'
+                                          : 'Explain the concept and verified facts behind this WB exam question clearly in Bengali & English (no memory tricks):';
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute<void>(
                                           builder: (_) => AiSathiScreen(
                                             initialPrompt:
-                                                'Explain this WB exam question clearly with a shortcut/memory trick:\n${q.questionEn}$correctText$chosenText',
+                                                '$instruction\n${q.questionEn}$correctText$chosenText',
                                           ),
                                         ),
                                       );

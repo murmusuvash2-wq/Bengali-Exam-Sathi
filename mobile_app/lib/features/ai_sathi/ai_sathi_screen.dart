@@ -40,9 +40,9 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
   final List<_ChatMessage> _messages = [
     const _ChatMessage(
       isUser: false,
-      tag: 'Shortcut Method',
+      tag: 'Sathi Mentor',
       text:
-          'নমস্কার! আমি আপনার Sathi Mentor। WBCS, WBP, Food SI, Clerkship, ANM & GNM বা Primary TET-এর যেকোনো অঙ্ক, রিজনিং, বাংলা-ইংরেজি বা জিকে প্রশ্ন জিজ্ঞাসা করুন — বাংলা ও ইংরেজিতে শর্টকাট সহ উত্তর পাবেন।',
+          'নমস্কার! আমি আপনার Sathi Mentor। WBCS, WBP, Food SI, Clerkship, ANM & GNM বা Primary TET-এর যেকোনো প্রশ্ন জিজ্ঞাসা করুন — অঙ্কের জন্য exam-hall শর্টকাট এবং GK, ইংরেজি, রিজনিং ও বিজ্ঞানের পরিষ্কার ও নির্ভুল ব্যাখ্যা পাবেন।',
     ),
   ];
 
@@ -117,7 +117,7 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
     final b64 = base64Encode(bytes);
     setState(() => _mode = 'photo');
     await _sendMessage(
-      'Solve this West Bengal exam question with shortcut steps in Bengali & English.',
+      'Solve this West Bengal exam question step-by-step in Bengali & English (use a shortcut formula only if it is a Mathematics problem; otherwise explain the core concept and facts).',
       imgB64: b64,
       mime: 'image/jpeg',
     );
