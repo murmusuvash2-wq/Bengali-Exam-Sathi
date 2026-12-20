@@ -81,47 +81,90 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
                         children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Q. ${qIndex + 1} • ${q.sectionName}',
-                                style: Theme.of(context).textTheme.labelLarge,
-                              ),
-                              const Spacer(),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: chosen == null
-                                      ? AppColors.indigoTintFor(context)
-                                      : chosen == q.correctIndex
-                                          ? AppColors.correctTintFor(context)
-                                          : AppColors.wrongTintFor(context),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  chosen == null
-                                      ? 'Skipped (0)'
-                                      : chosen == q.correctIndex
-                                          ? 'Correct (+${widget.result.test.positiveForQuestion(q)})'
-                                          : widget.result.test.negativeForQuestion(q) > 0
-                                              ? 'Wrong (-${widget.result.test.negativeForQuestion(q)})'
-                                              : 'Wrong (0 Neg)',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelMedium
-                                      ?.copyWith(
-                                        color: chosen == null
-                                            ? AppColors.mutedFor(context)
-                                            : chosen == q.correctIndex
-                                                ? AppColors.correctFor(context)
-                                                : AppColors.wrongFor(context),
+                          Builder(
+                            builder: (_) {
+                              final qSec = widget.result.timeForQuestion(qIndex);
+                              final speedBg = qSec >= 45
+                                  ? AppColors.saffronTintFor(context)
+                                  : (qSec > 0 && qSec <= 36)
+                                      ? AppColors.correctTintFor(context)
+                                      : AppColors.indigoTintFor(context);
+                              final speedFg = qSec >= 45
+                                  ? AppColors.amberFor(context)
+                                  : (qSec > 0 && qSec <= 36)
+                                      ? AppColors.correctFor(context)
+                                      : AppColors.mutedFor(context);
+                              return Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Q. ${qIndex + 1} • ${q.sectionName}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context).textTheme.labelLarge,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  if (qSec > 0) ...[
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
                                       ),
-                                ),
-                              ),
-                            ],
+                                      decoration: BoxDecoration(
+                                        color: speedBg,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.timer_outlined, size: 13, color: speedFg),
+                                          const SizedBox(width: 3),
+                                          Text(
+                                            '${qSec}s',
+                                            style: AppTheme.monoStyle(size: 11.5, color: speedFg),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: chosen == null
+                                          ? AppColors.indigoTintFor(context)
+                                          : chosen == q.correctIndex
+                                              ? AppColors.correctTintFor(context)
+                                              : AppColors.wrongTintFor(context),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      chosen == null
+                                          ? 'Skipped (0)'
+                                          : chosen == q.correctIndex
+                                              ? 'Correct (+${widget.result.test.positiveForQuestion(q)})'
+                                              : widget.result.test.negativeForQuestion(q) > 0
+                                                  ? 'Wrong (-${widget.result.test.negativeForQuestion(q)})'
+                                                  : 'Wrong (0 Neg)',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelMedium
+                                          ?.copyWith(
+                                            color: chosen == null
+                                                ? AppColors.mutedFor(context)
+                                                : chosen == q.correctIndex
+                                                    ? AppColors.correctFor(context)
+                                                    : AppColors.wrongFor(context),
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                           const SizedBox(height: 10),
                           Card(
@@ -260,25 +303,29 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
                                     bnStyle: Theme.of(context).textTheme.bodyLarge,
                                   ),
                                   const SizedBox(height: 14),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: OutlinedButton.icon(
-                                      onPressed: () {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute<void>(
-                                            builder: (_) => AiSathiScreen(
-                                              initialPrompt:
-                                                  'Explain this WB exam question clearly with a memory trick:\n${q.questionEn}',
-                                            ),
+                                  TonalActionButton(
+                                    label: 'Explain Shortcut in AI Sathi',
+                                    icon: Icons.auto_awesome_rounded,
+                                    onTap: () {
+                                      final chosenText = (chosen != null &&
+                                              chosen >= 0 &&
+                                              chosen < q.options.length)
+                                          ? '\nStudent marked: ${q.options[chosen].en}'
+                                          : '';
+                                      final correctText = q.correctIndex >= 0 &&
+                                              q.correctIndex < q.options.length
+                                          ? '\nCorrect answer: ${q.options[q.correctIndex].en}'
+                                          : '';
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => AiSathiScreen(
+                                            initialPrompt:
+                                                'Explain this WB exam question clearly with a shortcut/memory trick:\n${q.questionEn}$correctText$chosenText',
                                           ),
-                                        );
-                                      },
-                                      icon: const Icon(Icons.auto_awesome),
-                                      label: const Text(
-                                        'Get Step-by-Step Guide',
-                                      ),
-                                    ),
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ],
                               ),
@@ -295,21 +342,28 @@ class _SolutionsScreenState extends State<SolutionsScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
-                      onPressed: safePos > 0
-                          ? () => setState(() => _pos = safePos - 1)
-                          : null,
-                      child: const Text('< Previous'),
-                    ),
+                    child: safePos > 0
+                        ? TonalActionButton(
+                            label: 'Previous',
+                            icon: Icons.chevron_left_rounded,
+                            onTap: () => setState(() => _pos = safePos - 1),
+                          )
+                        : const OutlinedButton(
+                            onPressed: null,
+                            child: Text('First Q'),
+                          ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: ElevatedButton(
-                      onPressed: safePos < indices.length - 1
-                          ? () => setState(() => _pos = safePos + 1)
-                          : null,
-                      child: const Text('Next >'),
-                    ),
+                    child: safePos < indices.length - 1
+                        ? PrimaryCtaButton(
+                            label: 'Next Question →',
+                            onTap: () => setState(() => _pos = safePos + 1),
+                          )
+                        : const OutlinedButton(
+                            onPressed: null,
+                            child: Text('End of List'),
+                          ),
                   ),
                 ],
               ),

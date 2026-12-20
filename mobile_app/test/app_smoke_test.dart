@@ -222,4 +222,51 @@ void main() {
     expect(app.testsFilterSlug, 'wbcs-prelims');
     app.setTestsFilter('all');
   });
+
+  test('Official historical cutoff archive covers all 6 WB exam slugs', () {
+    final cutoffSlugs = MockWbData.historicalCutoffs.map((c) => c.examSlug).toSet();
+    expect(
+      cutoffSlugs.containsAll([
+        'wbcs-prelims',
+        'wbp-constable',
+        'wbpsc-food-si',
+        'wb-primary-tet',
+        'wbpsc-clerkship',
+        'anm-gnm',
+      ]),
+      isTrue,
+    );
+  });
+
+  test('ANM/GNM 115-mark cutoff percentage divides by maxScore, not question count', () {
+    final anm = MockWbData.mockTests.firstWhere((t) => t.examSlug == 'anm-gnm');
+    final result = TestAttemptResult(
+      test: anm,
+      selectedAnswers: const {},
+      markedForReview: const {},
+      timeSpentSeconds: 60,
+    );
+    final cutoffPercent = (result.test.estimatedCutoff / result.maxScore.clamp(1, 999)) * 100;
+    expect(result.maxScore, 115);
+    expect(cutoffPercent, closeTo((anm.estimatedCutoff / 115) * 100, 0.01));
+  });
+
+  test('AppState tracks offline cached test IDs and latest attempt per test', () async {
+    SharedPreferences.setMockInitialValues({});
+    final app = AppState.instance;
+    final sample = MockWbData.mockTests.first;
+    final loaded = await app.ensureTestQuestionsLoaded(sample);
+    expect(app.isTestCachedOffline(loaded.id), isTrue);
+
+    final attempt = TestAttemptResult(
+      test: loaded,
+      selectedAnswers: {0: loaded.questions[0].correctIndex},
+      markedForReview: const {},
+      timeSpentSeconds: 42,
+    );
+    app.saveTestAttempt(attempt);
+    final latest = app.latestAttemptFor(loaded.id);
+    expect(latest, isNotNull);
+    expect(latest!.timeSpentSeconds, 42);
+  });
 }

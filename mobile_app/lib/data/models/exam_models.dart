@@ -485,3 +485,27 @@ class TopicPerfStat {
         slowRightCount: (json['slowRightCount'] as num?)?.toInt() ?? 0,
       );
 }
+
+class ExamCutoffRecord {
+  final String examSlug;
+  final String examLabel;
+  final String year;
+  final int totalMarks;
+  final String genCutoff;
+  final String obcCutoff;
+  final String scCutoff;
+  final String stCutoff;
+  final String note;
+
+  const ExamCutoffRecord({
+    required this.examSlug,
+    required this.examLabel,
+    required this.year,
+    required this.totalMarks,
+    required this.genCutoff,
+    required this.obcCutoff,
+    required this.scCutoff,
+    required this.stCutoff,
+    required this.note,
+  });
+}

@@ -5,6 +5,7 @@ import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/exam_models.dart';
 import '../ai_sathi/ai_sathi_screen.dart';
+import '../shared/widgets.dart';
 import 'live_test_screen.dart';
 import 'solutions_screen.dart';
 
@@ -27,14 +28,10 @@ class ResultAnalyticsScreen extends StatelessWidget {
       }
     }
 
-    final preset = AppState.instance.exams.firstWhere(
-      (e) => e.slug == result.test.examSlug,
-      orElse: () => AppState.instance.activePreset,
-    );
-    final officialTotal = preset.totalQuestions.clamp(1, 999);
+    final maxPossible = result.maxScore.clamp(1, 999);
     final cutoffPercent =
-        (result.test.estimatedCutoff / officialTotal).clamp(0.0, 1.0);
-    final scorePercent = (result.score / result.maxScore.clamp(1, 999)) * 100;
+        (result.test.estimatedCutoff / maxPossible).clamp(0.0, 1.0);
+    final scorePercent = (result.score / maxPossible) * 100;
     final clearedDelta = scorePercent - (cutoffPercent * 100);
     final slowestIdx = result.slowestQuestionIndex;
     final slowestSec = slowestIdx != null ? result.timeForQuestion(slowestIdx) : 0;
@@ -220,6 +217,56 @@ class ResultAnalyticsScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Official pattern target: ${result.test.estimatedCutoff.toStringAsFixed(1)} / ${maxPossible} marks',
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => showCutoffArchiveSheet(
+                          context,
+                          focusExamSlug: result.test.examSlug,
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.indigoTintFor(context),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.leaderboard_outlined,
+                                size: 14,
+                                color: AppColors.primaryFor(context),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'WB Cutoffs',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium
+                                    ?.copyWith(
+                                      color: AppColors.primaryFor(context),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   if (slowestIdx != null && slowestSec > 0) ...[
                     const SizedBox(height: 6),
                     Text(
@@ -363,10 +410,15 @@ class ResultAnalyticsScreen extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: OutlinedButton(
-                  onPressed: wrongIndices.isEmpty
-                      ? null
-                      : () {
+                child: wrongIndices.isEmpty
+                    ? const OutlinedButton(
+                        onPressed: null,
+                        child: Text('0 Wrong'),
+                      )
+                    : TonalActionButton(
+                        label: 'Re-Attempt (${wrongIndices.length})',
+                        icon: Icons.replay_rounded,
+                        onTap: () {
                           Navigator.pushReplacement(
                             context,
                             MaterialPageRoute<void>(
@@ -377,13 +429,14 @@ class ResultAnalyticsScreen extends StatelessWidget {
                             ),
                           );
                         },
-                  child: Text('Re-Attempt Wrong (${wrongIndices.length})'),
-                ),
+                      ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: ElevatedButton(
-                  onPressed: () {
+                child: PrimaryCtaButton(
+                  label: 'View Solutions',
+                  icon: Icons.fact_check_outlined,
+                  onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute<void>(
@@ -391,7 +444,6 @@ class ResultAnalyticsScreen extends StatelessWidget {
                       ),
                     );
                   },
-                  child: const Text('View Solutions'),
                 ),
               ),
             ],

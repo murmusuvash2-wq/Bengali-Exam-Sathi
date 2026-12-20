@@ -196,6 +196,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
+                    const LanguageTogglePill(),
+                    const SizedBox(width: 4),
                     IconButton(
                       tooltip: 'WB Exam Alerts',
                       onPressed: () {
@@ -453,17 +455,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                               const SizedBox(height: 10),
-                              SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton(
-                                  onPressed: () {
-                                    state.setTestsFilter(state.selectedExamSlug);
-                                    widget.onSwitchTab(1);
-                                  },
-                                  child: Text(
-                                    state.tr('মক টেস্ট শুরু করুন →', 'Resume Practice →'),
-                                  ),
+                              PrimaryCtaButton(
+                                label: state.tr(
+                                  'মক টেস্ট শুরু করুন →',
+                                  'Resume Practice →',
                                 ),
+                                onTap: () {
+                                  state.setTestsFilter(state.selectedExamSlug);
+                                  widget.onSwitchTab(1);
+                                },
                               ),
                             ],
                           ),
@@ -474,12 +474,66 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 22),
 
-                // Daily Micro-Learning
+                // Target WB Exams Horizontal Switcher + Cutoff Quick Access
                 Row(
                   children: [
                     Expanded(
                       child: Text(
-                        state.tr('দৈনিক অনুশীলন', 'Daily Micro-Learning'),
+                        state.tr('পশ্চিমবঙ্গ সরকারি পরীক্ষা', 'Target WB Exams'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => showCutoffArchiveSheet(
+                        context,
+                        focusExamSlug: state.selectedExamSlug,
+                      ),
+                      icon: const Icon(Icons.analytics_outlined, size: 16),
+                      label: Text(state.tr('কাটঅফ', 'Cutoffs')),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        state.setTestsFilter('all');
+                        widget.onSwitchTab(1);
+                      },
+                      child: Text(state.tr('সব >', 'All >')),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 84,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: filteredPresets.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 10),
+                    itemBuilder: (context, index) {
+                      final exam = filteredPresets[index];
+                      return SizedBox(
+                        width: 196,
+                        child: _ExamGridTile(
+                          exam: exam,
+                          icon: _iconForExam(exam.slug),
+                          isSelected: exam.slug == state.selectedExamSlug,
+                          onTap: () {
+                            state.setSelectedExam(exam.slug, alsoFilterTests: true);
+                            widget.onSwitchTab(1);
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Unified 2x2 Quick Prep & Smart Study Grid
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        state.tr('দৈনিক অনুশীলন ও স্টাডি টুলস', 'Quick Prep & Study Tools'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleLarge,
@@ -519,56 +573,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 22),
-
-                // Target WB Exams Grid
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        state.tr('পশ্চিমবঙ্গ সরকারি পরীক্ষা', 'Target WB Exams'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton(
-                      onPressed: () {
-                        state.setTestsFilter('all');
-                        widget.onSwitchTab(1);
-                      },
-                      child: Text(state.tr('সব দেখুন >', 'See All >')),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: filteredPresets.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    mainAxisExtent: 104,
-                  ),
-                  itemBuilder: (context, index) {
-                    final exam = filteredPresets[index];
-                    return _ExamGridTile(
-                      exam: exam,
-                      icon: _iconForExam(exam.slug),
-                      isSelected: exam.slug == state.selectedExamSlug,
-                      onTap: () {
-                        state.setSelectedExam(exam.slug, alsoFilterTests: true);
-                        widget.onSwitchTab(1);
-                      },
-                    );
-                  },
-                ),
-                const SizedBox(height: 14),
-
-                // Smart Study Tools: Math Shortcuts & GK Pattern + Descriptive Guide
+                const SizedBox(height: 12),
                 IntrinsicHeight(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -782,12 +787,17 @@ class _MicroActionCard extends StatelessWidget {
               ),
               const Spacer(),
               const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: isPrimary
-                    ? ElevatedButton(onPressed: onTap, child: Text(buttonLabel))
-                    : OutlinedButton(onPressed: onTap, child: Text(buttonLabel)),
-              ),
+              isPrimary
+                  ? PrimaryCtaButton(
+                      label: buttonLabel,
+                      height: 40,
+                      onTap: onTap,
+                    )
+                  : TonalActionButton(
+                      label: buttonLabel,
+                      height: 40,
+                      onTap: onTap,
+                    ),
             ],
           ),
         ),

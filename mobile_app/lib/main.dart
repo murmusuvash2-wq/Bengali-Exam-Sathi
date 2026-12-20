@@ -275,6 +275,17 @@ class _AppLeftDrawer extends StatelessWidget {
             ),
             const Divider(),
             ListTile(
+              leading: const Icon(Icons.analytics_outlined),
+              title: Text(state.tr('বিগত বছরের কাটঅফ', 'WB Cutoff Archive')),
+              onTap: () {
+                Navigator.pop(context);
+                showCutoffArchiveSheet(
+                  context,
+                  focusExamSlug: state.selectedExamSlug,
+                );
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.notifications_none_rounded),
               title: Text(state.tr('চাকরির বিজ্ঞপ্তি', 'WB Exam Job Alerts')),
               onTap: () {

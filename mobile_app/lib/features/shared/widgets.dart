@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
+import '../../data/mock_wb_data.dart';
 import '../../data/models/exam_models.dart';
 
 class BrandLogoIcon extends StatelessWidget {
@@ -224,4 +225,308 @@ Route<T> smoothRoute<T>(Widget page) {
       );
     },
   );
+}
+
+/// Tactile Primary Gradient CTA with offset depth and sharp leading/trailing affordance.
+class PrimaryCtaButton extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onTap;
+  final bool warmAccent;
+  final double height;
+
+  const PrimaryCtaButton({
+    super.key,
+    required this.label,
+    this.icon,
+    this.onTap,
+    this.warmAccent = false,
+    this.height = 48,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    final colors = !enabled
+        ? [Colors.grey.shade400, Colors.grey.shade500]
+        : warmAccent
+            ? const [Color(0xFFD97706), Color(0xFFF59E0B)]
+            : const [Color(0xFF1E3A8A), Color(0xFF3355C4)];
+    final shadowColor = !enabled
+        ? Colors.transparent
+        : (warmAccent ? const Color(0xFFD97706) : AppColors.bengalIndigo)
+            .withValues(alpha: 0.24);
+
+    return TactileScaleTap(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        height: height,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: colors,
+          ),
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: enabled
+              ? [
+                  BoxShadow(
+                    color: shadowColor,
+                    offset: const Offset(0, 4),
+                    blurRadius: 12,
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 18, color: Colors.white),
+              const SizedBox(width: 6),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.1,
+                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Soft-tinted secondary action button (replaces drab grey outline boxes).
+class TonalActionButton extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onTap;
+  final Color? foregroundColor;
+  final Color? backgroundColor;
+  final double height;
+
+  const TonalActionButton({
+    super.key,
+    required this.label,
+    this.icon,
+    this.onTap,
+    this.foregroundColor,
+    this.backgroundColor,
+    this.height = 48,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = foregroundColor ?? AppColors.primaryFor(context);
+    final bg = backgroundColor ?? AppColors.indigoTintFor(context);
+    final enabled = onTap != null;
+
+    return TactileScaleTap(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Opacity(
+        opacity: enabled ? 1.0 : 0.45,
+        child: Container(
+          height: height,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 17, color: fg),
+                const SizedBox(width: 5),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: fg,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Official West Bengal Previous Year Category-Wise Cutoff Archive Sheet.
+Future<void> showCutoffArchiveSheet(
+  BuildContext context, {
+  String? focusExamSlug,
+}) async {
+  final records = [...MockWbData.historicalCutoffs];
+  if (focusExamSlug != null) {
+    records.sort((a, b) {
+      if (a.examSlug == focusExamSlug && b.examSlug != focusExamSlug) return -1;
+      if (b.examSlug == focusExamSlug && a.examSlug != focusExamSlug) return 1;
+      return 0;
+    });
+  }
+
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (ctx) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(ctx).height * 0.82,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.analytics_outlined,
+                    color: AppColors.primaryFor(ctx),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'WB Official Cutoff Archive',
+                      style: Theme.of(ctx).textTheme.titleLarge,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              Text(
+                'Category-wise qualifying trends (Gen / OBC / SC / ST)',
+                style: Theme.of(ctx).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: records.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (_, idx) {
+                    final r = records[idx];
+                    final isFocus = r.examSlug == focusExamSlug;
+                    return Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: isFocus
+                            ? AppColors.indigoTintFor(ctx)
+                            : Theme.of(ctx).cardTheme.color,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isFocus
+                              ? AppColors.primaryFor(ctx)
+                              : AppColors.borderFor(ctx),
+                          width: isFocus ? 1.4 : 1,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  r.examLabel,
+                                  style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.saffronTintFor(ctx),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  '${r.year} • /${r.totalMarks}',
+                                  style: AppTheme.monoStyle(
+                                    size: 11,
+                                    color: AppColors.amberFor(ctx),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              _CutoffPill(cat: 'GEN', val: r.genCutoff),
+                              _CutoffPill(cat: 'OBC', val: r.obcCutoff),
+                              _CutoffPill(cat: 'SC', val: r.scCutoff),
+                              _CutoffPill(cat: 'ST', val: r.stCutoff),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            r.note,
+                            style: Theme.of(ctx).textTheme.labelMedium,
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _CutoffPill extends StatelessWidget {
+  final String cat;
+  final String val;
+
+  const _CutoffPill({required this.cat, required this.val});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.borderFor(context)),
+      ),
+      child: Text(
+        '$cat: $val',
+        style: AppTheme.monoStyle(
+          size: 11,
+          color: AppColors.inkFor(context),
+        ),
+      ),
+    );
+  }
 }

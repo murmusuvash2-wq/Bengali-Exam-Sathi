@@ -263,6 +263,14 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
   }
 
   void _openPalette() {
+    final sectionOrder = <String>[];
+    for (final q in _questions) {
+      if (!sectionOrder.contains(q.sectionName)) {
+        sectionOrder.add(q.sectionName);
+      }
+    }
+    String selectedSection = 'all';
+
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -272,124 +280,171 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
         final notAnswered = _visited.where((i) => !_selectedAnswers.containsKey(i)).length;
         final notVisited = _questions.length - _visited.length;
 
-        return SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(ctx).size.height * 0.82,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Question Palette',
-                          style: Theme.of(ctx).textTheme.titleLarge,
-                        ),
-                      ),
-                      Text(
-                        _formatClock(_remainingSeconds),
-                        style: AppTheme.monoStyle(
-                          size: 13,
-                          color: AppColors.primaryFor(ctx),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Close Palette',
-                        onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _LegendPill(color: AppColors.correctFor(ctx), label: 'Answered ($answered)'),
-                      _LegendPill(color: AppColors.amberFor(ctx), label: 'Marked ($marked)'),
-                      _LegendPill(color: AppColors.wrongFor(ctx), label: 'Skipped ($notAnswered)'),
-                      _LegendPill(color: AppColors.mutedFor(ctx), label: 'Unvisited ($notVisited)'),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Flexible(
-                    child: GridView.builder(
-                      itemCount: _questions.length,
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 5,
-                        mainAxisSpacing: 8,
-                        crossAxisSpacing: 8,
-                        childAspectRatio: 1.3,
-                      ),
-                      itemBuilder: (_, idx) {
-                        final isCurrent = idx == _currentIndex;
-                        final isAnswered = _selectedAnswers.containsKey(idx);
-                        final isMarked = _markedForReview.contains(idx);
-                        final isVisited = _visited.contains(idx);
+        return StatefulBuilder(
+          builder: (modalCtx, setModalState) {
+            final visibleIndices = <int>[];
+            for (var i = 0; i < _questions.length; i++) {
+              if (selectedSection == 'all' ||
+                  _questions[i].sectionName == selectedSection) {
+                visibleIndices.add(i);
+              }
+            }
 
-                        Color bg = Theme.of(ctx).scaffoldBackgroundColor;
-                        Color fg = AppColors.inkFor(ctx);
-                        if (isMarked) {
-                          bg = AppColors.saffronTintFor(ctx);
-                          fg = AppColors.amberFor(ctx);
-                        } else if (isAnswered) {
-                          bg = AppColors.correctTintFor(ctx);
-                          fg = AppColors.correctFor(ctx);
-                        } else if (isVisited) {
-                          bg = AppColors.wrongTintFor(ctx);
-                          fg = AppColors.wrongFor(ctx);
-                        }
-
-                        return InkWell(
-                          onTap: () {
-                            Navigator.pop(ctx);
-                            _jumpTo(idx);
-                          },
-                          borderRadius: BorderRadius.circular(10),
-                          child: Container(
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: bg,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: isCurrent
-                                    ? AppColors.primaryFor(ctx)
-                                    : AppColors.borderFor(ctx),
-                                width: isCurrent ? 2 : 1,
-                              ),
-                            ),
+            return SafeArea(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(ctx).size.height * 0.85,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
                             child: Text(
-                              '${idx + 1}',
-                              style: AppTheme.monoStyle(
-                                size: 14,
-                                weight: FontWeight.w700,
-                                color: fg,
-                              ),
+                              'Question Palette',
+                              style: Theme.of(ctx).textTheme.titleLarge,
                             ),
                           ),
-                        );
-                      },
-                    ),
+                          Text(
+                            _formatClock(_remainingSeconds),
+                            style: AppTheme.monoStyle(
+                              size: 13,
+                              color: AppColors.primaryFor(ctx),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Close Palette',
+                            onPressed: () => Navigator.pop(ctx),
+                            icon: const Icon(Icons.close),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _LegendPill(color: AppColors.correctFor(ctx), label: 'Answered ($answered)'),
+                          _LegendPill(color: AppColors.amberFor(ctx), label: 'Marked ($marked)'),
+                          _LegendPill(color: AppColors.wrongFor(ctx), label: 'Skipped ($notAnswered)'),
+                          _LegendPill(color: AppColors.mutedFor(ctx), label: 'Unvisited ($notVisited)'),
+                        ],
+                      ),
+                      if (sectionOrder.length > 1) ...[
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 36,
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: ChoiceChip(
+                                  label: Text('All (${_questions.length})'),
+                                  selected: selectedSection == 'all',
+                                  onSelected: (_) =>
+                                      setModalState(() => selectedSection = 'all'),
+                                ),
+                              ),
+                              ...sectionOrder.map((sec) {
+                                final secCount = _questions
+                                    .where((q) => q.sectionName == sec)
+                                    .length;
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: ChoiceChip(
+                                    label: Text('$sec ($secCount)'),
+                                    selected: selectedSection == sec,
+                                    onSelected: (_) =>
+                                        setModalState(() => selectedSection = sec),
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      Flexible(
+                        child: GridView.builder(
+                          itemCount: visibleIndices.length,
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 5,
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                            childAspectRatio: 1.3,
+                          ),
+                          itemBuilder: (_, itemIdx) {
+                            final idx = visibleIndices[itemIdx];
+                            final isCurrent = idx == _currentIndex;
+                            final isAnswered = _selectedAnswers.containsKey(idx);
+                            final isMarked = _markedForReview.contains(idx);
+                            final isVisited = _visited.contains(idx);
+
+                            Color bg = Theme.of(ctx).scaffoldBackgroundColor;
+                            Color fg = AppColors.inkFor(ctx);
+                            if (isMarked) {
+                              bg = AppColors.saffronTintFor(ctx);
+                              fg = AppColors.amberFor(ctx);
+                            } else if (isAnswered) {
+                              bg = AppColors.correctTintFor(ctx);
+                              fg = AppColors.correctFor(ctx);
+                            } else if (isVisited) {
+                              bg = AppColors.wrongTintFor(ctx);
+                              fg = AppColors.wrongFor(ctx);
+                            }
+
+                            return InkWell(
+                              onTap: () {
+                                Navigator.pop(ctx);
+                                _jumpTo(idx);
+                              },
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: bg,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: isCurrent
+                                        ? AppColors.primaryFor(ctx)
+                                        : AppColors.borderFor(ctx),
+                                    width: isCurrent ? 2 : 1,
+                                  ),
+                                ),
+                                child: Text(
+                                  '${idx + 1}',
+                                  style: AppTheme.monoStyle(
+                                    size: 14,
+                                    weight: FontWeight.w700,
+                                    color: fg,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      PrimaryCtaButton(
+                        label:
+                            'Review & Submit (${_selectedAnswers.length}/${_questions.length})',
+                        warmAccent: true,
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _submitTest();
+                        },
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      _submitTest();
-                    },
-                    child: Text(
-                      'Review & Submit (${_selectedAnswers.length}/${_questions.length})',
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );
@@ -886,19 +941,37 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                   ),
                   child: Row(
                     children: [
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: _markedForReview.contains(_currentIndex)
-                              ? AppColors.saffronTintFor(context)
-                              : Colors.transparent,
-                          foregroundColor: AppColors.amberFor(context),
-                          side: BorderSide(
-                            color: _markedForReview.contains(_currentIndex)
-                                ? AppColors.amberFor(context)
-                                : AppColors.borderFor(context),
+                      Tooltip(
+                        message: 'Previous Question',
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: _currentIndex > 0
+                              ? () => _jumpTo(_currentIndex - 1)
+                              : null,
+                          child: Container(
+                            width: 42,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: _currentIndex > 0
+                                  ? AppColors.indigoTintFor(context)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.borderFor(context)),
+                            ),
+                            child: Icon(
+                              Icons.chevron_left_rounded,
+                              size: 24,
+                              color: _currentIndex > 0
+                                  ? AppColors.primaryFor(context)
+                                  : AppColors.mutedFor(context),
+                            ),
                           ),
                         ),
-                        onPressed: () {
+                      ),
+                      const SizedBox(width: 6),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () {
                           setState(() {
                             if (_markedForReview.contains(_currentIndex)) {
                               _markedForReview.remove(_currentIndex);
@@ -907,29 +980,84 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                             }
                           });
                         },
-                        icon: const Icon(Icons.flag_outlined, size: 18),
-                        label: const Text('Review'),
+                        child: Container(
+                          height: 44,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: _markedForReview.contains(_currentIndex)
+                                ? AppColors.saffronTintFor(context)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: _markedForReview.contains(_currentIndex)
+                                  ? AppColors.amberFor(context)
+                                  : AppColors.borderFor(context),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                _markedForReview.contains(_currentIndex)
+                                    ? Icons.flag_rounded
+                                    : Icons.flag_outlined,
+                                size: 17,
+                                color: AppColors.amberFor(context),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Review',
+                                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                      color: AppColors.amberFor(context),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: _selectedAnswers.containsKey(_currentIndex)
+                            ? () => setState(() => _selectedAnswers.remove(_currentIndex))
+                            : null,
+                        child: Container(
+                          height: 44,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: _selectedAnswers.containsKey(_currentIndex)
+                                ? AppColors.wrongTintFor(context)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            'Clear',
+                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: _selectedAnswers.containsKey(_currentIndex)
+                                      ? AppColors.wrongFor(context)
+                                      : AppColors.mutedFor(context),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 8),
-                      TextButton(
-                        onPressed: () {
-                          setState(() => _selectedAnswers.remove(_currentIndex));
-                        },
-                        child: const Text('Clear'),
-                      ),
-                      const Spacer(),
-                      ElevatedButton(
-                        onPressed: () {
-                          if (_currentIndex < _questions.length - 1) {
-                            _jumpTo(_currentIndex + 1);
-                          } else {
-                            _submitTest();
-                          }
-                        },
-                        child: Text(
-                          _currentIndex < _questions.length - 1
+                      Expanded(
+                        child: PrimaryCtaButton(
+                          label: _currentIndex < _questions.length - 1
                               ? 'Save & Next →'
                               : 'Finish Test',
+                          warmAccent: _currentIndex >= _questions.length - 1,
+                          height: 44,
+                          onTap: () {
+                            if (_currentIndex < _questions.length - 1) {
+                              _jumpTo(_currentIndex + 1);
+                            } else {
+                              _submitTest();
+                            }
+                          },
                         ),
                       ),
                     ],

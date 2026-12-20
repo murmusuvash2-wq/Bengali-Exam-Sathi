@@ -37,6 +37,7 @@ class AppState extends ChangeNotifier {
   final Map<String, TopicPerfStat> _topicStats = {};
   final List<TestAttemptResult> _attemptHistory = [];
   final Set<String> _downloadedPdfIds = {'pdf-1', 'pdf-3'};
+  final Set<String> _cachedTestIds = {};
   final Map<String, ExamQuestion> _questionCacheById = {};
   final Map<String, String> _examIdBySlug = {};
   final Map<String, String> _slugByExamId = {};
@@ -104,6 +105,18 @@ class AppState extends ChangeNotifier {
   List<StudyPdfItem> get pdfNotes => _pdfNotes;
 
   bool isTestCompleted(String testId) => _completedTestIds.contains(testId);
+  bool isTestCachedOffline(String testId) {
+    if (_cachedTestIds.contains(testId)) return true;
+    final found = _mockTests.where((m) => m.id == testId);
+    return found.isNotEmpty && found.first.questions.isNotEmpty;
+  }
+
+  TestAttemptResult? latestAttemptFor(String testId) {
+    for (final a in _attemptHistory) {
+      if (a.test.id == testId) return a;
+    }
+    return null;
+  }
 
   /// Sequential lock applies ONLY to Full Mocks (`testType == 'full_mock'`) per exam;
   /// PYQ sets, Sectional sprints, and Daily Current Affairs quizzes stay unlocked.
@@ -410,6 +423,7 @@ class AppState extends ChangeNotifier {
         }
 
         if (loaded.isNotEmpty) {
+          _cachedTestIds.add(test.id);
           await prefs.setString(
             cacheKey,
             jsonEncode(loaded.map(_questionToJson).toList()),
@@ -429,6 +443,7 @@ class AppState extends ChangeNotifier {
               .whereType<Map<String, dynamic>>()
               .map(_parseExamQuestion)
               .toList();
+          if (loaded.isNotEmpty) _cachedTestIds.add(test.id);
         } catch (_) {}
       }
     }
