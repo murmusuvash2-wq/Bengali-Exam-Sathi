@@ -54,6 +54,8 @@ class BengaliExamSathiApp extends StatelessWidget {
             darkTheme: AppTheme.dark(),
             themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
             home: const _RootGate(),
+            onUnknownRoute: (_) =>
+                MaterialPageRoute<void>(builder: (_) => const _RootGate()),
           ),
         );
       },

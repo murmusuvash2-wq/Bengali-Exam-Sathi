@@ -966,7 +966,7 @@ class AppState extends ChangeNotifier {
       existing = await Supabase.instance.client
           .from('profiles')
           .select(
-            'full_name, district, target_exam_slug, preferred_lang, daily_goal_qs, streak_days, total_xp',
+            'full_name, district, target_exam_slug, preferred_lang, daily_goal_qs, streak_days, total_xp, onboarding_completed',
           )
           .eq('id', user.id)
           .maybeSingle();
@@ -980,10 +980,9 @@ class AppState extends ChangeNotifier {
     final remoteGoal = (existing?['daily_goal_qs'] as num?)?.toInt();
     final remoteXp = (existing?['total_xp'] as num?)?.toInt() ?? 0;
     final remoteStreak = (existing?['streak_days'] as num?)?.toInt() ?? 0;
+    final remoteOnboarded = (existing?['onboarding_completed'] as bool?) ?? false;
 
-    if (existing != null &&
-        remoteName.isNotEmpty &&
-        remoteName != 'WB Aspirant') {
+    if (existing != null && remoteOnboarded) {
       _userName = remoteName;
       if (remoteDistrict.isNotEmpty) _userDistrict = remoteDistrict;
       if (remoteExam.isNotEmpty) _selectedExamSlug = remoteExam;
@@ -1110,6 +1109,7 @@ class AppState extends ChangeNotifier {
       final launched = await Supabase.instance.client.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: 'com.bengaliexamsathi.app://login-callback',
+        authScreenLaunchMode: LaunchMode.externalApplication,
       );
       if (!launched) {
         return 'Could not open Google Sign-In browser. Please check browser settings.';
@@ -1361,6 +1361,7 @@ class AppState extends ChangeNotifier {
             'daily_goal_qs': _dailyGoal,
             'total_xp': _totalXp,
             'streak_days': _streakDays,
+            if (markCompleted) 'onboarding_completed': true,
           });
         } catch (_) {
           // Keep local updates even if schema migration 004 hasn't run yet
