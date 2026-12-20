@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bengali_exam_sathi/core/services/supabase_service.dart';
+import 'package:bengali_exam_sathi/core/theme/theme.dart';
 import 'package:bengali_exam_sathi/data/mock_wb_data.dart';
 import 'package:bengali_exam_sathi/data/models/exam_models.dart';
 import 'package:bengali_exam_sathi/data/wb_pyq_bank.dart';
@@ -305,6 +306,7 @@ void main() {
     final sample = MockWbData.mockTests.firstWhere((t) => t.questions.length >= 2);
     await tester.pumpWidget(
       MaterialApp(
+        theme: AppTheme.light(),
         home: LiveTestScreen(test: sample),
       ),
     );

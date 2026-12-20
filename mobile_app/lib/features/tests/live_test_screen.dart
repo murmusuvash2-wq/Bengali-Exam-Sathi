@@ -858,7 +858,8 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                           final isCorrectOpt = optIdx == q.correctIndex;
                           final letter = String.fromCharCode(65 + optIdx);
 
-                          Color cardBg = Theme.of(context).cardTheme.color!;
+                          Color cardBg = Theme.of(context).cardTheme.color ??
+                              Theme.of(context).colorScheme.surface;
                           Color borderCol = AppColors.borderFor(context);
                           Color labelColor = AppColors.inkFor(context);
                           if (showReveal && isCorrectOpt) {
