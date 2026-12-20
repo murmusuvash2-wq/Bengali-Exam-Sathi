@@ -7,32 +7,6 @@ import '../ai_sathi/ai_sathi_screen.dart';
 import '../shared/widgets.dart';
 import '../tests/revision_hub_screen.dart';
 
-const List<String> _wbDistricts = [
-  'Alipurduar',
-  'Bankura',
-  'Birbhum',
-  'Cooch Behar',
-  'Dakshin Dinajpur',
-  'Darjeeling',
-  'Hooghly',
-  'Howrah',
-  'Jalpaiguri',
-  'Jhargram',
-  'Kalimpong',
-  'Kolkata',
-  'Malda',
-  'Murshidabad',
-  'Nadia',
-  'North 24 Parganas',
-  'Paschim Bardhaman',
-  'Paschim Medinipur',
-  'Purba Bardhaman',
-  'Purba Medinipur',
-  'Purulia',
-  'South 24 Parganas',
-  'Uttar Dinajpur',
-];
-
 class ProfileLeaderboardScreen extends StatefulWidget {
   /// 0 = Weekly Report Card, 1 = Leaderboard, 2 = My Profile
   final int initialTab;
@@ -65,7 +39,7 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
     );
     final state = AppState.instance;
     _nameController = TextEditingController(text: state.userName);
-    _draftDistrict = _wbDistricts.contains(state.userDistrict)
+    _draftDistrict = kWbDistricts.contains(state.userDistrict)
         ? state.userDistrict
         : 'Kolkata';
     _draftExamSlug = state.selectedExamSlug;
@@ -793,7 +767,7 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                     labelText: 'West Bengal District (জেলা)',
                     prefixIcon: Icon(Icons.location_on_outlined),
                   ),
-                  items: _wbDistricts
+                  items: kWbDistricts
                       .map((d) => DropdownMenuItem(value: d, child: Text(d)))
                       .toList(),
                   onChanged: (v) {

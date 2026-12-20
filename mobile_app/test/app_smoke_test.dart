@@ -8,6 +8,8 @@ import 'package:bengali_exam_sathi/core/theme/theme.dart';
 import 'package:bengali_exam_sathi/data/mock_wb_data.dart';
 import 'package:bengali_exam_sathi/data/models/exam_models.dart';
 import 'package:bengali_exam_sathi/data/wb_pyq_bank.dart';
+import 'package:bengali_exam_sathi/features/auth/login_screen.dart';
+import 'package:bengali_exam_sathi/features/auth/profile_setup_screen.dart';
 import 'package:bengali_exam_sathi/features/tests/live_test_screen.dart';
 
 void main() {
@@ -504,5 +506,73 @@ void main() {
     final laterRect = tester.getRect(find.text('Later'));
     expect(updateRect.bottom, lessThanOrEqualTo(732.0));
     expect(laterRect.bottom, lessThanOrEqualTo(732.0));
+  });
+
+  testWidgets('LoginScreen preserves Google & Guest options; Guest bypasses profile gate', (tester) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({});
+    await AppState.instance.signOut();
+
+    bool authenticated = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: LoginScreen(onAuthenticated: () => authenticated = true),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Continue with Google'), findsOneWidget);
+    final guestBtn = find.text('Explore as Guest (Offline Sync Later)');
+    expect(guestBtn, findsOneWidget);
+
+    await tester.ensureVisible(guestBtn);
+    await tester.tap(guestBtn);
+    await tester.pump();
+
+    expect(authenticated, isTrue);
+    expect(AppState.instance.isGuest, isTrue);
+    expect(AppState.instance.isLoggedIn, isTrue);
+    expect(AppState.instance.needsProfileSetup, isFalse);
+    await AppState.instance.signOut();
+  });
+
+  testWidgets('ProfileSetupScreen saves user profile above 48dp Android 3-button nav bar', (tester) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({});
+    await AppState.instance.signOut();
+
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.viewPadding = const FakeViewPadding(bottom: 48.0);
+    tester.view.padding = FakeViewPadding.zero;
+    addTearDown(() async {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      tester.view.resetViewPadding();
+      tester.view.resetPadding();
+      await AppState.instance.signOut();
+    });
+
+    bool completed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: ProfileSetupScreen(onCompleted: () => completed = true),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final saveBtn = find.text('প্রোফাইল সেভ করে হোমে যান →');
+    expect(saveBtn, findsOneWidget);
+    expect(tester.getRect(saveBtn).bottom, lessThanOrEqualTo(732.0));
+
+    await tester.enterText(find.byType(TextField).first, 'Suvash Murmu');
+    await tester.tap(saveBtn);
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(completed, isTrue);
+    expect(AppState.instance.userName, 'Suvash Murmu');
+    expect(AppState.instance.profileCompleted, isTrue);
   });
 }

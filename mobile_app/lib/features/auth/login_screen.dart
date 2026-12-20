@@ -90,6 +90,8 @@ class _LoginScreenState extends State<LoginScreen> {
       _showSnack(err);
     } else if (AppState.instance.isLoggedIn) {
       widget.onAuthenticated();
+    } else {
+      _showSnack('Complete Google Sign-In in the browser to continue.');
     }
   }
 

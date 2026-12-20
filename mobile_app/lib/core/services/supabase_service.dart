@@ -17,6 +17,8 @@ class AppState extends ChangeNotifier {
   bool _initialized = false;
   bool _checkedUpdateThisSession = false;
   bool _isGuest = false;
+  bool _profileCompleted = false;
+  StreamSubscription<AuthState>? _authSub;
   bool _darkMode = false;
   StudyLanguage _language = StudyLanguage.bn;
   String _selectedExamSlug = 'wbcs-prelims';
@@ -56,10 +58,15 @@ class AppState extends ChangeNotifier {
   bool get initialized => _initialized;
   bool get checkedUpdateThisSession => _checkedUpdateThisSession;
   bool get isGuest => _isGuest;
+  bool get profileCompleted => _profileCompleted;
   bool get isLoggedIn =>
       _isGuest ||
       (AppConfig.hasSupabase &&
           Supabase.instance.client.auth.currentUser != null);
+  bool get needsProfileSetup => !_isGuest && isLoggedIn && !_profileCompleted;
+  String? get currentUserEmail => AppConfig.hasSupabase
+      ? Supabase.instance.client.auth.currentUser?.email
+      : null;
   bool get darkMode => _darkMode;
   StudyLanguage get language => _language;
   String get selectedExamSlug => _selectedExamSlug;
@@ -296,6 +303,7 @@ class AppState extends ChangeNotifier {
     _darkMode = prefs.getBool('dark_mode') ?? false;
     _selectedExamSlug = prefs.getString('target_exam') ?? 'wbcs-prelims';
     _isGuest = prefs.getBool('is_guest') ?? false;
+    _profileCompleted = prefs.getBool('profile_completed') ?? false;
     final langIdx = prefs.getInt('study_lang_v2') ?? StudyLanguage.bn.index;
     _language = StudyLanguage.values[langIdx.clamp(0, 2)];
     _streakDays = prefs.getInt('streak_days') ?? 12;
@@ -339,9 +347,27 @@ class AppState extends ChangeNotifier {
     notifyListeners();
 
     if (AppConfig.hasSupabase) {
+      _attachAuthListener();
+      if (Supabase.instance.client.auth.currentUser != null) {
+        unawaited(_syncLocalProgressAfterLogin(refreshCatalog: false));
+      }
       // Sync live Supabase catalog in background so startup opens immediately.
       unawaited(refreshLiveContent());
     }
+  }
+
+  void _attachAuthListener() {
+    _authSub?.cancel();
+    _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+      final event = data.event;
+      if (event == AuthChangeEvent.signedIn && data.session != null) {
+        _isGuest = false;
+        unawaited(_syncLocalProgressAfterLogin());
+      } else if (event == AuthChangeEvent.signedOut) {
+        _isGuest = false;
+        notifyListeners();
+      }
+    });
   }
 
   ExamQuestion _parseExamQuestion(Map<String, dynamic> q) {
@@ -924,35 +950,90 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _syncLocalProgressAfterLogin({String? fallbackName}) async {
+  Future<void> _syncLocalProgressAfterLogin({
+    String? fallbackName,
+    bool refreshCatalog = true,
+  }) async {
     if (!AppConfig.hasSupabase) return;
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
-    if (fallbackName != null && fallbackName.trim().isNotEmpty) {
-      _userName = fallbackName.trim();
-    } else if (_userName == 'WB Aspirant') {
-      final metaName = user.userMetadata?['full_name'] as String?;
-      if (metaName != null && metaName.trim().isNotEmpty) {
-        _userName = metaName.trim();
-      } else if (user.email != null && user.email!.contains('@')) {
-        _userName = user.email!.split('@').first;
-      }
-    }
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('is_guest', false);
-    await prefs.setString('user_name', _userName);
+
+    Map<String, dynamic>? existing;
     try {
-      await Supabase.instance.client.from('profiles').upsert({
-        'id': user.id,
-        'full_name': _userName,
-        'district': _userDistrict,
-        'target_exam_slug': _selectedExamSlug,
-        'daily_goal_qs': _dailyGoal,
-        'total_xp': _totalXp,
-        'streak_days': _streakDays,
-      });
+      existing = await Supabase.instance.client
+          .from('profiles')
+          .select(
+            'full_name, district, target_exam_slug, preferred_lang, daily_goal_qs, streak_days, total_xp',
+          )
+          .eq('id', user.id)
+          .maybeSingle();
     } catch (_) {}
-    await refreshLiveContent();
+
+    final remoteName = (existing?['full_name'] as String?)?.trim() ?? '';
+    final remoteDistrict = (existing?['district'] as String?)?.trim() ?? '';
+    final remoteExam =
+        (existing?['target_exam_slug'] as String?)?.trim() ?? '';
+    final remoteLang = (existing?['preferred_lang'] as String?)?.trim() ?? '';
+    final remoteGoal = (existing?['daily_goal_qs'] as num?)?.toInt();
+    final remoteXp = (existing?['total_xp'] as num?)?.toInt() ?? 0;
+    final remoteStreak = (existing?['streak_days'] as num?)?.toInt() ?? 0;
+
+    if (existing != null &&
+        remoteName.isNotEmpty &&
+        remoteName != 'WB Aspirant') {
+      _userName = remoteName;
+      if (remoteDistrict.isNotEmpty) _userDistrict = remoteDistrict;
+      if (remoteExam.isNotEmpty) _selectedExamSlug = remoteExam;
+      if (remoteGoal != null && remoteGoal >= 5) _dailyGoal = remoteGoal;
+      if (remoteXp > _totalXp) _totalXp = remoteXp;
+      if (remoteStreak > _streakDays) _streakDays = remoteStreak;
+      if (remoteLang == 'en') {
+        _language = StudyLanguage.en;
+      } else if (remoteLang == 'bn') {
+        _language = StudyLanguage.bn;
+      }
+      _profileCompleted = true;
+      await prefs.setBool('profile_completed', true);
+      await prefs.setString('user_name', _userName);
+      await prefs.setString('user_district', _userDistrict);
+      await prefs.setString('target_exam', _selectedExamSlug);
+      await prefs.setInt('daily_goal', _dailyGoal);
+      await prefs.setInt('study_lang_v2', _language.index);
+    } else {
+      if (fallbackName != null && fallbackName.trim().isNotEmpty) {
+        _userName = fallbackName.trim();
+      } else if (_userName == 'WB Aspirant') {
+        final metaName =
+            (user.userMetadata?['full_name'] as String?) ??
+            (user.userMetadata?['name'] as String?);
+        if (metaName != null && metaName.trim().isNotEmpty) {
+          _userName = metaName.trim();
+        } else if (user.email != null && user.email!.contains('@')) {
+          _userName = user.email!.split('@').first;
+        }
+      }
+      await prefs.setString('user_name', _userName);
+      try {
+        await Supabase.instance.client.from('profiles').upsert({
+          'id': user.id,
+          'full_name': _userName,
+          'district': _userDistrict,
+          'target_exam_slug': _selectedExamSlug,
+          'preferred_lang': _language == StudyLanguage.en ? 'en' : 'bn',
+          'daily_goal_qs': _dailyGoal,
+          'total_xp': _totalXp,
+          'streak_days': _streakDays,
+        });
+      } catch (_) {}
+    }
+
+    notifyListeners();
+    if (refreshCatalog) {
+      await refreshLiveContent();
+    }
   }
 
   Future<String?> signInWithEmail(String email, String password) async {
@@ -1026,13 +1107,13 @@ class AppState extends ChangeNotifier {
       return null;
     }
     try {
-      await Supabase.instance.client.auth.signInWithOAuth(
+      final launched = await Supabase.instance.client.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: 'com.bengaliexamsathi.app://login-callback',
       );
-      _isGuest = false;
-      await _syncLocalProgressAfterLogin();
-      notifyListeners();
+      if (!launched) {
+        return 'Could not open Google Sign-In browser. Please check browser settings.';
+      }
       return null;
     } catch (e) {
       return e.toString();
@@ -1041,8 +1122,10 @@ class AppState extends ChangeNotifier {
 
   Future<void> signOut() async {
     _isGuest = false;
+    _profileCompleted = false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('is_guest', false);
+    await prefs.setBool('profile_completed', false);
     if (AppConfig.hasSupabase) {
       await Supabase.instance.client.auth.signOut();
     }
@@ -1232,6 +1315,8 @@ class AppState extends ChangeNotifier {
     String? district,
     String? targetExamSlug,
     int? dailyGoal,
+    StudyLanguage? language,
+    bool markCompleted = true,
   }) async {
     if (name != null && name.trim().isNotEmpty) {
       _userName = name.trim();
@@ -1245,6 +1330,12 @@ class AppState extends ChangeNotifier {
     if (dailyGoal != null && dailyGoal >= 5) {
       _dailyGoal = dailyGoal;
     }
+    if (language != null) {
+      _language = language;
+    }
+    if (markCompleted) {
+      _profileCompleted = true;
+    }
     notifyListeners();
 
     final prefs = await SharedPreferences.getInstance();
@@ -1252,6 +1343,10 @@ class AppState extends ChangeNotifier {
     await prefs.setString('user_district', _userDistrict);
     await prefs.setString('target_exam', _selectedExamSlug);
     await prefs.setInt('daily_goal', _dailyGoal);
+    await prefs.setInt('study_lang_v2', _language.index);
+    if (markCompleted) {
+      await prefs.setBool('profile_completed', true);
+    }
 
     if (AppConfig.hasSupabase) {
       final user = Supabase.instance.client.auth.currentUser;
@@ -1262,6 +1357,7 @@ class AppState extends ChangeNotifier {
             'full_name': _userName,
             'district': _userDistrict,
             'target_exam_slug': _selectedExamSlug,
+            'preferred_lang': _language == StudyLanguage.en ? 'en' : 'bn',
             'daily_goal_qs': _dailyGoal,
             'total_xp': _totalXp,
             'streak_days': _streakDays,

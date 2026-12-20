@@ -58,6 +58,17 @@ def write_flavor_manifests() -> None:
             content,
             count=1,
         )
+        if 'android:scheme="com.bengaliexamsathi.app"' not in content and "</activity>" in content:
+            oauth_intent = """            <intent-filter android:label="Supabase Google OAuth">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="com.bengaliexamsathi.app"
+                    android:host="login-callback" />
+            </intent-filter>
+        </activity>"""
+            content = content.replace("</activity>", oauth_intent, 1)
         main_manifest.write_text(content, encoding="utf-8")
 
     github_manifest = APP_DIR / "src" / "github" / "AndroidManifest.xml"

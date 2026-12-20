@@ -1,5 +1,31 @@
 enum StudyLanguage { bn, en, both }
 
+const List<String> kWbDistricts = [
+  'Alipurduar',
+  'Bankura',
+  'Birbhum',
+  'Cooch Behar',
+  'Dakshin Dinajpur',
+  'Darjeeling',
+  'Hooghly',
+  'Howrah',
+  'Jalpaiguri',
+  'Jhargram',
+  'Kalimpong',
+  'Kolkata',
+  'Malda',
+  'Murshidabad',
+  'Nadia',
+  'North 24 Parganas',
+  'Paschim Bardhaman',
+  'Paschim Medinipur',
+  'Purba Bardhaman',
+  'Purba Medinipur',
+  'Purulia',
+  'South 24 Parganas',
+  'Uttar Dinajpur',
+];
+
 class WbExamPreset {
   final String slug;
   final String titleEn;

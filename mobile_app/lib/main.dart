@@ -8,6 +8,7 @@ import 'features/ai_sathi/ai_sathi_screen.dart';
 import 'features/alerts/settings_screen.dart';
 import 'features/alerts/wb_alerts_screen.dart';
 import 'features/auth/login_screen.dart';
+import 'features/auth/profile_setup_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/profile/profile_leaderboard_screen.dart';
 import 'features/shared/widgets.dart';
@@ -79,8 +80,12 @@ class _RootGateState extends State<_RootGate> {
     return ListenableBuilder(
       listenable: AppState.instance,
       builder: (context, _) {
-        if (!AppState.instance.isLoggedIn) {
+        final state = AppState.instance;
+        if (!state.isLoggedIn) {
           return LoginScreen(onAuthenticated: () => setState(() {}));
+        }
+        if (state.needsProfileSetup) {
+          return ProfileSetupScreen(onCompleted: () => setState(() {}));
         }
         return const _MainShell();
       },
