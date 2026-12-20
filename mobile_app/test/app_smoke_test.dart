@@ -497,7 +497,8 @@ void main() {
 
     // 2. Open Update Available modal and confirm Later / Update Now clear 48dp 3-button nav bar
     await tester.tap(find.text('TriggerUpdate'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Update Now'), findsOneWidget);
     final updateRect = tester.getRect(find.text('Update Now'));
     final laterRect = tester.getRect(find.text('Later'));
