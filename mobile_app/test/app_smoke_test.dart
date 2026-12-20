@@ -541,6 +541,7 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
     SharedPreferences.setMockInitialValues({});
     await AppState.instance.signOut();
+    await AppState.instance.setLanguage(StudyLanguage.bn);
 
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1.0;

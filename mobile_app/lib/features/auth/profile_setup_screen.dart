@@ -183,12 +183,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
                       initialValue: _district,
+                      isExpanded: true,
                       decoration: const InputDecoration(
                         prefixIcon: Icon(Icons.location_on_outlined),
                       ),
                       items: kWbDistricts
                           .map(
-                            (d) => DropdownMenuItem(value: d, child: Text(d)),
+                            (d) => DropdownMenuItem(
+                              value: d,
+                              child: Text(d, overflow: TextOverflow.ellipsis),
+                            ),
                           )
                           .toList(),
                       onChanged: (v) {
@@ -204,6 +208,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
                       initialValue: _examSlug,
+                      isExpanded: true,
                       decoration: const InputDecoration(
                         prefixIcon: Icon(Icons.flag_outlined),
                       ),
@@ -211,7 +216,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                           .map(
                             (e) => DropdownMenuItem(
                               value: e.slug,
-                              child: Text(isEn ? e.titleEn : e.titleBn),
+                              child: Text(
+                                isEn ? e.titleEn : e.titleBn,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           )
                           .toList(),

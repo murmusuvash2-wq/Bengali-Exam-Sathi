@@ -763,12 +763,16 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _draftDistrict,
+                  isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'West Bengal District (জেলা)',
                     prefixIcon: Icon(Icons.location_on_outlined),
                   ),
                   items: kWbDistricts
-                      .map((d) => DropdownMenuItem(value: d, child: Text(d)))
+                      .map((d) => DropdownMenuItem(
+                            value: d,
+                            child: Text(d, overflow: TextOverflow.ellipsis),
+                          ))
                       .toList(),
                   onChanged: (v) {
                     if (v != null) setState(() => _draftDistrict = v);
@@ -777,6 +781,7 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _draftExamSlug,
+                  isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Primary Target Exam',
                     prefixIcon: Icon(Icons.flag_outlined),
@@ -785,7 +790,7 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                       .map(
                         (e) => DropdownMenuItem(
                           value: e.slug,
-                          child: Text(e.titleEn),
+                          child: Text(e.titleEn, overflow: TextOverflow.ellipsis),
                         ),
                       )
                       .toList(),
