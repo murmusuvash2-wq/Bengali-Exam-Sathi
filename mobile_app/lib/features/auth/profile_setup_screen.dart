@@ -282,25 +282,27 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         ),
       ),
       bottomNavigationBar: SafeBottomBar(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-        child: SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: _saving ? null : _saveAndContinue,
-            child: _saving
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+          child: SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _saving ? null : _saveAndContinue,
+              child: _saving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(
+                      isEn
+                          ? 'Save Profile & Go to Home →'
+                          : 'প্রোফাইল সেভ করে হোমে যান →',
                     ),
-                  )
-                : Text(
-                    isEn
-                        ? 'Save Profile & Go to Home →'
-                        : 'প্রোফাইল সেভ করে হোমে যান →',
-                  ),
+            ),
           ),
         ),
       ),
