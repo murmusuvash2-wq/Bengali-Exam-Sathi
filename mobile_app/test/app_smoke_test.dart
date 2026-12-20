@@ -238,7 +238,7 @@ void main() {
     );
   });
 
-  test('ANM/GNM 115-mark cutoff percentage divides by maxScore, not question count', () {
+  test('ANM/GNM 115-mark cutoff percentage divides by effectiveTotalMarks, not question count', () {
     final anm = MockWbData.mockTests.firstWhere((t) => t.examSlug == 'anm-gnm');
     final result = TestAttemptResult(
       test: anm,
@@ -246,8 +246,9 @@ void main() {
       markedForReview: const {},
       timeSpentSeconds: 60,
     );
-    final cutoffPercent = (result.test.estimatedCutoff / result.maxScore.clamp(1, 999)) * 100;
-    expect(result.maxScore, 115);
+    final cutoffPercent =
+        (result.test.estimatedCutoff / result.test.effectiveTotalMarks.clamp(1, 999)) * 100;
+    expect(result.test.effectiveTotalMarks, 115);
     expect(cutoffPercent, closeTo((anm.estimatedCutoff / 115) * 100, 0.01));
   });
 

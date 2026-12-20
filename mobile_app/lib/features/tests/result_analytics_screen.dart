@@ -28,8 +28,9 @@ class ResultAnalyticsScreen extends StatelessWidget {
     }
 
     final maxPossible = result.maxScore.clamp(1, 999);
+    final officialMaxMarks = result.test.effectiveTotalMarks.clamp(1, 999);
     final cutoffPercent =
-        (result.test.estimatedCutoff / maxPossible).clamp(0.0, 1.0);
+        (result.test.estimatedCutoff / officialMaxMarks).clamp(0.0, 1.0);
     final scorePercent = (result.score / maxPossible) * 100;
     final clearedDelta = scorePercent - (cutoffPercent * 100);
     final slowestIdx = result.slowestQuestionIndex;
@@ -221,7 +222,7 @@ class ResultAnalyticsScreen extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Official pattern target: ${result.test.estimatedCutoff.toStringAsFixed(1)} / $maxPossible marks',
+                          'Official pattern target: ${result.test.estimatedCutoff.toStringAsFixed(1)} / $officialMaxMarks marks',
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
                       ),
