@@ -1,7 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/exam_models.dart';
 import '../ai_sathi/ai_sathi_screen.dart';
