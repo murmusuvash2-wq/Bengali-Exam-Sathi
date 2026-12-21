@@ -283,6 +283,7 @@ class PrimaryCtaButton extends StatelessWidget {
               : null,
         ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
@@ -346,6 +347,7 @@ class TonalActionButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
