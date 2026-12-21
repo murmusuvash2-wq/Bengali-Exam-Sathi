@@ -643,7 +643,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        home: HomeScreen(onSwitchTab: (_) {}, onOpenDrawer: () {}),
+        home: Scaffold(
+          body: HomeScreen(onSwitchTab: (_) {}, onOpenDrawer: () {}),
+        ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 50));
