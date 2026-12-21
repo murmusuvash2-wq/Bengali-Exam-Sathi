@@ -580,9 +580,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Expanded(
                         child: _MicroActionCard(
-                          badge: 'Chapter Formulas',
-                          title: 'Math & WB GK Pattern',
-                          buttonLabel: 'Open Guide',
+                          badge: state.tr('অধ্যায় ও ফর্মুলা', 'Chapter Formulas'),
+                          title: state.tr('গণিত ও WB GK প্যাটার্ন', 'Math & WB GK Pattern'),
+                          buttonLabel: state.tr('নোটস খুলুন', 'Open Guide'),
                           isPrimary: true,
                           onTap: () {
                             Navigator.push(
@@ -595,9 +595,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: _MicroActionCard(
-                          badge: 'Part-II & Mains',
-                          title: 'Descriptive Mock',
-                          buttonLabel: 'Write Now',
+                          badge: state.tr('পার্ট-২ ও মেইনস', 'Part-II & Mains'),
+                          title: state.tr('বর্ণনামূলক মক টেস্ট', 'Descriptive Mock'),
+                          buttonLabel: state.tr('এখনই লিখুন', 'Write Now'),
                           isPrimary: false,
                           onTap: () {
                             Navigator.push(

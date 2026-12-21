@@ -367,8 +367,8 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                               minHeight: 7,
                               backgroundColor: AppColors.borderFor(context),
                               color: isStrong
-                                  ? AppColors.correctGreen
-                                  : AppColors.saffronAccent,
+                                  ? AppColors.correctFor(context)
+                                  : AppColors.amberFor(context),
                             ),
                           ),
                         ],
@@ -384,9 +384,9 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.trending_up_rounded,
-                          color: AppColors.saffronAccent,
+                          color: AppColors.amberFor(context),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -607,7 +607,10 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
 
           Expanded(
             child: _loadingLeaderboard
-                ? const Center(child: CircularProgressIndicator())
+                ? const AppCardSkeletonList(
+                    count: 5,
+                    padding: EdgeInsets.fromLTRB(16, 4, 16, 20),
+                  )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                     itemCount: _leaderboard.length,
@@ -740,6 +743,43 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
             ),
           ),
         ),
+        if (state.isGuest) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.indigoTintFor(context),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.borderFor(context)),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.cloud_upload_outlined,
+                  color: AppColors.primaryFor(context),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    state.tr(
+                      'XP ও র‍্যাংক ক্লাউডে সেভ রাখতে Google বা Email দিয়ে লগইন করুন।',
+                      'Connect Google or Email to save your XP, streaks & All-Bengal rank.',
+                    ),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.inkFor(context),
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: () => state.signOut(),
+                  child: Text(state.tr('লগইন', 'Connect')),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 14),
 
         Card(

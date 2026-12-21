@@ -16,6 +16,9 @@ class AppConfig {
   static const String githubOwner = 'murmusuvash2-wq';
   static const String githubRepo = 'Bengali-Exam-Sathi';
 
+  static const String privacyPolicyUrl =
+      'https://bengali-exam-sathi-murmusuvash2-5896s-projects.vercel.app/privacy';
+
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
     defaultValue: '',

@@ -4,6 +4,7 @@ import '../../core/services/ota_update_service.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/exam_models.dart';
+import '../shared/widgets.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -14,6 +15,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _checking = false;
+  bool _deleting = false;
 
   Future<void> _checkUpdates() async {
     setState(() => _checking = true);
@@ -23,14 +25,74 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await OtaUpdateService.showUpdateModal(context, info);
   }
 
+  Future<void> _confirmDeleteAccount(BuildContext context, AppState state) async {
+    final isGuest = state.isGuest;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          isGuest
+              ? state.tr('গেস্ট ডেটা মুছবেন?', 'Reset Guest Data?')
+              : state.tr('অ্যাকাউন্ট স্থায়ীভাবে মুছবেন?', 'Delete Account Permanently?'),
+        ),
+        content: Text(
+          isGuest
+              ? state.tr(
+                  'এই ডিভাইসে সেভ থাকা মক টেস্ট ইতিহাস, XP ও বুকমার্ক মুছে যাবে।',
+                  'This clears local mock history, XP, and bookmarks stored on this device.',
+                )
+              : state.tr(
+                  'আপনার প্রোফাইল, মক টেস্ট স্কোর, বুকমার্ক এবং লগইন অ্যাকাউন্ট স্থায়ীভাবে মুছে যাবে। এটি আর ফেরত আনা যাবে না।',
+                  'Your profile, mock test history, bookmarks, and login account will be permanently deleted and cannot be recovered.',
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(state.tr('বাতিল', 'Cancel')),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.wrongCrimson,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              isGuest
+                  ? state.tr('ডেটা মুছুন', 'Reset Data')
+                  : state.tr('হ্যাঁ, মুছে দিন', 'Delete Forever'),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deleting = true);
+    final err = await state.deleteAccount();
+    if (!mounted) return;
+    setState(() => _deleting = false);
+
+    if (err != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not delete account: $err')),
+      );
+      return;
+    }
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppState.instance;
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) {
+        final isEn = state.language == StudyLanguage.en;
         return Scaffold(
-          appBar: AppBar(title: const Text('Settings & Updates')),
+          appBar: AppBar(
+            title: Text(state.tr('সেটিংস ও আপডেট', 'Settings & Updates')),
+          ),
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -38,40 +100,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   children: [
                     SwitchListTile(
-                      title: const Text('Dark Mode (Night Study)'),
-                      subtitle: const Text('Calm low-glare slate theme'),
+                      title: Text(
+                        state.tr('ডার্ক মোড (নাইট স্টাডি)', 'Dark Mode (Night Study)'),
+                      ),
+                      subtitle: Text(
+                        state.tr('চোখের আরামের জন্য ডার্ক থিম', 'Calm low-glare slate theme'),
+                      ),
                       value: state.darkMode,
                       onChanged: state.setDarkMode,
                     ),
                     const Divider(height: 1),
                     ListTile(
-                      title: const Text('Question Language'),
+                      title: Text(state.tr('প্রশ্নের মাধ্যম', 'Question Language')),
                       subtitle: Text(
-                        state.language == StudyLanguage.both
-                            ? 'Bilingual (বাংলা + English)'
-                            : state.language == StudyLanguage.bn
-                                ? 'Bengali Only'
-                                : 'English Only',
+                        isEn ? 'English (Toggle anytime)' : 'বাংলা (যেকোনো সময় বদলান)',
                       ),
-                      trailing: DropdownButton<StudyLanguage>(
-                        value: state.language,
-                        underline: const SizedBox.shrink(),
-                        items: const [
-                          DropdownMenuItem(
-                            value: StudyLanguage.both,
-                            child: Text('বাং + EN'),
-                          ),
-                          DropdownMenuItem(
-                            value: StudyLanguage.bn,
-                            child: Text('বাংলা'),
-                          ),
-                          DropdownMenuItem(
-                            value: StudyLanguage.en,
-                            child: Text('English'),
-                          ),
+                      trailing: SegmentedButton<StudyLanguage>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(value: StudyLanguage.bn, label: Text('বাং')),
+                          ButtonSegment(value: StudyLanguage.en, label: Text('EN')),
                         ],
-                        onChanged: (v) {
-                          if (v != null) state.setLanguage(v);
+                        selected: {isEn ? StudyLanguage.en : StudyLanguage.bn},
+                        onSelectionChanged: (sel) {
+                          if (sel.isNotEmpty) state.setLanguage(sel.first);
                         },
                       ),
                     ),
@@ -80,60 +132,115 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 14),
               Card(
-                child: ListTile(
-                  leading: const Icon(Icons.system_update_rounded),
-                  title: Text(
-                    AppConfig.isGitHubFlavor
-                        ? 'Check GitHub App Update'
-                        : 'Check Play Store Update',
-                  ),
-                  subtitle: Text(
-                    AppConfig.isGitHubFlavor
-                        ? 'Syncs latest signed APK from GitHub Releases'
-                        : 'Uses Google Play In-App Updates',
-                  ),
-                  trailing: _checking
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.chevron_right),
-                  onTap: _checking ? null : _checkUpdates,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.system_update_rounded),
+                      title: Text(
+                        AppConfig.isGitHubFlavor
+                            ? state.tr('অ্যাপ আপডেট চেক করুন', 'Check GitHub App Update')
+                            : state.tr('Play Store আপডেট চেক', 'Check Play Store Update'),
+                      ),
+                      subtitle: Text(
+                        AppConfig.isGitHubFlavor
+                            ? state.tr(
+                                'GitHub Releases থেকে সর্বশেষ APK সিঙ্ক করে',
+                                'Syncs latest signed APK from GitHub Releases',
+                              )
+                            : state.tr(
+                                'Google Play ইন-অ্যাপ আপডেট',
+                                'Uses Google Play In-App Updates',
+                              ),
+                      ),
+                      trailing: _checking
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.chevron_right),
+                      onTap: _checking ? null : _checkUpdates,
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.privacy_tip_outlined),
+                      title: Text(
+                        state.tr('প্রাইভেসি পলিসি ও শর্তাবলি', 'Privacy Policy & Terms'),
+                      ),
+                      subtitle: Text(
+                        state.tr(
+                          'আপনার ডেটা ও নিরাপত্তা নীতি দেখুন',
+                          'How we protect and handle your exam data',
+                        ),
+                      ),
+                      trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                      onTap: () => openPrivacyPolicy(context),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 20),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.wrongFor(context),
-                  side: BorderSide(color: AppColors.wrongFor(context).withValues(alpha: 0.4)),
+                  foregroundColor: AppColors.primaryFor(context),
+                  side: BorderSide(color: AppColors.borderFor(context)),
                 ),
-                onPressed: () async {
-                  if (!state.isGuest) {
-                    final confirm = await showDialog<bool>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        title: const Text('Sign Out?'),
-                        content: const Text('Your synced progress stays safe on your account.'),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(ctx, false),
-                            child: const Text('Cancel'),
-                          ),
-                          ElevatedButton(
-                            onPressed: () => Navigator.pop(ctx, true),
-                            child: const Text('Sign Out'),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (confirm != true) return;
-                  }
-                  await state.signOut();
-                  if (context.mounted) Navigator.pop(context);
-                },
+                onPressed: _deleting
+                    ? null
+                    : () async {
+                        if (!state.isGuest) {
+                          final confirm = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: Text(state.tr('লগআউট করবেন?', 'Sign Out?')),
+                              content: Text(
+                                state.tr(
+                                  'আপনার সিঙ্ক করা প্রগতি অ্যাকাউন্টে নিরাপদ থাকবে।',
+                                  'Your synced progress stays safe on your account.',
+                                ),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: Text(state.tr('না', 'Cancel')),
+                                ),
+                                ElevatedButton(
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  child: Text(state.tr('লগআউট', 'Sign Out')),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirm != true) return;
+                        }
+                        await state.signOut();
+                        if (context.mounted) Navigator.pop(context);
+                      },
                 icon: const Icon(Icons.logout_rounded),
-                label: const Text('Sign Out / Switch Account'),
+                label: Text(
+                  state.isGuest
+                      ? state.tr('Google / Email দিয়ে লগইন করুন', 'Sign In with Google / Email')
+                      : state.tr('লগআউট / অ্যাকাউন্ট বদলান', 'Sign Out / Switch Account'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.wrongFor(context),
+                ),
+                onPressed: _deleting ? null : () => _confirmDeleteAccount(context, state),
+                icon: _deleting
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.delete_forever_outlined),
+                label: Text(
+                  state.isGuest
+                      ? state.tr('লোকাল গেস্ট ডেটা মুছুন', 'Reset Local Guest Data')
+                      : state.tr('অ্যাকাউন্ট স্থায়ীভাবে মুছুন', 'Delete Account'),
+                ),
               ),
             ],
           ),

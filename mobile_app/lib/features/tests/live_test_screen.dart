@@ -535,20 +535,42 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
                       ),
                     ],
                   )
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CircularProgressIndicator(),
-                      const SizedBox(height: 16),
-                      Text(
-                        state.tr(
-                          '${_activeTest.totalQuestions}টি অফিসিয়াল প্রশ্ন লোড হচ্ছে...',
-                          'Loading ${_activeTest.totalQuestions} official questions...',
+                : SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          state.tr(
+                            '${_activeTest.totalQuestions}টি অফিসিয়াল প্রশ্ন লোড হচ্ছে...',
+                            'Loading ${_activeTest.totalQuestions} official questions...',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ],
+                        const SizedBox(height: 16),
+                        const Card(
+                          child: Padding(
+                            padding: EdgeInsets.all(18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                AppSkeletonBox(height: 14, width: 120, radius: 7),
+                                SizedBox(height: 12),
+                                AppSkeletonBox(height: 18, radius: 8),
+                                SizedBox(height: 8),
+                                AppSkeletonBox(height: 18, width: 220, radius: 8),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const AppSkeletonBox(height: 52, radius: 14),
+                        const SizedBox(height: 8),
+                        const AppSkeletonBox(height: 52, radius: 14),
+                        const SizedBox(height: 8),
+                        const AppSkeletonBox(height: 52, radius: 14),
+                      ],
+                    ),
                   ),
           ),
         ),

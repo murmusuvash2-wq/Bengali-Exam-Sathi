@@ -8,6 +8,7 @@ import 'package:bengali_exam_sathi/core/theme/theme.dart';
 import 'package:bengali_exam_sathi/data/mock_wb_data.dart';
 import 'package:bengali_exam_sathi/data/models/exam_models.dart';
 import 'package:bengali_exam_sathi/data/wb_pyq_bank.dart';
+import 'package:bengali_exam_sathi/features/alerts/settings_screen.dart';
 import 'package:bengali_exam_sathi/features/auth/login_screen.dart';
 import 'package:bengali_exam_sathi/features/auth/profile_setup_screen.dart';
 import 'package:bengali_exam_sathi/features/tests/live_test_screen.dart';
@@ -597,5 +598,29 @@ void main() {
     final ids1 = loaded1.questions.map((q) => q.id).toSet();
     final ids2 = loaded2.questions.map((q) => q.id).toSet();
     expect(ids1.intersection(ids2), isEmpty);
+  });
+
+  testWidgets('SettingsScreen normalizes StudyLanguage.both and exposes Privacy & Delete controls', (tester) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({});
+    await AppState.instance.setLanguage(StudyLanguage.both);
+    expect(AppState.instance.language, StudyLanguage.bn);
+
+    await AppState.instance.setLanguage(StudyLanguage.en);
+    await AppState.instance.enterAsGuest();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const SettingsScreen(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('বাং + EN'), findsNothing);
+    expect(find.text('Privacy Policy & Terms'), findsOneWidget);
+    expect(find.text('Reset Local Guest Data'), findsOneWidget);
+
+    await AppState.instance.signOut();
   });
 }

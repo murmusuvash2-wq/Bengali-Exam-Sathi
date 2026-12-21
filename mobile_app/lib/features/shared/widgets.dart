@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../core/config/app_config.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
 import '../../data/mock_wb_data.dart';
@@ -604,4 +606,145 @@ class _CutoffPill extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Calm, layout-matched skeleton block respecting reduced-motion settings.
+class AppSkeletonBox extends StatefulWidget {
+  final double height;
+  final double? width;
+  final double radius;
+
+  const AppSkeletonBox({
+    super.key,
+    required this.height,
+    this.width,
+    this.radius = 10,
+  });
+
+  @override
+  State<AppSkeletonBox> createState() => _AppSkeletonBoxState();
+}
+
+class _AppSkeletonBoxState extends State<AppSkeletonBox>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disableMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (disableMotion) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = AppColors.borderFor(context);
+    final disableMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (disableMotion) {
+      return Container(
+        height: widget.height,
+        width: widget.width,
+        decoration: BoxDecoration(
+          color: base.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(widget.radius),
+        ),
+      );
+    }
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final alpha = 0.28 + (_controller.value * 0.25);
+        return Container(
+          height: widget.height,
+          width: widget.width,
+          decoration: BoxDecoration(
+            color: base.withValues(alpha: alpha),
+            borderRadius: BorderRadius.circular(widget.radius),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Layout-matched card list placeholder while live content loads.
+class AppCardSkeletonList extends StatelessWidget {
+  final int count;
+  final EdgeInsetsGeometry padding;
+
+  const AppCardSkeletonList({
+    super.key,
+    this.count = 3,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: padding,
+      itemCount: count,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (context, _) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: const [
+              AppSkeletonBox(height: 14, width: 110, radius: 7),
+              SizedBox(height: 10),
+              AppSkeletonBox(height: 18, radius: 8),
+              SizedBox(height: 8),
+              AppSkeletonBox(height: 14, width: 210, radius: 7),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the hosted Privacy Policy & Terms page, with an offline fallback dialog.
+Future<void> openPrivacyPolicy(BuildContext context) async {
+  final uri = Uri.parse(AppConfig.privacyPolicyUrl);
+  try {
+    if (await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      return;
+    }
+  } catch (_) {}
+  if (!context.mounted) return;
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Privacy Policy & Terms'),
+      content: const SingleChildScrollView(
+        child: Text(
+          'Bengali Exam Sathi stores only your profile details (name, email, district, '
+          'target exam) and mock test progress on Supabase (ap-south-1) to sync across '
+          'devices and power the WB rank list. Guest progress stays local on your device. '
+          'We never sell your data. You can delete your account anytime from Settings.',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
 }

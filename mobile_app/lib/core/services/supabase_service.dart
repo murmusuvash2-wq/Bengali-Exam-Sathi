@@ -336,7 +336,9 @@ class AppState extends ChangeNotifier {
     _isGuest = prefs.getBool('is_guest') ?? false;
     _profileCompleted = prefs.getBool('profile_completed') ?? false;
     final langIdx = prefs.getInt('study_lang_v2') ?? StudyLanguage.bn.index;
-    _language = StudyLanguage.values[langIdx.clamp(0, 2)];
+    final parsedLang = StudyLanguage.values[langIdx.clamp(0, 2)];
+    _language =
+        parsedLang == StudyLanguage.en ? StudyLanguage.en : StudyLanguage.bn;
     _streakDays = prefs.getInt('streak_days') ?? 12;
     _dailyAnswered = prefs.getInt('daily_answered') ?? 12;
     _dailyGoal = prefs.getInt('daily_goal') ?? 20;
@@ -1297,6 +1299,45 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Permanently deletes the signed-in user's account & synced cloud data (Play Store requirement),
+  /// or clears local Guest data when running offline/as Guest.
+  Future<String?> deleteAccount() async {
+    if (AppConfig.hasSupabase &&
+        Supabase.instance.client.auth.currentUser != null) {
+      try {
+        await Supabase.instance.client.rpc('delete_my_account');
+      } catch (e) {
+        return e.toString();
+      }
+      try {
+        await Supabase.instance.client.auth.signOut();
+      } catch (_) {}
+    }
+
+    _isGuest = false;
+    _profileCompleted = false;
+    _userName = 'WB Aspirant';
+    _userDistrict = 'Kolkata';
+    _selectedExamSlug = 'wbcs-prelims';
+    _dailyGoal = 20;
+    _dailyAnswered = 0;
+    _streakDays = 0;
+    _totalXp = 0;
+    _weeklyDailyCounts = [0, 0, 0, 0, 0, 0, 0];
+    _savedTestDrafts.clear();
+    _bookmarkedQuestionIds.clear();
+    _wrongQuestionIds.clear();
+    _completedTestIds.clear();
+    _topicStats.clear();
+    _attemptHistory.clear();
+    _recentQuickQuestionIds.clear();
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    notifyListeners();
+    return null;
+  }
+
   Future<void> setDarkMode(bool value) async {
     _darkMode = value;
     final prefs = await SharedPreferences.getInstance();
@@ -1305,9 +1346,11 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> setLanguage(StudyLanguage lang) async {
-    _language = lang;
+    final normalized =
+        lang == StudyLanguage.en ? StudyLanguage.en : StudyLanguage.bn;
+    _language = normalized;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('study_lang_v2', lang.index);
+    await prefs.setInt('study_lang_v2', normalized.index);
     notifyListeners();
   }
 

@@ -283,13 +283,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: const Text('Explore as Guest (Offline Sync Later)'),
               ),
               const SizedBox(height: 4),
-              Text(
-                'By continuing, you agree to Terms & Privacy Policy.',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      fontSize: 12.5,
-                      height: 1.4,
-                    ),
-                textAlign: TextAlign.center,
+              TextButton(
+                onPressed: _loading ? null : () => openPrivacyPolicy(context),
+                child: Text(
+                  'Terms & Privacy Policy',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontSize: 12.5,
+                        color: AppColors.primaryFor(context),
+                        decoration: TextDecoration.underline,
+                      ),
+                ),
               ),
             ],
           ),
