@@ -178,6 +178,7 @@ class AppState extends ChangeNotifier {
       durationMinutes: 5,
       positiveMarks: preset.positiveMarks,
       negativeMarks: preset.negativeMarks,
+      estimatedCutoff: 6.5,
       questions: const [],
     );
   }
