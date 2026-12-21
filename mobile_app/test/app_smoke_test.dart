@@ -576,4 +576,26 @@ void main() {
     expect(AppState.instance.userName, 'Suvash Murmu');
     expect(AppState.instance.profileCompleted, isTrue);
   });
+
+  test('createFreshQuickMock rotates unseen 10-question sprints across consecutive attempts', () async {
+    SharedPreferences.setMockInitialValues({});
+    await AppState.instance.signOut();
+
+    final sprint1 = AppState.instance.createFreshQuickMock(examSlug: 'wbcs-prelims');
+    final sprint2 = AppState.instance.createFreshQuickMock(examSlug: 'wbcs-prelims');
+
+    expect(sprint1.durationMinutes, 5);
+    expect(sprint1.totalQuestions, 10);
+    expect(sprint1.id, isNot(sprint2.id));
+
+    final loaded1 = await AppState.instance.ensureTestQuestionsLoaded(sprint1);
+    final loaded2 = await AppState.instance.ensureTestQuestionsLoaded(sprint2);
+
+    expect(loaded1.questions.length, 10);
+    expect(loaded2.questions.length, 10);
+
+    final ids1 = loaded1.questions.map((q) => q.id).toSet();
+    final ids2 = loaded2.questions.map((q) => q.id).toSet();
+    expect(ids1.intersection(ids2), isEmpty);
+  });
 }

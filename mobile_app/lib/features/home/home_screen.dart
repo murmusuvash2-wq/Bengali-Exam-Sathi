@@ -101,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _startQuickMock(BuildContext context) {
-    final targetTest = AppState.instance.dailySpeedQuizTest;
+    final targetTest = AppState.instance.createFreshQuickMock();
     Navigator.push(context, smoothRoute(LiveTestScreen(test: targetTest)));
   }
 
@@ -553,7 +553,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Expanded(
                         child: _MicroActionCard(
-                          badge: state.tr('৫ মিনিট • বাংলা/EN', '5 mins • বাংলা'),
+                          badge: state.tr('৫ মিনিট • নতুন ১০ প্রশ্ন', '5 mins • Fresh 10 Qs'),
                           title: state.tr('দৈনিক স্পিড কুইজ', 'Daily Speed Quiz'),
                           buttonLabel: state.tr('শুরু করুন', 'Start'),
                           isPrimary: true,

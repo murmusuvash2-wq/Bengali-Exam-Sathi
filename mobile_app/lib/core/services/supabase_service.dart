@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -46,8 +47,11 @@ class AppState extends ChangeNotifier {
   final Map<String, String> _slugByExamId = {};
   final Map<String, int> _fullMockOffsetBySlug = {};
   final Map<String, bool> _hasMoreMocksBySlug = {};
+  final Map<String, List<String>> _publishedIdsBySlug = {};
+  final List<String> _recentQuickQuestionIds = [];
   bool _isLoadingMoreMocks = false;
   static const int _fullMockPageSize = 20;
+  static const String quickSprintPrefix = 'quick-sprint-';
 
   List<WbExamPreset> _exams = MockWbData.examPresets;
   List<MockTestSummary> _mockTests = MockWbData.mockTests;
@@ -143,12 +147,38 @@ class AppState extends ChangeNotifier {
   bool isTestLocked(MockTestSummary test) => prerequisiteMockFor(test) != null;
 
   MockTestSummary get dailySpeedQuizTest {
+    final dailyList = _mockTests
+        .where((t) => t.testType == 'daily_quiz')
+        .toList()
+      ..sort((a, b) => b.title.compareTo(a.title));
+    if (dailyList.isNotEmpty) return dailyList.first;
     return _mockTests.firstWhere(
-      (t) => t.testType == 'daily_quiz',
-      orElse: () => _mockTests.firstWhere(
-        (t) => t.examSlug == _selectedExamSlug && !isTestLocked(t),
-        orElse: () => _mockTests.first,
-      ),
+      (t) => t.examSlug == _selectedExamSlug && !isTestLocked(t),
+      orElse: () => _mockTests.first,
+    );
+  }
+
+  /// Generates a fresh 5-minute 10-question quick mock descriptor for the selected exam.
+  /// Every call uses a unique sprint ID so `ensureTestQuestionsLoaded` fetches 10 new,
+  /// non-repeating randomized questions instead of serving the same fixed quiz.
+  MockTestSummary createFreshQuickMock({String? examSlug}) {
+    final slug = examSlug ?? _selectedExamSlug;
+    final preset = _exams.firstWhere(
+      (e) => e.slug == slug,
+      orElse: () => activePreset,
+    );
+    return MockTestSummary(
+      id: '$quickSprintPrefix$slug-${DateTime.now().microsecondsSinceEpoch}',
+      examSlug: slug,
+      badge: '5-Min Quick Mock',
+      title: '${preset.titleEn} • 10-Q Speed Quiz',
+      testType: 'daily_quiz',
+      difficulty: 'moderate',
+      totalQuestions: 10,
+      durationMinutes: 5,
+      positiveMarks: preset.positiveMarks,
+      negativeMarks: preset.negativeMarks,
+      questions: const [],
     );
   }
 
@@ -320,6 +350,9 @@ class AppState extends ChangeNotifier {
     _bookmarkedQuestionIds.addAll(prefs.getStringList('bookmarked_q_ids') ?? []);
     _wrongQuestionIds.addAll(prefs.getStringList('wrong_q_ids') ?? []);
     _completedTestIds.addAll(prefs.getStringList('completed_test_ids') ?? []);
+    _recentQuickQuestionIds
+      ..clear()
+      ..addAll(prefs.getStringList('recent_quick_q_ids') ?? []);
     _questionFontScale = prefs.getDouble('q_font_scale') ?? 1.0;
     final rawDrafts = prefs.getString('active_test_drafts');
     if (rawDrafts != null && rawDrafts.isNotEmpty) {
@@ -415,6 +448,14 @@ class AppState extends ChangeNotifier {
   /// Fetches and caches questions for a single mock test on demand so scaling to 180+
   /// mocks (22,000+ questions) avoids startup latency and PostgREST's 1,000-row cap.
   Future<MockTestSummary> ensureTestQuestionsLoaded(MockTestSummary test) async {
+    if (test.id.startsWith(quickSprintPrefix) && test.questions.isEmpty) {
+      final loaded = await _loadFreshQuickSprintQuestions(test);
+      return test.copyWith(
+        totalQuestions: loaded.length,
+        questions: loaded,
+      );
+    }
+
     if (test.questions.isNotEmpty) {
       for (final q in test.questions) {
         _questionCacheById[q.id] = q;
@@ -495,6 +536,125 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
     return updated;
+  }
+
+  Future<List<ExamQuestion>> _loadFreshQuickSprintQuestions(
+    MockTestSummary test,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final targetCount = test.totalQuestions.clamp(1, 20);
+    final rng = Random();
+    List<ExamQuestion> loaded = [];
+
+    if (AppConfig.hasSupabase) {
+      try {
+        final client = Supabase.instance.client;
+        var allIds = _publishedIdsBySlug[test.examSlug];
+        if (allIds == null || allIds.isEmpty) {
+          final collected = <String>[];
+          final page0 = await client
+              .from('questions')
+              .select('id')
+              .eq('exam_slug', test.examSlug)
+              .eq('status', 'published')
+              .range(0, 999);
+          for (final row in page0) {
+            final id = row['id']?.toString();
+            if (id != null && id.isNotEmpty) collected.add(id);
+          }
+          if (page0.length >= 1000) {
+            final page1 = await client
+                .from('questions')
+                .select('id')
+                .eq('exam_slug', test.examSlug)
+                .eq('status', 'published')
+                .range(1000, 1999);
+            for (final row in page1) {
+              final id = row['id']?.toString();
+              if (id != null && id.isNotEmpty) collected.add(id);
+            }
+          }
+          allIds = collected;
+          if (allIds.isNotEmpty) {
+            _publishedIdsBySlug[test.examSlug] = allIds;
+          }
+        }
+
+        if (allIds.isNotEmpty) {
+          final recentSet = _recentQuickQuestionIds.toSet();
+          var candidates =
+              allIds.where((id) => !recentSet.contains(id)).toList();
+          if (candidates.length < targetCount) {
+            final allSet = allIds.toSet();
+            _recentQuickQuestionIds.removeWhere(allSet.contains);
+            candidates = List<String>.from(allIds);
+          }
+          candidates.shuffle(rng);
+          final pickedIds = candidates.take(targetCount).toList();
+          final qRows = await client
+              .from('questions')
+              .select()
+              .inFilter('id', pickedIds);
+          loaded = qRows.map(_parseExamQuestion).toList()..shuffle(rng);
+        }
+      } catch (_) {
+        // Fall through to offline randomized pool
+      }
+    }
+
+    if (loaded.isEmpty) {
+      final poolById = <String, ExamQuestion>{};
+      for (final q in _questionCacheById.values) {
+        if (q.examSlug == test.examSlug) poolById[q.id] = q;
+      }
+      for (final m in _mockTests) {
+        if (m.examSlug == test.examSlug) {
+          for (final q in m.questions) {
+            poolById[q.id] = q;
+          }
+        }
+      }
+      for (final m in MockWbData.mockTests) {
+        if (m.examSlug == test.examSlug) {
+          for (final q in m.questions) {
+            poolById[q.id] = q;
+          }
+        }
+      }
+      // If exam offline pool has fewer than targetCount questions, pad from general WB pool.
+      if (poolById.length < targetCount) {
+        for (final m in MockWbData.mockTests) {
+          for (final q in m.questions) {
+            poolById.putIfAbsent(q.id, () => q);
+          }
+        }
+      }
+
+      final allPool = poolById.values.toList();
+      final recentSet = _recentQuickQuestionIds.toSet();
+      var fresh = allPool.where((q) => !recentSet.contains(q.id)).toList();
+      if (fresh.length < targetCount) {
+        final poolIds = poolById.keys.toSet();
+        _recentQuickQuestionIds.removeWhere(poolIds.contains);
+        fresh = List<ExamQuestion>.from(allPool);
+      }
+      fresh.shuffle(rng);
+      loaded = fresh.take(targetCount).toList();
+    }
+
+    for (final q in loaded) {
+      _questionCacheById[q.id] = q;
+      _recentQuickQuestionIds.remove(q.id);
+      _recentQuickQuestionIds.add(q.id);
+    }
+    if (_recentQuickQuestionIds.length > 300) {
+      _recentQuickQuestionIds.removeRange(
+        0,
+        _recentQuickQuestionIds.length - 300,
+      );
+    }
+    await prefs.setStringList('recent_quick_q_ids', _recentQuickQuestionIds);
+    return loaded;
   }
 
   bool get isLoadingMoreMocks => _isLoadingMoreMocks;
@@ -855,7 +1015,9 @@ class AppState extends ChangeNotifier {
 
   Future<void> saveTestAttempt(TestAttemptResult result) async {
     _attemptHistory.insert(0, result);
-    _completedTestIds.add(result.test.id);
+    if (!result.test.id.startsWith(quickSprintPrefix)) {
+      _completedTestIds.add(result.test.id);
+    }
     for (var i = 0; i < result.test.questions.length; i++) {
       final q = result.test.questions[i];
       _questionCacheById[q.id] = q;
@@ -1123,9 +1285,11 @@ class AppState extends ChangeNotifier {
   Future<void> signOut() async {
     _isGuest = false;
     _profileCompleted = false;
+    _recentQuickQuestionIds.clear();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('is_guest', false);
     await prefs.setBool('profile_completed', false);
+    await prefs.remove('recent_quick_q_ids');
     if (AppConfig.hasSupabase) {
       await Supabase.instance.client.auth.signOut();
     }
