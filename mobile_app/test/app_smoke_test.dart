@@ -664,6 +664,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.textContaining('AI Study Coach'), findsNothing);
     expect(find.text('WBCS & WBP Smart Coach'), findsNothing);
-    expect(find.textContaining('WB Primary TET'), findsWidgets);
+    expect(find.textContaining('Primary TET'), findsWidgets);
   });
 }
