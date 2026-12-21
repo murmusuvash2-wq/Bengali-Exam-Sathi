@@ -154,11 +154,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Bengali Exam Sathi',
+                            'Exam Sathi',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                  fontSize: 15.5,
+                                  fontSize: 16,
                                   color: AppColors.primaryFor(context),
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -182,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   const SizedBox(width: 5),
                                   Flexible(
                                     child: Text(
-                                      '${preset.titleEn} 2026',
+                                      state.tr(preset.titleBn, preset.titleEn),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: Theme.of(context).textTheme.labelMedium,
@@ -221,7 +221,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   controller: _searchController,
                   onChanged: (v) => setState(() => _searchQuery = v),
                   decoration: InputDecoration(
-                    hintText: 'Search WBCS, WBP, Food SI...',
+                    hintText: state.tr(
+                      'WBCS, WBP, Food SI, TET খুঁজুন...',
+                      'Search WBCS, WBP, Food SI...',
+                    ),
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -384,7 +387,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Text(
-                                        '🔥 ${state.streakDays}d Streak',
+                                        '🔥 ${state.streakDays}d ${state.tr('স্ট্রিক', 'Streak')}',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: Theme.of(context)
@@ -413,7 +416,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         vertical: 4,
                                       ),
                                       child: Text(
-                                        'Report →',
+                                        state.tr('রিপোর্ট →', 'Report →'),
                                         style: Theme.of(context)
                                             .textTheme
                                             .labelMedium
@@ -428,7 +431,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                '${preset.titleEn} Target',
+                                '${preset.titleEn} ${state.tr('টার্গেট', 'Target')}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.titleMedium,
@@ -436,8 +439,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 goalMet
-                                    ? "Goal Met: ${state.dailyAnswered} / ${state.dailyGoal} Qs ✓"
-                                    : "Today's Goal: ${state.dailyAnswered} / ${state.dailyGoal} Qs",
+                                    ? "${state.tr('লক্ষ্য পূর্ণ', 'Goal Met')}: ${state.dailyAnswered} / ${state.dailyGoal} Qs ✓"
+                                    : "${state.tr('আজকের লক্ষ্য', "Today's Goal")}: ${state.dailyAnswered} / ${state.dailyGoal} Qs",
                                 style: AppTheme.monoStyle(
                                   size: 12,
                                   color: goalMet
@@ -479,13 +482,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        state.tr('পশ্চিমবঙ্গ সরকারি পরীক্ষা', 'Target WB Exams'),
+                        state.tr('টার্গেট পরীক্ষা', 'Target WB Exams'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                     ),
                     TextButton.icon(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 36),
+                      ),
                       onPressed: () => showCutoffArchiveSheet(
                         context,
                         focusExamSlug: state.selectedExamSlug,
@@ -494,6 +501,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       label: Text(state.tr('কাটঅফ', 'Cutoffs')),
                     ),
                     TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 36),
+                      ),
                       onPressed: () {
                         state.setTestsFilter('all');
                         widget.onSwitchTab(1);
@@ -504,7 +515,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
-                  height: 84,
+                  height: 94,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: filteredPresets.length,
@@ -512,7 +523,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     itemBuilder: (context, index) {
                       final exam = filteredPresets[index];
                       return SizedBox(
-                        width: 196,
+                        width: 210,
                         child: _ExamGridTile(
                           exam: exam,
                           icon: _iconForExam(exam.slug),
@@ -864,9 +875,10 @@ class _ExamGridTile extends StatelessWidget {
                   Text(
                     exam.titleEn,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          fontSize: 13.5,
+                          fontSize: 13,
+                          height: 1.25,
                         ),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),

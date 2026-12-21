@@ -49,6 +49,8 @@ class AppState extends ChangeNotifier {
   final Map<String, bool> _hasMoreMocksBySlug = {};
   final Map<String, List<String>> _publishedIdsBySlug = {};
   final List<String> _recentQuickQuestionIds = [];
+  int _syncedTestsCount = 0;
+  double? _syncedAvgAccuracy;
   bool _isLoadingMoreMocks = false;
   static const int _fullMockPageSize = 20;
   static const String quickSprintPrefix = 'quick-sprint-';
@@ -83,6 +85,12 @@ class AppState extends ChangeNotifier {
   String get userName => _userName;
   String get userDistrict => _userDistrict;
   int get totalXp => _totalXp;
+  int get totalMocksCompleted {
+    final maxCompleted = _attemptHistory.length > _completedTestIds.length
+        ? _attemptHistory.length
+        : _completedTestIds.length;
+    return _syncedTestsCount > maxCompleted ? _syncedTestsCount : maxCompleted;
+  }
   double get questionFontScale => _questionFontScale;
   Set<String> get bookmarkedQuestionIds => _bookmarkedQuestionIds;
 
@@ -199,7 +207,7 @@ class AppState extends ChangeNotifier {
       _weeklyDailyCounts.fold(0, (sum, val) => sum + val);
 
   double get weeklyAccuracyPercent {
-    if (_attemptHistory.isEmpty) return 74.0;
+    if (_attemptHistory.isEmpty) return _syncedAvgAccuracy ?? 74.0;
     final sum = _attemptHistory.fold<double>(
       0,
       (acc, r) => acc + r.accuracyPercent,
@@ -781,7 +789,7 @@ class AppState extends ChangeNotifier {
           ? Future<List<Map<String, dynamic>>>.value(const [])
           : client
               .from('test_attempts')
-              .select('mock_test_id')
+              .select('mock_test_id, accuracy_percent')
               .eq('user_id', currentUser.id)
               .eq('status', 'submitted')
               .catchError((_) => <Map<String, dynamic>>[]);
@@ -833,11 +841,23 @@ class AppState extends ChangeNotifier {
       final alertRows = results[4] as List<dynamic>;
       final pdfRows = results[5] as List<dynamic>;
 
+      _syncedTestsCount = attemptRows.length;
+      double accSum = 0;
+      int accCount = 0;
       for (final row in attemptRows) {
-        final tid = (row as Map<String, dynamic>)['mock_test_id']?.toString();
+        final m = row as Map<String, dynamic>;
+        final tid = m['mock_test_id']?.toString();
         if (tid != null && tid.isNotEmpty) {
           _completedTestIds.add(tid);
         }
+        final acc = (m['accuracy_percent'] as num?)?.toDouble();
+        if (acc != null) {
+          accSum += acc;
+          accCount++;
+        }
+      }
+      if (accCount > 0) {
+        _syncedAvgAccuracy = accSum / accCount;
       }
 
       if (examRows.isNotEmpty) {
@@ -1594,17 +1614,22 @@ class AppState extends ChangeNotifier {
           for (final r in rows) {
             final row = r as Map<String, dynamic>;
             final uid = row['user_id']?.toString();
+            final isSelf = currentUserId != null && uid == currentUserId;
+            final remoteXp = (row['total_xp'] as num?)?.toInt() ?? 0;
+            final remoteTests = (row['tests_taken'] as num?)?.toInt() ?? 0;
             entries.add(
               LeaderboardEntry(
                 rank: 0,
                 name: row['display_name'] as String? ?? 'WB Aspirant',
                 district: row['district'] as String? ?? 'Kolkata',
                 examSlug: row['target_exam_slug'] as String? ?? 'wbcs-prelims',
-                totalXp: (row['total_xp'] as num?)?.toInt() ?? 0,
+                totalXp: isSelf && _totalXp > remoteXp ? _totalXp : remoteXp,
                 streakDays: (row['streak_days'] as num?)?.toInt() ?? 0,
                 accuracyPercent: (row['avg_accuracy'] as num?)?.toDouble() ?? 0,
-                testsTaken: (row['tests_taken'] as num?)?.toInt() ?? 0,
-                isCurrentUser: currentUserId != null && uid == currentUserId,
+                testsTaken: isSelf && totalMocksCompleted > remoteTests
+                    ? totalMocksCompleted
+                    : remoteTests,
+                isCurrentUser: isSelf,
               ),
             );
           }

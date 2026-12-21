@@ -8,10 +8,13 @@ import 'package:bengali_exam_sathi/core/theme/theme.dart';
 import 'package:bengali_exam_sathi/data/mock_wb_data.dart';
 import 'package:bengali_exam_sathi/data/models/exam_models.dart';
 import 'package:bengali_exam_sathi/data/wb_pyq_bank.dart';
+import 'package:bengali_exam_sathi/features/ai_sathi/ai_sathi_screen.dart';
 import 'package:bengali_exam_sathi/features/alerts/settings_screen.dart';
 import 'package:bengali_exam_sathi/features/auth/login_screen.dart';
 import 'package:bengali_exam_sathi/features/auth/profile_setup_screen.dart';
+import 'package:bengali_exam_sathi/features/home/home_screen.dart';
 import 'package:bengali_exam_sathi/features/tests/live_test_screen.dart';
+import 'package:bengali_exam_sathi/features/tests/tests_hub_screen.dart';
 
 void main() {
   test('WBCS negative marking calculation is exact (+1.0 / -0.33)', () {
@@ -622,5 +625,43 @@ void main() {
     expect(find.text('Reset Local Guest Data'), findsOneWidget);
 
     await AppState.instance.signOut();
+  });
+
+  testWidgets('HomeScreen, TestsHub & Sathi Mentor fit cleanly on 360dp without AI labels or truncations', (tester) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({});
+    await AppState.instance.setLanguage(StudyLanguage.bn);
+    await AppState.instance.setSelectedExam('wb-primary-tet');
+
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: HomeScreen(onSwitchTab: (_) {}, onOpenDrawer: () {}),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Exam Sathi'), findsOneWidget);
+    expect(find.text('টার্গেট পরীক্ষা'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light(), home: const TestsHubScreen()),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('বর্ণনামূলক'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light(), home: const AiSathiScreen()),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.textContaining('AI Study Coach'), findsNothing);
+    expect(find.text('WBCS & WBP Smart Coach'), findsNothing);
+    expect(find.textContaining('WB Primary TET'), findsWidgets);
   });
 }

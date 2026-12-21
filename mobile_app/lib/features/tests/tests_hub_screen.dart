@@ -226,10 +226,10 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
           ...dynamicExams.entries.map((e) => (e.key, e.value)),
         ];
         final typeTabs = [
-          ('all', 'All'),
-          ('full_mock', 'Full Mocks'),
+          ('all', state.tr('সব', 'All')),
+          ('full_mock', state.tr('ফুল মক', 'Full Mocks')),
           ('pyp', 'PYQ'),
-          ('sectional', 'Sectional'),
+          ('sectional', state.tr('সেকশনাল', 'Sectional')),
         ];
 
         final tests = state.mockTests.where((t) {
@@ -522,7 +522,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                               context,
                               focusExamSlug: selectedPreset.slug,
                             ),
-                            child: const Text('Cutoffs'),
+                            child: Text(state.tr('কাটঅফ', 'Cutoffs')),
                           ),
                         ],
                       ),
@@ -599,7 +599,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                       Expanded(
                         child: TonalActionButton(
                           label:
-                              'Revision (${state.wrongQuestionIds.length + state.bookmarkedQuestionIds.length})',
+                              '${state.tr('রিভিশন', 'Revision')} (${state.wrongQuestionIds.length + state.bookmarkedQuestionIds.length})',
                           icon: Icons.bookmarks_outlined,
                           height: 42,
                           onTap: () {
@@ -613,7 +613,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: TonalActionButton(
-                          label: 'Descriptive Mains',
+                          label: state.tr('বর্ণনামূলক', 'Descriptive'),
                           icon: Icons.edit_note_rounded,
                           height: 42,
                           foregroundColor: AppColors.amberFor(context),

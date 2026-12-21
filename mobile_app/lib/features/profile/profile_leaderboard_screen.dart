@@ -174,9 +174,9 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'WEEKLY REPORT CARD',
-                        style: TextStyle(
+                      Text(
+                        state.tr('সাপ্তাহিক রিপোর্ট কার্ড', 'WEEKLY REPORT CARD'),
+                        style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -232,7 +232,7 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
               ),
               _ReportStatTile(
                 label: state.tr('মক টেস্ট সম্পন্ন', 'Mocks Completed'),
-                value: '${state.attemptHistory.length} Tests',
+                value: '${state.totalMocksCompleted} Tests',
                 color: AppColors.amberFor(context),
                 bg: AppColors.saffronTintFor(context),
               ),
@@ -257,11 +257,11 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '7-Day Study Activity',
+                        state.tr('৭ দিনের অনুশীলন', '7-Day Study Activity'),
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       Text(
-                        'Goal: ${state.dailyGoal} Qs/day',
+                        '${state.tr('লক্ষ্য', 'Goal')}: ${state.dailyGoal} Qs/day',
                         style: Theme.of(context).textTheme.labelMedium,
                       ),
                     ],
@@ -663,7 +663,9 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                             ),
                           ),
                           subtitle: Text(
-                            '${entry.district} • ${entry.accuracyPercent.toStringAsFixed(0)}% Acc • ${entry.streakDays}d streak',
+                            '${entry.district} • ${entry.accuracyPercent.toStringAsFixed(0)}% Acc • ${entry.streakDays}d',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                           trailing: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -789,24 +791,24 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Edit Aspirant Profile',
+                  state.tr('প্রোফাইল সম্পাদনা করুন', 'Edit Aspirant Profile'),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Full Name (আপনার নাম)',
-                    prefixIcon: Icon(Icons.person_outline_rounded),
+                  decoration: InputDecoration(
+                    labelText: state.tr('আপনার নাম', 'Full Name'),
+                    prefixIcon: const Icon(Icons.person_outline_rounded),
                   ),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _draftDistrict,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'West Bengal District (জেলা)',
-                    prefixIcon: Icon(Icons.location_on_outlined),
+                  decoration: InputDecoration(
+                    labelText: state.tr('পশ্চিমবঙ্গের জেলা', 'West Bengal District'),
+                    prefixIcon: const Icon(Icons.location_on_outlined),
                   ),
                   items: kWbDistricts
                       .map((d) => DropdownMenuItem(
@@ -822,9 +824,9 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                 DropdownButtonFormField<String>(
                   initialValue: _draftExamSlug,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Primary Target Exam',
-                    prefixIcon: Icon(Icons.flag_outlined),
+                  decoration: InputDecoration(
+                    labelText: state.tr('প্রধান লক্ষ্য পরীক্ষা', 'Primary Target Exam'),
+                    prefixIcon: const Icon(Icons.flag_outlined),
                   ),
                   items: state.exams
                       .map(
@@ -843,9 +845,9 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                   initialValue: [10, 20, 30, 50].contains(_draftGoal)
                       ? _draftGoal
                       : 20,
-                  decoration: const InputDecoration(
-                    labelText: 'Daily Question Goal',
-                    prefixIcon: Icon(Icons.track_changes_rounded),
+                  decoration: InputDecoration(
+                    labelText: state.tr('দৈনিক প্রশ্নের লক্ষ্য', 'Daily Question Goal'),
+                    prefixIcon: const Icon(Icons.track_changes_rounded),
                   ),
                   items: const [
                     DropdownMenuItem(value: 10, child: Text('10 Questions / day')),
@@ -877,7 +879,7 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
                       );
                     },
                     icon: const Icon(Icons.save_outlined),
-                    label: const Text('Save Profile'),
+                    label: Text(state.tr('প্রোফাইল সেভ করুন', 'Save Profile')),
                   ),
                 ),
               ],
@@ -889,7 +891,7 @@ class _ProfileLeaderboardScreenState extends State<ProfileLeaderboardScreen>
         Card(
           child: SwitchListTile(
             secondary: const Icon(Icons.dark_mode_outlined),
-            title: const Text('Dark Mode (Night Study)'),
+            title: Text(state.tr('ডার্ক মোড (নাইট স্টাডি)', 'Dark Mode (Night Study)')),
             value: state.darkMode,
             onChanged: state.setDarkMode,
           ),
