@@ -284,17 +284,18 @@ class _AppLeftDrawer extends StatelessWidget {
                 Navigator.push(context, smoothRoute(const PatternNotesScreen()));
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.edit_note_rounded),
-              title: Text(state.tr('ডেসক্রিপ্টিভ পরীক্ষা ও গাইড', 'Descriptive Exam & Guide')),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  smoothRoute(const DescriptiveExamScreen()),
-                );
-              },
-            ),
+            if (state.activeExamHasDescriptive)
+              ListTile(
+                leading: const Icon(Icons.edit_note_rounded),
+                title: Text(state.tr('ডেসক্রিপ্টিভ পরীক্ষা ও গাইড', 'Descriptive Exam & Guide')),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    smoothRoute(const DescriptiveExamScreen()),
+                  );
+                },
+              ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.analytics_outlined),

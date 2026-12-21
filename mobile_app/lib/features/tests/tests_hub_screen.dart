@@ -593,40 +593,49 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                     ),
                   const SizedBox(height: 12),
 
-                  // 4. Compact Tools Strip (Revision & Descriptive) + Count Header
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TonalActionButton(
-                          label:
-                              '${state.tr('রিভিশন', 'Revision')} (${state.wrongQuestionIds.length + state.bookmarkedQuestionIds.length})',
-                          icon: Icons.bookmarks_outlined,
-                          height: 42,
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              smoothRoute(const RevisionHubScreen()),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TonalActionButton(
-                          label: state.tr('বর্ণনামূলক', 'Descriptive'),
-                          icon: Icons.edit_note_rounded,
-                          height: 42,
-                          foregroundColor: AppColors.amberFor(context),
-                          backgroundColor: AppColors.saffronTintFor(context),
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              smoothRoute(const DescriptiveExamScreen()),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
+                  // 4. Compact Tools Strip (Revision & optional Descriptive for WBCS/Clerkship)
+                  Builder(
+                    builder: (context) {
+                      final showDescriptive = selectedExam == 'all'
+                          ? state.activeExamHasDescriptive
+                          : WbExamPreset.supportsDescriptiveForSlug(selectedExam);
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: TonalActionButton(
+                              label:
+                                  '${state.tr('রিভিশন', 'Revision')} (${state.wrongQuestionIds.length + state.bookmarkedQuestionIds.length})',
+                              icon: Icons.bookmarks_outlined,
+                              height: 42,
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  smoothRoute(const RevisionHubScreen()),
+                                );
+                              },
+                            ),
+                          ),
+                          if (showDescriptive) ...[
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TonalActionButton(
+                                label: state.tr('বর্ণনামূলক', 'Descriptive'),
+                                icon: Icons.edit_note_rounded,
+                                height: 42,
+                                foregroundColor: AppColors.amberFor(context),
+                                backgroundColor: AppColors.saffronTintFor(context),
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    smoothRoute(const DescriptiveExamScreen()),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 16),
 

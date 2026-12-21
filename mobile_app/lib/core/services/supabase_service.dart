@@ -326,6 +326,9 @@ class AppState extends ChangeNotifier {
         orElse: () => _exams.first,
       );
 
+  bool get activeExamHasDescriptive =>
+      WbExamPreset.supportsDescriptiveForSlug(_selectedExamSlug);
+
   void markUpdateChecked() {
     _checkedUpdateThisSession = true;
   }

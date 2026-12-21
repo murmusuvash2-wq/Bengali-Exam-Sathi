@@ -6,6 +6,7 @@ import '../../core/theme/theme.dart';
 import '../ai_sathi/ai_sathi_screen.dart';
 import '../shared/widgets.dart';
 import '../tests/live_test_screen.dart';
+import '../tests/revision_hub_screen.dart';
 import 'descriptive_exam_screen.dart';
 import 'pattern_notes_screen.dart';
 
@@ -67,12 +68,36 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tabs = ['Daily CA', 'Exam Notes', 'PDFs', 'Mains & PET'];
     final state = AppState.instance;
 
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) {
+        final showDescriptive = state.activeExamHasDescriptive;
+        final showPet = state.selectedExamSlug == 'wbp-constable';
+        final hasExtraTab = showDescriptive || showPet;
+        final tabs = [
+          'Daily CA',
+          'Exam Notes',
+          'PDFs',
+          if (showDescriptive) 'Mains',
+          if (!showDescriptive && showPet) 'PET Timer',
+        ];
+        final activeTab = _activeTab.clamp(0, tabs.length - 1);
+        final subtitle = hasExtraTab
+            ? state.tr(
+                showDescriptive
+                    ? 'কারেন্ট অ্যাফেয়ার্স • নোটস • পিডিএফ • মেইনস'
+                    : 'কারেন্ট অ্যাফেয়ার্স • নোটস • পিডিএফ • PET',
+                showDescriptive
+                    ? 'Daily CA • Exam Notes • PDFs • Mains'
+                    : 'Daily CA • Exam Notes • PDFs • PET Timer',
+              )
+            : state.tr(
+                'কারেন্ট অ্যাফেয়ার্স • নোটস • পিডিএফ',
+                'Daily CA • Exam Notes • PDFs',
+              );
+
         return Scaffold(
           body: SafeArea(
             child: ListView(
@@ -90,10 +115,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            state.tr(
-                              'কারেন্ট অ্যাফেয়ার্স • নোটস • পিডিএফ • মেইনস',
-                              'Daily CA • Exam Notes • PDFs • Mains & PET',
-                            ),
+                            subtitle,
                             style: Theme.of(context).textTheme.labelMedium,
                           ),
                         ],
@@ -130,7 +152,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                   ),
                   child: Row(
                     children: List.generate(tabs.length, (i) {
-                      final active = _activeTab == i;
+                      final active = activeTab == i;
                       final reduceMotion =
                           MediaQuery.maybeDisableAnimationsOf(context) ?? false;
                       return Expanded(
@@ -189,13 +211,18 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                       : const Duration(milliseconds: 160),
                   switchInCurve: Curves.easeOutCubic,
                   child: Column(
-                    key: ValueKey(_activeTab),
+                    key: ValueKey(activeTab),
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_activeTab == 0) _buildCurrentAffairsCard(context),
-                      if (_activeTab == 1) _buildWbSpecialGrid(context),
-                      if (_activeTab == 2) _buildPdfsSection(context, state),
-                      if (_activeTab == 3) _buildPetAndMainsSection(context),
+                      if (activeTab == 0) _buildCurrentAffairsCard(context),
+                      if (activeTab == 1) _buildWbSpecialGrid(context, state),
+                      if (activeTab == 2) _buildPdfsSection(context, state),
+                      if (activeTab == 3 && (showDescriptive || showPet))
+                        _buildPetAndMainsSection(
+                          context,
+                          showPet: showPet,
+                          showDescriptive: showDescriptive,
+                        ),
                     ],
                   ),
                 ),
@@ -341,12 +368,64 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
     );
   }
 
-  Widget _buildWbSpecialGrid(BuildContext context) {
+  Widget _buildWbSpecialGrid(BuildContext context, AppState state) {
+    final showDescriptive = state.activeExamHasDescriptive;
+    final showPet = state.selectedExamSlug == 'wbp-constable';
     final modules = [
-      ('Math Chapter Shortcuts', 'Percentage, Time & Work, Boat Formulas', Icons.functions_rounded),
-      ('Rivers, Parks & Festivals', 'Most Repeated WB & India GK Pattern', Icons.map_outlined),
-      ('WBP PET/PMT Tracker', '1600m / 800m Run Timer', Icons.timer_outlined),
-      ('Clerkship & WBCS Mains', 'Descriptive Mock & Guide', Icons.edit_note_rounded),
+      (
+        'Math Chapter Shortcuts',
+        'Percentage, Time & Work, Boat Formulas',
+        Icons.functions_rounded,
+        () => Navigator.push(
+              context,
+              smoothRoute(const PatternNotesScreen(initialTab: 0)),
+            ),
+      ),
+      (
+        'Rivers, Parks & Festivals',
+        'Most Repeated WB & India GK Pattern',
+        Icons.map_outlined,
+        () => Navigator.push(
+              context,
+              smoothRoute(const PatternNotesScreen(initialTab: 1)),
+            ),
+      ),
+      if (showPet)
+        (
+          'WBP PET/PMT Tracker',
+          '1600m / 800m Run Timer',
+          Icons.timer_outlined,
+          () => setState(() => _activeTab = 3),
+        )
+      else if (showDescriptive)
+        (
+          'Clerkship & WBCS Mains',
+          'Descriptive Mock & Guide',
+          Icons.edit_note_rounded,
+          () => Navigator.push(
+                context,
+                smoothRoute(const DescriptiveExamScreen()),
+              ),
+        )
+      else
+        (
+          'Saved & Wrong Revision',
+          'Revise Bookmarked & Weak Qs',
+          Icons.bookmarks_outlined,
+          () => Navigator.push(
+                context,
+                smoothRoute(const RevisionHubScreen()),
+              ),
+        ),
+      (
+        'Official Cutoff Archive',
+        'Previous Year Category Cutoffs',
+        Icons.analytics_outlined,
+        () => showCutoffArchiveSheet(
+              context,
+              focusExamSlug: state.selectedExamSlug,
+            ),
+      ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,26 +447,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
             return Card(
               child: InkWell(
                 borderRadius: BorderRadius.circular(18),
-                onTap: () {
-                  if (i == 0) {
-                    Navigator.push(
-                      context,
-                      smoothRoute(const PatternNotesScreen(initialTab: 0)),
-                    );
-                  } else if (i == 1) {
-                    Navigator.push(
-                      context,
-                      smoothRoute(const PatternNotesScreen(initialTab: 1)),
-                    );
-                  } else if (i == 2) {
-                    setState(() => _activeTab = 3);
-                  } else {
-                    Navigator.push(
-                      context,
-                      smoothRoute(const DescriptiveExamScreen()),
-                    );
-                  }
-                },
+                onTap: item.$4,
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Column(
@@ -497,13 +557,18 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
     );
   }
 
-  Widget _buildPetAndMainsSection(BuildContext context) {
+  Widget _buildPetAndMainsSection(
+    BuildContext context, {
+    required bool showPet,
+    required bool showDescriptive,
+  }) {
     final min = (_petElapsedSec ~/ 60).toString().padLeft(2, '0');
     final sec = (_petElapsedSec % 60).toString().padLeft(2, '0');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
+        if (showPet)
+          Card(
           child: Padding(
             padding: const EdgeInsets.all(18),
             child: Column(
@@ -552,8 +617,9 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 14),
-        Card(
+        if (showDescriptive) ...[
+          const SizedBox(height: 14),
+          Card(
           child: Padding(
             padding: const EdgeInsets.all(18),
             child: Column(
@@ -603,6 +669,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
             ),
           ),
         ),
+        ],
       ],
     );
   }

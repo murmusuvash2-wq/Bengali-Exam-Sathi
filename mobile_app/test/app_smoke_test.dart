@@ -631,7 +631,7 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
     SharedPreferences.setMockInitialValues({});
     await AppState.instance.setLanguage(StudyLanguage.bn);
-    await AppState.instance.setSelectedExam('wb-primary-tet');
+    await AppState.instance.setSelectedExam('wb-primary-tet', alsoFilterTests: true);
 
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1.0;
@@ -651,19 +651,26 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Exam Sathi'), findsOneWidget);
     expect(find.text('টার্গেট পরীক্ষা'), findsOneWidget);
+    expect(find.text('বর্ণনামূলক মক টেস্ট'), findsNothing);
 
     await tester.pumpWidget(
       MaterialApp(theme: AppTheme.light(), home: const TestsHubScreen()),
     );
     await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('বর্ণনামূলক'), findsNothing);
+
+    await AppState.instance.setSelectedExam('wbpsc-clerkship', alsoFilterTests: true);
+    await tester.pump();
     expect(find.text('বর্ণনামূলক'), findsOneWidget);
 
+    await AppState.instance.setSelectedExam('wb-primary-tet', alsoFilterTests: true);
     await tester.pumpWidget(
       MaterialApp(theme: AppTheme.light(), home: const AiSathiScreen()),
     );
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.textContaining('AI Study Coach'), findsNothing);
     expect(find.text('WBCS & WBP Smart Coach'), findsNothing);
+    expect(find.text('মেইনস মূল্যায়ন'), findsNothing);
     expect(find.textContaining('Primary TET'), findsWidgets);
   });
 }

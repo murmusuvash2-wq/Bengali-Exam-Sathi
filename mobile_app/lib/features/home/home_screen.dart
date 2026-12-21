@@ -7,6 +7,7 @@ import '../alerts/wb_alerts_screen.dart';
 import '../profile/profile_leaderboard_screen.dart';
 import '../shared/widgets.dart';
 import '../tests/live_test_screen.dart';
+import '../tests/revision_hub_screen.dart';
 import '../vault/descriptive_exam_screen.dart';
 import '../vault/pattern_notes_screen.dart';
 
@@ -605,18 +606,31 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: _MicroActionCard(
-                          badge: state.tr('পার্ট-২ ও মেইনস', 'Part-II & Mains'),
-                          title: state.tr('বর্ণনামূলক মক টেস্ট', 'Descriptive Mock'),
-                          buttonLabel: state.tr('এখনই লিখুন', 'Write Now'),
-                          isPrimary: false,
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              smoothRoute(const DescriptiveExamScreen()),
-                            );
-                          },
-                        ),
+                        child: state.activeExamHasDescriptive
+                            ? _MicroActionCard(
+                                badge: state.tr('পার্ট-২ ও মেইনস', 'Part-II & Mains'),
+                                title: state.tr('বর্ণনামূলক মক টেস্ট', 'Descriptive Mock'),
+                                buttonLabel: state.tr('এখনই লিখুন', 'Write Now'),
+                                isPrimary: false,
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    smoothRoute(const DescriptiveExamScreen()),
+                                  );
+                                },
+                              )
+                            : _MicroActionCard(
+                                badge: state.tr('ভুল ও বুকমার্ক', 'Saved & Wrong'),
+                                title: state.tr('রিভিশন ও ভুল প্রশ্ন', 'Revision Hub'),
+                                buttonLabel: state.tr('রিভিশন করুন', 'Revise Now'),
+                                isPrimary: false,
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    smoothRoute(const RevisionHubScreen()),
+                                  );
+                                },
+                              ),
                       ),
                     ],
                   ),

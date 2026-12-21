@@ -52,6 +52,12 @@ class WbExamPreset {
   });
 
   int get effectiveTotalMarks => totalMarks ?? (totalQuestions * positiveMarks).round();
+
+  /// Only WBCS (Mains) & WBPSC Clerkship (Part-II) include an official descriptive paper.
+  static bool supportsDescriptiveForSlug(String slug) =>
+      slug == 'wbcs-prelims' || slug == 'wbpsc-clerkship';
+
+  bool get hasDescriptiveStage => supportsDescriptiveForSlug(slug);
 }
 
 class ExamQuestion {

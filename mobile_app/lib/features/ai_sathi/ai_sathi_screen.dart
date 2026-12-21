@@ -129,11 +129,16 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) {
+        final showMains = state.activeExamHasDescriptive ||
+            widget.initialMode == 'mains_eval';
+        final effectiveMode =
+            (!showMains && _mode == 'mains_eval') ? 'doubt' : _mode;
         final modes = [
           ('doubt', state.tr('প্রশ্ন ও ডাউট', 'Doubt Chat')),
           ('study_plan', state.tr('স্টাডি প্ল্যান', 'Study Plan')),
           ('photo', state.tr('ফটো সল্ভ', 'Photo Solve')),
-          ('mains_eval', state.tr('মেইনস মূল্যায়ন', 'Mains Grader')),
+          if (showMains)
+            ('mains_eval', state.tr('মেইনস মূল্যায়ন', 'Mains Grader')),
         ];
         final quickChips = [
           state.tr(
@@ -152,10 +157,15 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
             'WBCS-এর জন্য ৫টি গুরুত্বপূর্ণ প্রকল্প বলো',
             'List 5 key WB Govt Schemes',
           ),
-          state.tr(
-            'ক্লার্কশিপ পার্ট-২ রিপোর্ট লেখার নিয়ম দাও',
-            'Clerkship Part-II report format',
-          ),
+          showMains
+              ? state.tr(
+                  'ক্লার্কশিপ পার্ট-২ রিপোর্ট লেখার নিয়ম দাও',
+                  'Clerkship Part-II report format',
+                )
+              : state.tr(
+                  '${state.activePreset.titleBn}-এ নম্বর বাড়ানোর উপায় বলো',
+                  'How to boost ${state.activePreset.titleEn} score?',
+                ),
         ];
         final weakTopic = state.weakestTopics.isNotEmpty
             ? state.weakestTopics.first
@@ -221,7 +231,7 @@ class _AiSathiScreenState extends State<AiSathiScreen> {
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
                           label: Text(m.$2),
-                          selected: _mode == m.$1,
+                          selected: effectiveMode == m.$1,
                           onSelected: (_) => setState(() => _mode = m.$1),
                         ),
                       );
