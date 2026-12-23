@@ -1681,12 +1681,16 @@ class AppState extends ChangeNotifier {
   }) async {
     if (AppConfig.hasSupabase) {
       try {
-        await Supabase.instance.client.from('ai_chat_messages').insert({
+        await Supabase.instance.client.from('question_reports').insert({
+          'question_id': question.id,
           if (Supabase.instance.client.auth.currentUser != null)
             'user_id': Supabase.instance.client.auth.currentUser!.id,
-          'role': 'user',
-          'mode': 'doubt',
-          'content': 'REPORTED QUESTION [${question.id}]: $reason — ${question.questionEn}',
+          'exam_slug': question.examSlug,
+          'section_name': question.sectionName,
+          'topic': question.topic,
+          'reason': reason,
+          'question_snapshot':
+              question.questionEn.isNotEmpty ? question.questionEn : question.questionBn,
         });
       } catch (_) {}
     }

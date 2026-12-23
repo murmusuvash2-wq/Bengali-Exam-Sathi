@@ -31,7 +31,9 @@ class _TopicDrillsScreenState extends State<TopicDrillsScreen> {
   }
 
   Future<void> _loadTopics() async {
-    setState(() => _loading = true);
+    if (!_loading && mounted) {
+      setState(() => _loading = true);
+    }
     final items = await AppState.instance.fetchTopicsForExam(_examSlug);
     if (!mounted) return;
     setState(() {

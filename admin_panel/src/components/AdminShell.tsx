@@ -8,6 +8,7 @@ import {
   Layers,
   BellRing,
   Rocket,
+  Flag,
   GraduationCap,
   LogOut,
   Lock,
@@ -20,6 +21,7 @@ const NAV_ITEMS = [
   { href: '/', shortLabel: 'Questions', label: 'Question Studio', icon: LayoutDashboard },
   { href: '/builder', shortLabel: 'Mock Test', label: 'Mock Test Builder', icon: Layers },
   { href: '/alerts', shortLabel: 'Alerts & CA', label: 'CA & Job Alerts', icon: BellRing },
+  { href: '/reports', shortLabel: 'Reports', label: 'Reported Questions', icon: Flag },
   { href: '/releases', shortLabel: 'Releases', label: 'GitHub Releases & OTA', icon: Rocket },
 ];
 

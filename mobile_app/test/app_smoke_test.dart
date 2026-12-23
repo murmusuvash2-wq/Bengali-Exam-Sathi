@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -627,13 +628,61 @@ void main() {
     expect(find.text('In-App Exam Focus Lock'), findsOneWidget);
     expect(find.text('Auto DND During Mock Tests'), findsOneWidget);
     expect(find.text('Daily Study Reminder'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Privacy Policy & Terms'),
+      200,
+    );
     expect(find.text('Privacy Policy & Terms'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Reset Local Guest Data'),
+      200,
+    );
     expect(find.text('Reset Local Guest Data'), findsOneWidget);
 
     await AppState.instance.signOut();
   });
 
-  testWidgets('HomeScreen & PatternNotesScreen expose no Pattern jargon and TopicDrillsScreen builds topic mocks', (tester) async {
+  test('TopicDrills, FocusReminderService & question report queue work cleanly offline', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('com.bengaliexamsathi.app/focus');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async => true);
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    SharedPreferences.setMockInitialValues({});
+    await AppState.instance.setLanguage(StudyLanguage.en);
+
+    final topics = await AppState.instance.fetchTopicsForExam('wbcs-prelims');
+    expect(topics, isNotEmpty);
+    final drill = AppState.instance.createTopicDrillMock(
+      examSlug: topics.first.examSlug,
+      sectionName: topics.first.sectionName,
+      topic: topics.first.topic,
+      questionCount: topics.first.questionCount.clamp(5, 15),
+    );
+    expect(drill.id.startsWith(AppState.topicDrillPrefix), isTrue);
+    final loadedDrill = await AppState.instance.ensureTestQuestionsLoaded(drill);
+    expect(loadedDrill.questions, isNotEmpty);
+
+    await FocusReminderService.instance.setDailyReminder(
+      enabled: true,
+      hour: 19,
+      minute: 30,
+    );
+    expect(FocusReminderService.instance.reminderEnabled, isTrue);
+    expect(FocusReminderService.instance.formattedReminderTime, '7:30 PM');
+
+    final reportMsg = await AppState.instance.reportQuestionIssue(
+      question: loadedDrill.questions.first,
+      reason: 'Typo in option B',
+    );
+    expect(reportMsg, contains('Reported'));
+  });
+
+  testWidgets('PatternNotesScreen & TopicDrillsScreen render cleanly without Pattern jargon', (tester) async {
     GoogleFonts.config.allowRuntimeFetching = false;
     SharedPreferences.setMockInitialValues({});
     await AppState.instance.setLanguage(StudyLanguage.en);
@@ -649,35 +698,16 @@ void main() {
     expect(find.textContaining('Pattern'), findsNothing);
     expect(find.text('Math Shortcuts & WB GK'), findsOneWidget);
 
-    final topics = await AppState.instance.fetchTopicsForExam('wbcs-prelims');
-    expect(topics, isNotEmpty);
-    final drill = AppState.instance.createTopicDrillMock(
-      examSlug: topics.first.examSlug,
-      sectionName: topics.first.sectionName,
-      topic: topics.first.topic,
-      questionCount: topics.first.questionCount.clamp(5, 15),
-    );
-    expect(drill.id.startsWith(AppState.topicDrillPrefix), isTrue);
-    final loadedDrill = await AppState.instance.ensureTestQuestionsLoaded(drill);
-    expect(loadedDrill.questions, isNotEmpty);
-
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
         home: const TopicDrillsScreen(initialExamSlug: 'wbcs-prelims'),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Topic Drills'), findsOneWidget);
-
-    await FocusReminderService.instance.setDailyReminder(
-      enabled: true,
-      hour: 19,
-      minute: 30,
-    );
-    expect(FocusReminderService.instance.reminderEnabled, isTrue);
-    expect(FocusReminderService.instance.formattedReminderTime, '7:30 PM');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('HomeScreen, TestsHub & Sathi Mentor fit cleanly on 360dp without AI labels or truncations', (tester) async {

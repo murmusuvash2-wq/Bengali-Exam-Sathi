@@ -158,7 +158,7 @@ export default function AdminDashboardPage() {
       section_slug: sectionSlug,
       topic: topic.trim() || 'WB Exam Topic',
       question_format: questionFormat,
-      difficulty,
+      difficulty: difficulty === 'mixed' ? 'moderate' : difficulty,
       question_bn: qBn.trim() || qEn.trim(),
       question_en: qEn.trim() || qBn.trim(),
       options_bn: cleanBn,
@@ -207,7 +207,15 @@ export default function AdminDashboardPage() {
     }
     if (Array.isArray(data?.questions)) {
       setPreviewList(data.questions);
-      setStatusMsg(`Generated ${data.questions.length} bilingual questions.`);
+      const dupSkipped = Number(data?.filteredDuplicates ?? 0);
+      const checkedCount = Number(data?.checkedAgainstBankCount ?? 0);
+      setStatusMsg(
+        `Generated ${data.questions.length} verified questions${
+          checkedCount > 0
+            ? ` (checked against ${checkedCount} bank Qs, skipped ${dupSkipped} duplicates)`
+            : ''
+        }.`
+      );
     }
   }
 
@@ -221,7 +229,8 @@ export default function AdminDashboardPage() {
       section_slug: sectionSlug,
       topic,
       question_format: questionFormat,
-      difficulty,
+      difficulty:
+        difficulty === 'mixed' ? item.difficulty || 'moderate' : difficulty,
       question_bn: item.question_bn,
       question_en: item.question_en,
       options_bn: item.options_bn,
@@ -393,6 +402,7 @@ export default function AdminDashboardPage() {
                     <option value="easy">Easy</option>
                     <option value="moderate">Moderate</option>
                     <option value="hard">Hard (WBCS Mains)</option>
+                    <option value="mixed">Mixed (30% Easy / 50% Mod / 20% Hard)</option>
                   </select>
                 </div>
               </div>
