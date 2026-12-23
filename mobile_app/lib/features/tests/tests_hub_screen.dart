@@ -601,7 +601,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                           ? state.activeExamHasDescriptive
                           : WbExamPreset.supportsDescriptiveForSlug(selectedExam);
                       final targetExam = selectedExam == 'all'
-                          ? state.activeExamSlug
+                          ? state.selectedExamSlug
                           : selectedExam;
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -629,7 +629,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                                   icon: Icons.category_outlined,
                                   height: 42,
                                   foregroundColor: AppColors.primaryFor(context),
-                                  backgroundColor: AppColors.tintBgFor(context),
+                                  backgroundColor: AppColors.indigoTintFor(context),
                                   onTap: () {
                                     Navigator.push(
                                       context,
