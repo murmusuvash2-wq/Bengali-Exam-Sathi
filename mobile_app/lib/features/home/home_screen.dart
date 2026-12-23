@@ -593,7 +593,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Expanded(
                         child: _MicroActionCard(
                           badge: state.tr('অধ্যায় ও ফর্মুলা', 'Chapter Formulas'),
-                          title: state.tr('গণিত ও WB GK প্যাটার্ন', 'Math & WB GK Pattern'),
+                          title: state.tr('গণিত শর্টকাট ও জিকে', 'Math Shortcuts & WB GK'),
                           buttonLabel: state.tr('নোটস খুলুন', 'Open Guide'),
                           isPrimary: true,
                           onTap: () {

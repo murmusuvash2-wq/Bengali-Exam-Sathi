@@ -672,3 +672,17 @@ class ExamCutoffRecord {
     required this.note,
   });
 }
+
+class TopicDrillBucket {
+  final String examSlug;
+  final String sectionName;
+  final String topic;
+  final int questionCount;
+
+  const TopicDrillBucket({
+    required this.examSlug,
+    required this.sectionName,
+    required this.topic,
+    required this.questionCount,
+  });
+}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:bengali_exam_sathi/core/services/focus_reminder_service.dart';
 import 'package:bengali_exam_sathi/core/services/ota_update_service.dart';
 import 'package:bengali_exam_sathi/core/services/supabase_service.dart';
 import 'package:bengali_exam_sathi/core/theme/theme.dart';
@@ -15,6 +16,8 @@ import 'package:bengali_exam_sathi/features/auth/profile_setup_screen.dart';
 import 'package:bengali_exam_sathi/features/home/home_screen.dart';
 import 'package:bengali_exam_sathi/features/tests/live_test_screen.dart';
 import 'package:bengali_exam_sathi/features/tests/tests_hub_screen.dart';
+import 'package:bengali_exam_sathi/features/tests/topic_drills_screen.dart';
+import 'package:bengali_exam_sathi/features/vault/pattern_notes_screen.dart';
 
 void main() {
   test('WBCS negative marking calculation is exact (+1.0 / -0.33)', () {
@@ -621,10 +624,60 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('বাং + EN'), findsNothing);
+    expect(find.text('In-App Exam Focus Lock'), findsOneWidget);
+    expect(find.text('Auto DND During Mock Tests'), findsOneWidget);
+    expect(find.text('Daily Study Reminder'), findsOneWidget);
     expect(find.text('Privacy Policy & Terms'), findsOneWidget);
     expect(find.text('Reset Local Guest Data'), findsOneWidget);
 
     await AppState.instance.signOut();
+  });
+
+  testWidgets('HomeScreen & PatternNotesScreen expose no Pattern jargon and TopicDrillsScreen builds topic mocks', (tester) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({});
+    await AppState.instance.setLanguage(StudyLanguage.en);
+    await AppState.instance.setSelectedExam('wbcs-prelims', alsoFilterTests: true);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const PatternNotesScreen(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.textContaining('Pattern'), findsNothing);
+    expect(find.text('Math Shortcuts & WB GK'), findsOneWidget);
+
+    final topics = await AppState.instance.fetchTopicsForExam('wbcs-prelims');
+    expect(topics, isNotEmpty);
+    final drill = AppState.instance.createTopicDrillMock(
+      examSlug: topics.first.examSlug,
+      sectionName: topics.first.sectionName,
+      topic: topics.first.topic,
+      questionCount: topics.first.questionCount.clamp(5, 15),
+    );
+    expect(drill.id.startsWith(AppState.topicDrillPrefix), isTrue);
+    final loadedDrill = await AppState.instance.ensureTestQuestionsLoaded(drill);
+    expect(loadedDrill.questions, isNotEmpty);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const TopicDrillsScreen(initialExamSlug: 'wbcs-prelims'),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Topic Drills'), findsOneWidget);
+
+    await FocusReminderService.instance.setDailyReminder(
+      enabled: true,
+      hour: 19,
+      minute: 30,
+    );
+    expect(FocusReminderService.instance.reminderEnabled, isTrue);
+    expect(FocusReminderService.instance.formattedReminderTime, '7:30 PM');
   });
 
   testWidgets('HomeScreen, TestsHub & Sathi Mentor fit cleanly on 360dp without AI labels or truncations', (tester) async {
@@ -657,11 +710,12 @@ void main() {
       MaterialApp(theme: AppTheme.light(), home: const TestsHubScreen()),
     );
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('বর্ণনামূলক'), findsNothing);
+    expect(find.text('টপিক প্র্যাকটিস'), findsOneWidget);
+    expect(find.text('বর্ণনামূলক মেনস অনুশীলন'), findsNothing);
 
     await AppState.instance.setSelectedExam('wbpsc-clerkship', alsoFilterTests: true);
     await tester.pump();
-    expect(find.text('বর্ণনামূলক'), findsOneWidget);
+    expect(find.text('বর্ণনামূলক মেনস অনুশীলন'), findsOneWidget);
 
     await AppState.instance.setSelectedExam('wb-primary-tet', alsoFilterTests: true);
     await tester.pumpWidget(

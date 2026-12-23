@@ -222,7 +222,7 @@ class ResultAnalyticsScreen extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Official pattern target: ${result.test.estimatedCutoff.toStringAsFixed(1)} / $officialMaxMarks marks',
+                          'Target cutoff: ${result.test.estimatedCutoff.toStringAsFixed(1)} / $officialMaxMarks marks',
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
                       ),

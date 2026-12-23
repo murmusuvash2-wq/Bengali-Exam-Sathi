@@ -50,10 +50,13 @@ class _PatternNotesScreenState extends State<PatternNotesScreen>
     return ListenableBuilder(
       listenable: AppState.instance,
       builder: (context, _) {
-        final isEn = AppState.instance.language == StudyLanguage.en;
+        final state = AppState.instance;
+        final isEn = state.language == StudyLanguage.en;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Math Shortcuts & WB GK Pattern'),
+            title: Text(
+              state.tr('গণিত শর্টকাট ও জিকে', 'Math Shortcuts & WB GK'),
+            ),
             actions: const [
               Padding(
                 padding: EdgeInsets.only(right: 12),
@@ -62,9 +65,9 @@ class _PatternNotesScreenState extends State<PatternNotesScreen>
             ],
             bottom: TabBar(
               controller: _tabController,
-              tabs: const [
-                Tab(text: 'Math Chapter Formulas'),
-                Tab(text: 'Repeated GK & Pattern'),
+              tabs: [
+                Tab(text: state.tr('অঙ্কের শর্টকাট', 'Math Formulas')),
+                Tab(text: state.tr('গুরুত্বপূর্ণ জিকে', 'High-Yield GK')),
               ],
             ),
           ),
@@ -98,7 +101,7 @@ class _PatternNotesScreenState extends State<PatternNotesScreen>
               borderRadius: BorderRadius.circular(14),
             ),
             child: Text(
-              'WBPSC Food SI, Clerkship, WBP Constable ও WBCS অঙ্কের জন্য অধ্যায়ভিত্তিক শর্টকাট সূত্র ও বারবার আসা প্রশ্নের প্যাটার্ন:',
+              'WBPSC Food SI, Clerkship, WBP Constable ও WBCS অঙ্কের জন্য অধ্যায়ভিত্তিক শর্টকাট সূত্র ও পরীক্ষার গুরুত্বপূর্ণ উদাহরণ:',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.primaryFor(context),
                     fontWeight: FontWeight.w600,
@@ -139,7 +142,7 @@ class _PatternNotesScreenState extends State<PatternNotesScreen>
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  'Exam Pattern: ${ch.examPatternNote}',
+                  'Exam Focus: ${ch.examPatternNote}',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: AppColors.inkFor(context),
                       ),
@@ -197,7 +200,7 @@ class _PatternNotesScreenState extends State<PatternNotesScreen>
   Widget _buildGkTab(bool isEn) {
     final categories = [
       'All',
-      'GK Pattern',
+      'Exam Focus',
       'Rivers',
       'National Parks',
       'Festivals',

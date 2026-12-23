@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import '../../core/services/focus_reminder_service.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
 import '../shared/widgets.dart';
@@ -33,6 +34,7 @@ class _SplashScreenState extends State<SplashScreen> {
         detectedVersion = 'v${info.version}';
       }).catchError((_) {}),
       AppState.instance.init(),
+      FocusReminderService.instance.init(),
       Future<void>.delayed(const Duration(milliseconds: 350)),
     ]);
     if (!mounted) return;

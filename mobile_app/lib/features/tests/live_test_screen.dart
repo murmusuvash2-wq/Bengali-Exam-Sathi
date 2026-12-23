@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../core/services/focus_reminder_service.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/exam_models.dart';
@@ -46,6 +47,10 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
     _activeTest = widget.test;
     _totalSeconds = widget.test.durationMinutes * 60;
     _remainingSeconds = _totalSeconds;
+
+    if (!widget.isPracticeMode) {
+      FocusReminderService.instance.setExamFocusActive(true);
+    }
 
     if (widget.test.questions.isNotEmpty) {
       _initSessionWithQuestions(widget.test);
@@ -146,6 +151,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    FocusReminderService.instance.setExamFocusActive(false);
     super.dispose();
   }
 
@@ -174,7 +180,10 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
         questionTimeSeconds: _questionTimeSeconds,
       );
     }
-    if (mounted) Navigator.pop(context);
+    if (mounted) {
+      await FocusReminderService.instance.setExamFocusActive(false);
+      if (mounted) Navigator.pop(context);
+    }
   }
 
   void _openReportDialog(ExamQuestion q) {
@@ -277,6 +286,7 @@ class _LiveTestScreenState extends State<LiveTestScreen> {
 
   void _submitTest() {
     _timer?.cancel();
+    FocusReminderService.instance.setExamFocusActive(false);
     if (!widget.isPracticeMode) {
       AppState.instance.clearTestDraft(widget.test.id);
     }

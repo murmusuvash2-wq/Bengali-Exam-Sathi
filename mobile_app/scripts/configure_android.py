@@ -46,12 +46,23 @@ def write_flavor_manifests() -> None:
     main_manifest = APP_DIR / "src" / "main" / "AndroidManifest.xml"
     if main_manifest.exists():
         content = main_manifest.read_text(encoding="utf-8")
-        if "android.permission.INTERNET" not in content:
-            content = content.replace(
-                "<application",
-                '    <uses-permission android:name="android.permission.INTERNET" />\n    <application',
-                1,
-            )
+        for perm in (
+            "android.permission.INTERNET",
+            "android.permission.POST_NOTIFICATIONS",
+            "android.permission.ACCESS_NOTIFICATION_POLICY",
+        ):
+            if perm not in content:
+                content = content.replace(
+                    "<application",
+                    f'    <uses-permission android:name="{perm}" />\n    <application',
+                    1,
+                )
+        if ".StudyReminderReceiver" not in content and "</application>" in content:
+            receiver_xml = """        <receiver
+            android:name=".StudyReminderReceiver"
+            android:exported="false" />
+    </application>"""
+            content = content.replace("</application>", receiver_xml, 1)
         content = re.sub(
             r'android:label="[^"]*"',
             'android:label="Bengali Exam Sathi"',
@@ -183,7 +194,205 @@ if (keystorePropertiesFile.exists()) {
         print("Configured Groovy build.gradle with github & playstore flavors.")
 
 
+def configure_focus_and_reminders() -> None:
+    kotlin_root = APP_DIR / "src" / "main" / "kotlin"
+    main_activity = next(kotlin_root.rglob("MainActivity.kt"), None) if kotlin_root.exists() else None
+    if main_activity is None:
+        print("MainActivity.kt not found, skipping native DND & reminder channel.")
+        return
+
+    raw = main_activity.read_text(encoding="utf-8")
+    pkg_match = re.search(r"^\s*package\s+([A-Za-z0-9_.]+)", raw, re.MULTILINE)
+    pkg_name = pkg_match.group(1) if pkg_match else "com.bengaliexamsathi.bengali_exam_sathi"
+    pkg_dir = main_activity.parent
+
+    main_activity.write_text(
+        f"""package {pkg_name}
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.util.Calendar
+
+class MainActivity : FlutterActivity() {{
+    private val channelName = "com.bengaliexamsathi.app/focus"
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {{
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+            .setMethodCallHandler {{ call, result ->
+                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                when (call.method) {{
+                    "hasDndAccess" -> {{
+                        result.success(nm.isNotificationPolicyAccessGranted)
+                    }}
+                    "openDndSettings" -> {{
+                        val intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(intent)
+                        result.success(true)
+                    }}
+                    "setDndEnabled" -> {{
+                        val enable = call.argument<Boolean>("enable") ?: false
+                        if (nm.isNotificationPolicyAccessGranted) {{
+                            nm.setInterruptionFilter(
+                                if (enable) NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                                else NotificationManager.INTERRUPTION_FILTER_ALL
+                            )
+                            result.success(true)
+                        }} else {{
+                            result.success(false)
+                        }}
+                    }}
+                    "requestNotificationPermission" -> {{
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {{
+                            val granted = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                                PackageManager.PERMISSION_GRANTED
+                            if (!granted) {{
+                                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4012)
+                            }}
+                        }}
+                        result.success(true)
+                    }}
+                    "scheduleDailyReminder" -> {{
+                        val hour = call.argument<Int>("hour") ?: 20
+                        val minute = call.argument<Int>("minute") ?: 0
+                        val title = call.argument<String>("title") ?: "Daily Exam Practice"
+                        val body = call.argument<String>("body") ?: "Complete your 20-Q target & keep your streak!"
+                        scheduleDaily(hour, minute, title, body)
+                        result.success(true)
+                    }}
+                    "cancelDailyReminder" -> {{
+                        cancelDaily()
+                        result.success(true)
+                    }}
+                    else -> result.notImplemented()
+                }}
+            }}
+    }}
+
+    private fun reminderPendingIntent(title: String, body: String): PendingIntent {{
+        val intent = Intent(this, StudyReminderReceiver::class.java).apply {{
+            putExtra("title", title)
+            putExtra("body", body)
+        }}
+        return PendingIntent.getBroadcast(
+            this,
+            9011,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }}
+
+    private fun scheduleDaily(hour: Int, minute: Int, title: String, body: String) {{
+        val alarm = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val cal = Calendar.getInstance().apply {{
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) {{
+                add(Calendar.DAY_OF_YEAR, 1)
+            }}
+        }}
+        val pi = reminderPendingIntent(title, body)
+        alarm.setInexactRepeating(
+            AlarmManager.RTC_WAKEUP,
+            cal.timeInMillis,
+            AlarmManager.INTERVAL_DAY,
+            pi
+        )
+    }}
+
+    private fun cancelDaily() {{
+        val alarm = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarm.cancel(reminderPendingIntent("", ""))
+    }}
+}}
+""",
+        encoding="utf-8",
+    )
+
+    (pkg_dir / "StudyReminderReceiver.kt").write_text(
+        f"""package {pkg_name}
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+
+class StudyReminderReceiver : BroadcastReceiver() {{
+    override fun onReceive(context: Context, intent: Intent) {{
+        val title = intent.getStringExtra("title") ?: "Bengali Exam Sathi"
+        val body = intent.getStringExtra("body") ?: "Time for your daily WB exam mock & Current Affairs!"
+        val channelId = "study_reminders_v1"
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {{
+            val channel = NotificationChannel(
+                channelId,
+                "Daily Study Reminders",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {{
+                description = "Daily practice and streak reminders"
+            }}
+            nm.createNotificationChannel(channel)
+        }}
+
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?.apply {{ flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }}
+        val contentPi = if (launchIntent != null) {{
+            PendingIntent.getActivity(
+                context,
+                9012,
+                launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }} else null
+
+        val smallIcon = if (context.applicationInfo.icon != 0) {{
+            context.applicationInfo.icon
+        }} else {{
+            android.R.drawable.ic_popup_reminder
+        }}
+
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {{
+            Notification.Builder(context, channelId)
+        }} else {{
+            @Suppress("DEPRECATION")
+            Notification.Builder(context)
+        }}
+
+        builder.setSmallIcon(smallIcon)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setAutoCancel(true)
+        if (contentPi != null) {{
+            builder.setContentIntent(contentPi)
+        }}
+        nm.notify(9011, builder.build())
+    }}
+}}
+""",
+        encoding="utf-8",
+    )
+    print(f"Configured Focus/DND + StudyReminderReceiver in {pkg_name}.")
+
+
 if __name__ == "__main__":
     generate_launcher_icons()
     write_flavor_manifests()
     configure_gradle()
+    configure_focus_and_reminders()

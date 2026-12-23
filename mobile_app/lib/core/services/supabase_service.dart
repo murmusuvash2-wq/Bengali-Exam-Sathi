@@ -48,12 +48,14 @@ class AppState extends ChangeNotifier {
   final Map<String, int> _fullMockOffsetBySlug = {};
   final Map<String, bool> _hasMoreMocksBySlug = {};
   final Map<String, List<String>> _publishedIdsBySlug = {};
+  final Map<String, List<TopicDrillBucket>> _topicsCacheBySlug = {};
   final List<String> _recentQuickQuestionIds = [];
   int _syncedTestsCount = 0;
   double? _syncedAvgAccuracy;
   bool _isLoadingMoreMocks = false;
   static const int _fullMockPageSize = 20;
   static const String quickSprintPrefix = 'quick-sprint-';
+  static const String topicDrillPrefix = 'topic-drill-';
 
   List<WbExamPreset> _exams = MockWbData.examPresets;
   List<MockTestSummary> _mockTests = MockWbData.mockTests;
@@ -189,6 +191,116 @@ class AppState extends ChangeNotifier {
       estimatedCutoff: 6.5,
       questions: const [],
     );
+  }
+
+  /// Creates an on-demand chapter/topic drill test (`topic-drill-` prefix) of up to 15 Qs.
+  MockTestSummary createTopicDrillMock({
+    required String examSlug,
+    required String sectionName,
+    required String topic,
+    int questionCount = 15,
+  }) {
+    final preset = _exams.firstWhere(
+      (e) => e.slug == examSlug,
+      orElse: () => activePreset,
+    );
+    final safeCount = questionCount.clamp(1, 20);
+    return MockTestSummary(
+      id: '$topicDrillPrefix$examSlug::${Uri.encodeComponent(topic)}::${DateTime.now().microsecondsSinceEpoch}',
+      examSlug: examSlug,
+      badge: sectionName,
+      title: '$topic • Topic Drill',
+      testType: 'sectional',
+      difficulty: 'moderate',
+      totalQuestions: safeCount,
+      durationMinutes: (safeCount * 0.8).ceil().clamp(5, 20),
+      positiveMarks: preset.positiveMarks,
+      negativeMarks: preset.negativeMarks,
+      estimatedCutoff: (safeCount * 0.65),
+      questions: const [],
+    );
+  }
+
+  /// Lists subject/chapter topic buckets for [examSlug] using live Supabase bank or offline fallback.
+  Future<List<TopicDrillBucket>> fetchTopicsForExam(String examSlug) async {
+    final cached = _topicsCacheBySlug[examSlug];
+    if (cached != null && cached.isNotEmpty) return cached;
+
+    final Map<String, ({String section, String topic, int count})> counts = {};
+
+    if (AppConfig.hasSupabase) {
+      try {
+        final client = Supabase.instance.client;
+        final rows = <dynamic>[];
+        final page0 = await client
+            .from('questions')
+            .select('section_slug, topic')
+            .eq('exam_slug', examSlug)
+            .eq('status', 'published')
+            .range(0, 999);
+        rows.addAll(page0);
+        if (page0.length >= 1000) {
+          final page1 = await client
+              .from('questions')
+              .select('section_slug, topic')
+              .eq('exam_slug', examSlug)
+              .eq('status', 'published')
+              .range(1000, 1999);
+          rows.addAll(page1);
+        }
+        for (final raw in rows) {
+          final row = raw as Map<String, dynamic>;
+          final topic = (row['topic'] as String?)?.trim() ?? '';
+          if (topic.isEmpty) continue;
+          final sec = ExamQuestion.formatSectionLabel(
+            row['section_slug'] as String? ?? 'General',
+          );
+          final key = '$sec::$topic';
+          final prev = counts[key];
+          counts[key] = (
+            section: sec,
+            topic: topic,
+            count: (prev?.count ?? 0) + 1,
+          );
+        }
+      } catch (_) {}
+    }
+
+    if (counts.isEmpty) {
+      final seenIds = <String>{};
+      final offlineList = <ExamQuestion>[
+        ..._questionCacheById.values,
+        for (final m in _mockTests) ...m.questions,
+        for (final m in MockWbData.mockTests) ...m.questions,
+      ];
+      for (final q in offlineList) {
+        if (q.examSlug != examSlug || !seenIds.add(q.id)) continue;
+        final key = '${q.sectionName}::${q.topic}';
+        final prev = counts[key];
+        counts[key] = (
+          section: q.sectionName,
+          topic: q.topic,
+          count: (prev?.count ?? 0) + 1,
+        );
+      }
+    }
+
+    final result = counts.values
+        .map(
+          (e) => TopicDrillBucket(
+            examSlug: examSlug,
+            sectionName: e.section,
+            topic: e.topic,
+            questionCount: e.count,
+          ),
+        )
+        .toList()
+      ..sort((a, b) => b.questionCount.compareTo(a.questionCount));
+
+    if (result.isNotEmpty) {
+      _topicsCacheBySlug[examSlug] = result;
+    }
+    return result;
   }
 
   List<DailyStudyStat> get weeklyDailyStats {
@@ -469,6 +581,13 @@ class AppState extends ChangeNotifier {
         questions: loaded,
       );
     }
+    if (test.id.startsWith(topicDrillPrefix) && test.questions.isEmpty) {
+      final loaded = await _loadTopicDrillQuestions(test);
+      return test.copyWith(
+        totalQuestions: loaded.length,
+        questions: loaded,
+      );
+    }
 
     if (test.questions.isNotEmpty) {
       for (final q in test.questions) {
@@ -674,14 +793,64 @@ class AppState extends ChangeNotifier {
   bool get isLoadingMoreMocks => _isLoadingMoreMocks;
   bool hasMoreMocksFor(String slug) => _hasMoreMocksBySlug[slug] ?? false;
 
+  Future<List<ExamQuestion>> _loadTopicDrillQuestions(
+    MockTestSummary test,
+  ) async {
+    final parts = test.id.substring(topicDrillPrefix.length).split('::');
+    final topic = parts.length >= 2 ? Uri.decodeComponent(parts[1]) : '';
+    final targetCount = test.totalQuestions.clamp(1, 20);
+    final rng = Random();
+    List<ExamQuestion> loaded = [];
+
+    if (AppConfig.hasSupabase && topic.isNotEmpty) {
+      try {
+        final rows = await Supabase.instance.client
+            .from('questions')
+            .select()
+            .eq('exam_slug', test.examSlug)
+            .eq('topic', topic)
+            .eq('status', 'published')
+            .limit(40);
+        loaded = rows.map(_parseExamQuestion).toList()..shuffle(rng);
+        if (loaded.length > targetCount) {
+          loaded = loaded.take(targetCount).toList();
+        }
+      } catch (_) {}
+    }
+
+    if (loaded.isEmpty) {
+      final poolById = <String, ExamQuestion>{};
+      for (final q in [
+        ..._questionCacheById.values,
+        for (final m in _mockTests) ...m.questions,
+        for (final m in MockWbData.mockTests) ...m.questions,
+      ]) {
+        if (q.examSlug == test.examSlug &&
+            (topic.isEmpty || q.topic.toLowerCase() == topic.toLowerCase())) {
+          poolById[q.id] = q;
+        }
+      }
+      loaded = poolById.values.toList()..shuffle(rng);
+      if (loaded.length > targetCount) {
+        loaded = loaded.take(targetCount).toList();
+      }
+    }
+    return loaded;
+  }
+
   MockTestSummary _parseMockRow(Map<String, dynamic> t, List<ExamQuestion> cachedQs) {
     final testId = t['id'].toString();
     final slug = _slugByExamId[t['exam_id']] ?? 'wbcs-prelims';
+    final rawTitle = (t['title_en'] as String? ?? 'WB Mock Test')
+        .replaceAll(' (Official Pattern)', '')
+        .replaceAll('Official Pattern ', '')
+        .replaceAll('Full Pattern ', '')
+        .trim();
     return MockTestSummary(
       id: testId,
       examSlug: slug,
       badge: slug.toUpperCase(),
-      title: t['title_en'] as String? ?? 'WB Mock Test',
+      title: rawTitle,
       testType: t['test_type'] as String? ?? 'full_mock',
       difficulty: t['difficulty'] as String? ?? 'moderate',
       totalQuestions: (t['total_questions'] as num?)?.toInt() ?? 100,
@@ -1041,7 +1210,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> saveTestAttempt(TestAttemptResult result) async {
     _attemptHistory.insert(0, result);
-    if (!result.test.id.startsWith(quickSprintPrefix)) {
+    if (!result.test.id.startsWith(quickSprintPrefix) &&
+        !result.test.id.startsWith(topicDrillPrefix)) {
       _completedTestIds.add(result.test.id);
     }
     for (var i = 0; i < result.test.questions.length; i++) {
@@ -1802,6 +1972,6 @@ class AppState extends ChangeNotifier {
     return 'Sathi Mentor (Offline Study Guide):\n'
         'প্রশ্ন: "$prompt"\n\n'
         '• Exam Shortcut: প্রথমে প্রশ্নটি কোন WBCS / WBP / Food SI / ANM-GNM টপিকের তা চিহ্নিত করুন এবং অঙ্কের ক্ষেত্রে unit ratio বা 18/5 rule ব্যবহার করুন।\n'
-        '• বিস্তারিত শর্টকাট সূত্র পেতে Study Hub ট্যাবের Math Formula & GK Pattern গাইড দেখুন।';
+        '• বিস্তারিত শর্টকাট সূত্র পেতে Study Hub ট্যাবের Math Shortcuts & WB GK গাইড দেখুন।';
   }
 }

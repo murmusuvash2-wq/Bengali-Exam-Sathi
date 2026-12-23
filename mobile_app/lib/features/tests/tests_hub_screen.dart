@@ -7,6 +7,7 @@ import '../vault/descriptive_exam_screen.dart';
 import 'live_test_screen.dart';
 import 'result_analytics_screen.dart';
 import 'revision_hub_screen.dart';
+import 'topic_drills_screen.dart';
 
 class TestsHubScreen extends StatefulWidget {
   const TestsHubScreen({super.key});
@@ -140,7 +141,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
     final diffFilters = [
       ('all', 'All Levels', 'Mixed official paper tiers'),
       ('easy', 'Easy', 'Foundation & high-confidence practice'),
-      ('moderate', 'Moderate', 'Balanced official exam pattern'),
+      ('moderate', 'Moderate', 'Balanced exam difficulty'),
       ('hard', 'Hard', 'Ranker analytical & tricky cutoff papers'),
     ];
     showAppModalSheet<void>(
@@ -563,7 +564,7 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 const Text(
-                                  'Official Pattern • State Rank List',
+                                  'Exam Level • State Rank List',
                                   style: TextStyle(
                                     color: Colors.white70,
                                     fontSize: 12.5,
@@ -593,44 +594,73 @@ class _TestsHubScreenState extends State<TestsHubScreen> {
                     ),
                   const SizedBox(height: 12),
 
-                  // 4. Compact Tools Strip (Revision & optional Descriptive for WBCS/Clerkship)
+                  // 4. Compact Tools Strip (Revision, Topic Drills & optional Descriptive)
                   Builder(
                     builder: (context) {
                       final showDescriptive = selectedExam == 'all'
                           ? state.activeExamHasDescriptive
                           : WbExamPreset.supportsDescriptiveForSlug(selectedExam);
-                      return Row(
+                      final targetExam = selectedExam == 'all'
+                          ? state.activeExamSlug
+                          : selectedExam;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: TonalActionButton(
-                              label:
-                                  '${state.tr('রিভিশন', 'Revision')} (${state.wrongQuestionIds.length + state.bookmarkedQuestionIds.length})',
-                              icon: Icons.bookmarks_outlined,
-                              height: 42,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TonalActionButton(
+                                  label:
+                                      '${state.tr('রিভিশন', 'Revision')} (${state.wrongQuestionIds.length + state.bookmarkedQuestionIds.length})',
+                                  icon: Icons.bookmarks_outlined,
+                                  height: 42,
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      smoothRoute(const RevisionHubScreen()),
+                                    );
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TonalActionButton(
+                                  label: state.tr('টপিক প্র্যাকটিস', 'Topic Drills'),
+                                  icon: Icons.category_outlined,
+                                  height: 42,
+                                  foregroundColor: AppColors.primaryFor(context),
+                                  backgroundColor: AppColors.tintBgFor(context),
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      smoothRoute(
+                                        TopicDrillsScreen(
+                                          initialExamSlug: targetExam,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (showDescriptive) ...[
+                            const SizedBox(height: 8),
+                            TonalActionButton(
+                              label: state.tr(
+                                'বর্ণনামূলক মেনস অনুশীলন',
+                                'Descriptive Mains Practice',
+                              ),
+                              icon: Icons.edit_note_rounded,
+                              height: 40,
+                              foregroundColor: AppColors.amberFor(context),
+                              backgroundColor: AppColors.saffronTintFor(context),
                               onTap: () {
                                 Navigator.push(
                                   context,
-                                  smoothRoute(const RevisionHubScreen()),
+                                  smoothRoute(const DescriptiveExamScreen()),
                                 );
                               },
-                            ),
-                          ),
-                          if (showDescriptive) ...[
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: TonalActionButton(
-                                label: state.tr('বর্ণনামূলক', 'Descriptive'),
-                                icon: Icons.edit_note_rounded,
-                                height: 42,
-                                foregroundColor: AppColors.amberFor(context),
-                                backgroundColor: AppColors.saffronTintFor(context),
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    smoothRoute(const DescriptiveExamScreen()),
-                                  );
-                                },
-                              ),
                             ),
                           ],
                         ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config/app_config.dart';
+import '../../core/services/focus_reminder_service.dart';
 import '../../core/services/ota_update_service.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/theme/theme.dart';
@@ -83,10 +84,64 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    FocusReminderService.instance.init();
+  }
+
+  Future<void> _toggleAutoDnd(bool enable, AppState state) async {
+    final focus = FocusReminderService.instance;
+    if (enable) {
+      final hasAccess = await focus.hasSystemDndAccess();
+      if (!hasAccess) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              state.tr(
+                'মক টেস্ট চলাকালীন DND চালু করতে অনুগ্রহ করে "Do Not Disturb" অনুমতি দিন।',
+                'Allow "Do Not Disturb" access in Android Settings to silence alerts during mocks.',
+              ),
+            ),
+          ),
+        );
+        await focus.openSystemDndSettings();
+      }
+    }
+    await focus.setAutoDndInMock(enable);
+  }
+
+  Future<void> _pickReminderTime(AppState state) async {
+    final focus = FocusReminderService.instance;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: focus.reminderHour,
+        minute: focus.reminderMinute,
+      ),
+    );
+    if (picked == null) return;
+    await focus.setDailyReminder(
+      enabled: true,
+      hour: picked.hour,
+      minute: picked.minute,
+      title: state.tr(
+        'Bengali Exam Sathi — দৈনিক অনুশীলনের সময়',
+        'Bengali Exam Sathi — Daily Study Reminder',
+      ),
+      body: state.tr(
+        'আজকের ২০টি প্রশ্নের অনুশীলন শেষ করে আপনার স্ট্রিক ধরে রাখুন!',
+        'Complete today\'s 20-Q practice target and keep your streak alive!',
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final state = AppState.instance;
+    final focus = FocusReminderService.instance;
     return ListenableBuilder(
-      listenable: state,
+      listenable: Listenable.merge([state, focus]),
       builder: (context, _) {
         final isEn = state.language == StudyLanguage.en;
         return Scaffold(
@@ -127,6 +182,88 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         },
                       ),
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Card(
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      secondary: const Icon(Icons.fullscreen_rounded),
+                      title: Text(
+                        state.tr(
+                          'পরীক্ষায় ফোকাস লক মোড',
+                          'In-App Exam Focus Lock',
+                        ),
+                      ),
+                      subtitle: Text(
+                        state.tr(
+                          'টাইমড মক টেস্টে স্টেটাস ও নেভিগেশন বার লুকিয়ে রাখে',
+                          'Hides Android system bars during timed mock tests',
+                        ),
+                      ),
+                      value: focus.inAppFocusLock,
+                      onChanged: (v) => focus.setInAppFocusLock(v),
+                    ),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      secondary: const Icon(Icons.do_not_disturb_on_outlined),
+                      title: Text(
+                        state.tr(
+                          'মক টেস্টে অটো DND মোড',
+                          'Auto DND During Mock Tests',
+                        ),
+                      ),
+                      subtitle: Text(
+                        state.tr(
+                          'টাইমড পরীক্ষা চলাকালীন ফোন নোটিফিকেশন মিউট করে',
+                          'Silences incoming notifications until you pause or submit',
+                        ),
+                      ),
+                      value: focus.autoDndInMock,
+                      onChanged: (v) => _toggleAutoDnd(v, state),
+                    ),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      secondary: const Icon(Icons.notifications_active_outlined),
+                      title: Text(
+                        state.tr(
+                          'দৈনিক স্টাডি রিমাইন্ডার',
+                          'Daily Study Reminder',
+                        ),
+                      ),
+                      subtitle: Text(
+                        state.tr(
+                          'প্রতিদিন নির্ধারিত সময়ে অনুশীলনের মনে করিয়ে দেবে',
+                          'Daily notification reminder to protect your study streak',
+                        ),
+                      ),
+                      value: focus.reminderEnabled,
+                      onChanged: (v) => focus.setDailyReminder(
+                        enabled: v,
+                        title: state.tr(
+                          'Bengali Exam Sathi — দৈনিক অনুশীলনের সময়',
+                          'Bengali Exam Sathi — Daily Study Reminder',
+                        ),
+                        body: state.tr(
+                          'আজকের ২০টি প্রশ্নের অনুশীলন শেষ করে আপনার স্ট্রিক ধরে রাখুন!',
+                          'Complete today\'s 20-Q practice target and keep your streak alive!',
+                        ),
+                      ),
+                    ),
+                    if (focus.reminderEnabled) ...[
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.schedule_rounded),
+                        title: Text(
+                          state.tr('রিমাইন্ডার সময়', 'Reminder Time'),
+                        ),
+                        subtitle: Text(focus.formattedReminderTime),
+                        trailing: const Icon(Icons.edit_outlined, size: 18),
+                        onTap: () => _pickReminderTime(state),
+                      ),
+                    ],
                   ],
                 ),
               ),

@@ -383,7 +383,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
       ),
       (
         'Rivers, Parks & Festivals',
-        'Most Repeated WB & India GK Pattern',
+        'Most Repeated WB & India GK Notes',
         Icons.map_outlined,
         () => Navigator.push(
               context,
@@ -515,7 +515,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            'Quick Revision Summary: এই নোটসের অধ্যায়ভিত্তিক শর্টকাট ফর্মুলা ও বাছাই করা GK পয়েন্ট এখন অ্যাপের Math & WB GK Pattern সেকশনে অফলাইনেই পড়তে পারবেন।',
+                            'Quick Revision Summary: এই নোটসের অধ্যায়ভিত্তিক শর্টকাট ফর্মুলা ও বাছাই করা GK পয়েন্ট এখন অ্যাপের Math Shortcuts & WB GK সেকশনে অফলাইনেই পড়তে পারবেন।',
                             style: Theme.of(ctx).textTheme.bodyMedium,
                           ),
                           const SizedBox(height: 14),
