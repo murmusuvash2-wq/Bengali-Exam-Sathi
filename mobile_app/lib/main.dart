@@ -196,81 +196,76 @@ class _AppLeftDrawer extends StatelessWidget {
     return Drawer(
       child: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.indigoTintFor(context),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Row(
-                children: [
-                  const BrandLogoIcon(size: 46, radius: 12),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Bengali Exam Sathi',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                color: AppColors.primaryFor(context),
-                                fontWeight: FontWeight.w800,
-                              ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${state.userName} • ${state.userDistrict}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                                color: AppColors.mutedFor(context),
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            ListTile(
-              leading: const Icon(Icons.flag_outlined),
-              title: Text(state.tr('টার্গেট পরীক্ষা', 'Target Exam')),
-              subtitle: Text(preset.titleEn),
-              onTap: () => onSelectTab(1),
-            ),
-            ListTile(
-              leading: const Icon(Icons.translate_rounded),
-              title: Text(state.tr('প্রশ্নের ভাষা', 'Question Language')),
-              subtitle: Text(
-                switch (state.language) {
-                  StudyLanguage.en => 'English',
-                  StudyLanguage.both => 'Bilingual (বাংলা + EN)',
-                  StudyLanguage.bn => 'বাংলা (Default)',
-                },
-              ),
-              trailing: const LanguageTogglePill(),
-              onTap: state.toggleBnEn,
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.dark_mode_outlined),
-              title: Text(state.tr('ডার্ক মোড', 'Dark Mode')),
-              value: state.darkMode,
-              onChanged: state.setDarkMode,
-            ),
-            ListTile(
-              leading: const Icon(Icons.emoji_events_outlined),
-              title: Text(state.tr('সাপ্তাহিক রিপোর্ট ও র‍্যাংক', 'Weekly Report & Leaderboard')),
-              subtitle: Text('${state.totalXp} XP • Grade ${state.weeklyGrade}'),
+            InkWell(
+              borderRadius: BorderRadius.circular(18),
               onTap: () => onSelectTab(4),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.indigoTintFor(context),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  children: [
+                    const BrandLogoIcon(size: 44, radius: 12),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            state.userName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(
+                                  color: AppColors.primaryFor(context),
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '${state.userDistrict} • ${state.tr(preset.titleBn, preset.titleEn)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium
+                                ?.copyWith(
+                                  color: AppColors.mutedFor(context),
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, size: 20),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Text(
+                state.tr('স্টাডি টুলস', 'STUDY TOOLS'),
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      letterSpacing: 0.7,
+                      color: AppColors.mutedFor(context),
+                    ),
+              ),
             ),
             ListTile(
               leading: const Icon(Icons.bookmarks_outlined),
-              title: Text(state.tr('ভুল ও সেভড রিভিশন', 'Saved & Wrong Revision')),
+              title: Text(state.tr('রিভিশন ও ভুল প্রশ্ন', 'Saved & Wrong Revision')),
               subtitle: Text(
-                '${state.wrongQuestionIds.length} wrong • ${state.bookmarkedQuestionIds.length} saved',
+                state.tr(
+                  '${state.wrongQuestionIds.length}টি ভুল • ${state.bookmarkedQuestionIds.length}টি সেভড',
+                  '${state.wrongQuestionIds.length} wrong • ${state.bookmarkedQuestionIds.length} saved',
+                ),
               ),
               onTap: () {
                 Navigator.pop(context);
@@ -279,7 +274,7 @@ class _AppLeftDrawer extends StatelessWidget {
             ),
             ListTile(
               leading: const Icon(Icons.functions_rounded),
-              title: Text(state.tr('অঙ্কের শর্টকাট ও GK', 'Math Shortcuts & WB GK')),
+              title: Text(state.tr('গণিত শর্টকাট ও জিকে', 'Math Shortcuts & WB GK')),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(context, smoothRoute(const PatternNotesScreen()));
@@ -288,34 +283,12 @@ class _AppLeftDrawer extends StatelessWidget {
             if (state.activeExamHasDescriptive)
               ListTile(
                 leading: const Icon(Icons.edit_note_rounded),
-                title: Text(state.tr('ডেসক্রিপ্টিভ পরীক্ষা ও গাইড', 'Descriptive Exam & Guide')),
+                title: Text(state.tr('বর্ণনামূলক মেনস', 'Descriptive Mains')),
                 onTap: () {
                   Navigator.pop(context);
                   Navigator.push(
                     context,
                     smoothRoute(const DescriptiveExamScreen()),
-                  );
-                },
-              ),
-            const Divider(),
-            if (state.isAdmin)
-              ListTile(
-                leading: const Icon(
-                  Icons.admin_panel_settings_rounded,
-                  color: AppColors.bengalIndigo,
-                ),
-                title: Text(state.tr('অ্যাডমিন স্টুডিও', 'Admin Studio')),
-                subtitle: Text(
-                  state.tr(
-                    'প্রশ্ন যোগ ও রিপোর্ট রিভিউ',
-                    'Add questions & review reports',
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    smoothRoute(const InAppAdminScreen()),
                   );
                 },
               ),
@@ -338,26 +311,49 @@ class _AppLeftDrawer extends StatelessWidget {
                 Navigator.push(context, smoothRoute(const WbAlertsScreen()));
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.system_update_rounded),
-              title: Text(state.tr('অ্যাপ আপডেট চেক', 'Check App Update')),
-              onTap: () async {
-                Navigator.pop(context);
-                final info = await OtaUpdateService.checkForUpdate();
-                if (context.mounted) {
-                  await OtaUpdateService.showUpdateModal(context, info);
-                }
-              },
-            ),
+            if (state.isAdmin) ...[
+              const SizedBox(height: 8),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                tileColor: AppColors.indigoTintFor(context),
+                leading: Icon(
+                  Icons.admin_panel_settings_rounded,
+                  color: AppColors.primaryFor(context),
+                ),
+                title: Text(state.tr('অ্যাডমিন স্টুডিও', 'Admin Studio')),
+                subtitle: Text(
+                  state.tr(
+                    'প্রশ্ন, রিপোর্ট ও বিজ্ঞপ্তি',
+                    'Questions, reports & alerts',
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    smoothRoute(const InAppAdminScreen()),
+                  );
+                },
+              ),
+            ],
+            const SizedBox(height: 12),
+            const Divider(),
             ListTile(
               leading: const Icon(Icons.tune_rounded),
-              title: Text(state.tr('সেটিংস', 'All Settings')),
+              title: Text(state.tr('সেটিংস, ফোকাস ও আপডেট', 'Settings, Focus & Updates')),
+              subtitle: Text(
+                state.tr(
+                  'ভাষা, DND, রিমাইন্ডার ও OTA',
+                  'Language, DND, Reminders & OTA',
+                ),
+              ),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(context, smoothRoute(const SettingsScreen()));
               },
             ),
-            const Divider(),
             ListTile(
               leading: Icon(Icons.logout_rounded, color: AppColors.wrongFor(context)),
               title: Text(

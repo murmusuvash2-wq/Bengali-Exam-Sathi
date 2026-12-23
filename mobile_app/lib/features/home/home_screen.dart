@@ -478,7 +478,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 22),
 
-                // Target WB Exams Horizontal Switcher + Cutoff Quick Access
+                // Target WB Exams Horizontal Switcher
                 Row(
                   children: [
                     Expanded(
@@ -489,34 +489,22 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                     ),
-                    TextButton.icon(
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        minimumSize: const Size(0, 36),
-                      ),
-                      onPressed: () => showCutoffArchiveSheet(
-                        context,
-                        focusExamSlug: state.selectedExamSlug,
-                      ),
-                      icon: const Icon(Icons.analytics_outlined, size: 16),
-                      label: Text(state.tr('কাটঅফ', 'Cutoffs')),
-                    ),
                     TextButton(
                       style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                         minimumSize: const Size(0, 36),
                       ),
                       onPressed: () {
                         state.setTestsFilter('all');
                         widget.onSwitchTab(1);
                       },
-                      child: Text(state.tr('সব >', 'All >')),
+                      child: Text(state.tr('সব পরীক্ষা >', 'All >')),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
-                  height: 94,
+                  height: 98,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: filteredPresets.length,
@@ -524,7 +512,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     itemBuilder: (context, index) {
                       final exam = filteredPresets[index];
                       return SizedBox(
-                        width: 210,
+                        width: 226,
                         child: _ExamGridTile(
                           exam: exam,
                           icon: _iconForExam(exam.slug),
@@ -545,7 +533,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        state.tr('দৈনিক অনুশীলন ও স্টাডি টুলস', 'Quick Prep & Study Tools'),
+                        state.tr('দ্রুত অনুশীলন', 'Quick Prep'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleLarge,
@@ -553,7 +541,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      state.tr('সকাল ৬টা আপডেট', 'Updated 6:00 AM'),
+                      state.tr('দৈনিক আপডেট', 'Daily Sync'),
                       style: Theme.of(context).textTheme.labelMedium,
                     ),
                   ],
@@ -565,8 +553,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Expanded(
                         child: _MicroActionCard(
-                          badge: state.tr('৫ মিনিট • নতুন ১০ প্রশ্ন', '5 mins • Fresh 10 Qs'),
-                          title: state.tr('দৈনিক স্পিড কুইজ', 'Daily Speed Quiz'),
+                          badge: state.tr('৫ মিনিট • ১০ প্রশ্ন', '5 min • 10 Qs'),
+                          title: state.tr('দৈনিক কুইজ', 'Daily Speed Quiz'),
                           buttonLabel: state.tr('শুরু করুন', 'Start'),
                           isPrimary: true,
                           onTap: () => _startQuickMock(context),
@@ -576,7 +564,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Expanded(
                         child: _MicroActionCard(
                           badge: state.tr('বাংলা ও জাতীয়', 'WB & National'),
-                          title: state.tr('সাম্প্রতিক ঘটনাবলি', 'Current Affairs'),
+                          title: state.tr('কারেন্ট অ্যাফেয়ার্স', 'Current Affairs'),
                           buttonLabel: state.tr('পড়ুন', 'Read Now'),
                           isPrimary: false,
                           onTap: () => widget.onSwitchTab(3),
@@ -592,9 +580,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Expanded(
                         child: _MicroActionCard(
-                          badge: state.tr('অধ্যায় ও ফর্মুলা', 'Chapter Formulas'),
-                          title: state.tr('গণিত শর্টকাট ও জিকে', 'Math Shortcuts & WB GK'),
-                          buttonLabel: state.tr('নোটস খুলুন', 'Open Guide'),
+                          badge: state.tr('অধ্যায় ও সূত্র', 'Formulas & Notes'),
+                          title: state.tr('গণিত ও জিকে', 'Math & WB GK'),
+                          buttonLabel: state.tr('খুলুন', 'Open Guide'),
                           isPrimary: true,
                           onTap: () {
                             Navigator.push(
@@ -609,8 +597,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: state.activeExamHasDescriptive
                             ? _MicroActionCard(
                                 badge: state.tr('পার্ট-২ ও মেইনস', 'Part-II & Mains'),
-                                title: state.tr('বর্ণনামূলক মক টেস্ট', 'Descriptive Mock'),
-                                buttonLabel: state.tr('এখনই লিখুন', 'Write Now'),
+                                title: state.tr('বর্ণনামূলক', 'Descriptive Mock'),
+                                buttonLabel: state.tr('লিখুন', 'Write Now'),
                                 isPrimary: false,
                                 onTap: () {
                                   Navigator.push(
@@ -620,9 +608,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 },
                               )
                             : _MicroActionCard(
-                                badge: state.tr('ভুল ও বুকমার্ক', 'Saved & Wrong'),
-                                title: state.tr('রিভিশন ও ভুল প্রশ্ন', 'Revision Hub'),
-                                buttonLabel: state.tr('রিভিশন করুন', 'Revise Now'),
+                                badge: state.tr('ভুল ও সেভড', 'Saved & Wrong'),
+                                title: state.tr('রিভিশন হাব', 'Revision Hub'),
+                                buttonLabel: state.tr('রিভিশন', 'Revise Now'),
                                 isPrimary: false,
                                 onTap: () {
                                   Navigator.push(
@@ -713,7 +701,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    latestAlert.title,
+                                    state.language == StudyLanguage.bn &&
+                                            latestAlert.titleBn.isNotEmpty
+                                        ? latestAlert.titleBn
+                                        : latestAlert.title,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: Theme.of(context).textTheme.labelLarge,

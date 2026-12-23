@@ -232,22 +232,22 @@ class _InAppAdminScreenState extends State<InAppAdminScreen>
     setState(() => _savingAlert = true);
     final err = await AppState.instance.adminPublishJobAlert({
       'exam_slug': _examSlug,
-      'body': _alertBodyCtrl.text.trim().isEmpty
+      'conducting_body': _alertBodyCtrl.text.trim().isEmpty
           ? 'WB Govt'
           : _alertBodyCtrl.text.trim(),
-      'title_en': titleEn,
+      'title': titleEn,
       'title_bn': _alertTitleBnCtrl.text.trim().isNotEmpty
           ? _alertTitleBnCtrl.text.trim()
           : titleEn,
-      'summary_en': _alertSummaryEnCtrl.text.trim().isNotEmpty
+      'summary': _alertSummaryEnCtrl.text.trim().isNotEmpty
           ? _alertSummaryEnCtrl.text.trim()
           : titleEn,
       'summary_bn': _alertSummaryBnCtrl.text.trim().isNotEmpty
           ? _alertSummaryBnCtrl.text.trim()
           : titleEn,
-      'deadline_label': _alertDeadlineCtrl.text.trim(),
+      'last_date_label': _alertDeadlineCtrl.text.trim(),
       'official_url': _alertUrlCtrl.text.trim(),
-      'status_badge': 'New',
+      'status_badge': 'Form Out',
       'is_published': true,
     });
     if (!mounted) return;
