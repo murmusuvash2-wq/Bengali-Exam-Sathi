@@ -27,6 +27,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
   int _petElapsedSec = 0;
   bool _petRunning = false;
   int _selectedCaDay = 0;
+  bool _caInBengali = false;
   final _mainsController = TextEditingController();
 
   @override
@@ -46,8 +47,9 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
     setState(() => _speaking = true);
     final feed = AppState.instance.currentAffairsFeed;
     final capsule = feed[_selectedCaDay.clamp(0, feed.length - 1)];
-    await _tts.setLanguage('en-IN');
-    final text = capsule.bulletsEn.join('. ');
+    final useBn = _caInBengali && capsule.bulletsBn.isNotEmpty;
+    await _tts.setLanguage(useBn ? 'bn-IN' : 'en-IN');
+    final text = (useBn ? capsule.bulletsBn : capsule.bulletsEn).join('. ');
     await _tts.speak(text);
     _tts.setCompletionHandler(() {
       if (mounted) setState(() => _speaking = false);
@@ -238,6 +240,10 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
     final feed = AppState.instance.currentAffairsFeed;
     final idx = _selectedCaDay.clamp(0, feed.length - 1);
     final capsule = feed[idx];
+    final bullets =
+        (_caInBengali && capsule.bulletsBn.isNotEmpty)
+            ? capsule.bulletsBn
+            : capsule.bulletsEn;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -254,11 +260,53 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                         ),
                   ),
                 ),
-                if (feed.length > 1)
+                if (capsule.bulletsBn.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      color: AppColors.indigoTintFor(context),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final entry in [(false, 'EN'), (true, 'বাং')])
+                          GestureDetector(
+                            onTap: () =>
+                                setState(() => _caInBengali = entry.$1),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _caInBengali == entry.$1
+                                    ? AppColors.primaryFor(context)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Text(
+                                entry.$2,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: _caInBengali == entry.$1
+                                      ? Colors.white
+                                      : AppColors.primaryFor(context),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                if (feed.length > 1) ...[
+                  const SizedBox(width: 8),
                   Text(
                     '${idx + 1}/${feed.length} Days',
                     style: Theme.of(context).textTheme.labelMedium,
                   ),
+                ],
               ],
             ),
             if (feed.length > 1) ...[
@@ -288,11 +336,11 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
               style: Theme.of(context).textTheme.labelMedium,
             ),
             const SizedBox(height: 12),
-            ...List.generate(capsule.bulletsEn.length, (i) {
+            ...List.generate(bullets.length, (i) {
               return Container(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
-                  border: i < capsule.bulletsEn.length - 1
+                  border: i < bullets.length - 1
                       ? Border(
                           bottom: BorderSide(color: AppColors.borderFor(context)),
                         )
@@ -321,7 +369,7 @@ class _StudyVaultScreenState extends State<StudyVaultScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        capsule.bulletsEn[i],
+                        bullets[i],
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                               fontSize: 14.5,
                               height: 1.5,

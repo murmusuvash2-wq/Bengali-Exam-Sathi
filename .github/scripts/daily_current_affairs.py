@@ -28,9 +28,8 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 FORCE_REGENERATE = os.environ.get("FORCE_REGENERATE", "false").strip().lower() == "true"
 
 GEMINI_MODELS = [
-    "gemini-2.5-flash-lite",
     "gemini-2.5-flash",
-    "gemini-2.0-flash",
+    "gemini-2.5-flash-lite",
 ]
 
 RSS_FEEDS = [
@@ -192,8 +191,8 @@ Return ONLY valid JSON matching this schema:
             except Exception as exc:
                 last_err = exc
                 print(f"[Daily CA] Model {model} attempt {attempt + 1} failed: {exc}", file=sys.stderr)
-                if "429" in str(exc) and attempt == 0:
-                    time.sleep(3)
+                if ("429" in str(exc) or "503" in str(exc) or "500" in str(exc)) and attempt == 0:
+                    time.sleep(5)
                 else:
                     break
     raise RuntimeError(f"All Gemini models failed: {last_err}")

@@ -19,6 +19,9 @@ class AppConfig {
   static const String privacyPolicyUrl =
       'https://bengali-exam-sathi-murmusuvash2-5896s-projects.vercel.app/privacy';
 
+  static const String adminPanelUrl =
+      'https://bengali-exam-sathi-murmusuvash2-5896s-projects.vercel.app';
+
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
     defaultValue: '',

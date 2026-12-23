@@ -10,6 +10,7 @@ import 'package:bengali_exam_sathi/core/theme/theme.dart';
 import 'package:bengali_exam_sathi/data/mock_wb_data.dart';
 import 'package:bengali_exam_sathi/data/models/exam_models.dart';
 import 'package:bengali_exam_sathi/data/wb_pyq_bank.dart';
+import 'package:bengali_exam_sathi/features/admin/in_app_admin_screen.dart';
 import 'package:bengali_exam_sathi/features/ai_sathi/ai_sathi_screen.dart';
 import 'package:bengali_exam_sathi/features/alerts/settings_screen.dart';
 import 'package:bengali_exam_sathi/features/auth/login_screen.dart';
@@ -19,6 +20,7 @@ import 'package:bengali_exam_sathi/features/tests/live_test_screen.dart';
 import 'package:bengali_exam_sathi/features/tests/tests_hub_screen.dart';
 import 'package:bengali_exam_sathi/features/tests/topic_drills_screen.dart';
 import 'package:bengali_exam_sathi/features/vault/pattern_notes_screen.dart';
+import 'package:bengali_exam_sathi/features/vault/study_vault_screen.dart';
 
 void main() {
   test('WBCS negative marking calculation is exact (+1.0 / -0.33)', () {
@@ -708,6 +710,39 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Topic Drills'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('StudyVault CA toggle switches EN/BN and InAppAdminScreen renders cleanly on 360dp', (tester) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({});
+    await AppState.instance.enterAsGuest();
+    expect(AppState.instance.isAdmin, isFalse);
+
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light(), home: const StudyVaultScreen()),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.textContaining('WB Duare Sarkar'), findsOneWidget);
+    await tester.tap(find.text('বাং').last);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.textContaining('দুয়ারে সরকার'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light(), home: const InAppAdminScreen()),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Admin Studio'), findsOneWidget);
+    expect(find.text('AI Generate 5 Qs'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await AppState.instance.signOut();
   });
 
   testWidgets('HomeScreen, TestsHub & Sathi Mentor fit cleanly on 360dp without AI labels or truncations', (tester) async {

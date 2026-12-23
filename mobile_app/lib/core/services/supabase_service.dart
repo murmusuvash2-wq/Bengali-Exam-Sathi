@@ -18,6 +18,7 @@ class AppState extends ChangeNotifier {
   bool _initialized = false;
   bool _checkedUpdateThisSession = false;
   bool _isGuest = false;
+  bool _isAdmin = false;
   bool _profileCompleted = false;
   StreamSubscription<AuthState>? _authSub;
   bool _darkMode = false;
@@ -66,6 +67,7 @@ class AppState extends ChangeNotifier {
   bool get initialized => _initialized;
   bool get checkedUpdateThisSession => _checkedUpdateThisSession;
   bool get isGuest => _isGuest;
+  bool get isAdmin => _isAdmin;
   bool get profileCompleted => _profileCompleted;
   bool get isLoggedIn =>
       _isGuest ||
@@ -524,6 +526,7 @@ class AppState extends ChangeNotifier {
         unawaited(_syncLocalProgressAfterLogin());
       } else if (event == AuthChangeEvent.signedOut) {
         _isGuest = false;
+        _isAdmin = false;
         notifyListeners();
       }
     });
@@ -1388,8 +1391,149 @@ class AppState extends ChangeNotifier {
     }
 
     notifyListeners();
+    unawaited(_refreshAdminStatus());
     if (refreshCatalog) {
       await refreshLiveContent();
+    }
+  }
+
+  Future<void> _refreshAdminStatus() async {
+    if (!AppConfig.hasSupabase ||
+        Supabase.instance.client.auth.currentUser == null) {
+      _isAdmin = false;
+      return;
+    }
+    try {
+      final res = await Supabase.instance.client.rpc('is_admin');
+      final next = res == true;
+      if (next != _isAdmin) {
+        _isAdmin = next;
+        notifyListeners();
+      }
+    } catch (_) {
+      _isAdmin = false;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchQuestionReports({
+    String status = 'open',
+  }) async {
+    if (!AppConfig.hasSupabase || !_isAdmin) return const [];
+    try {
+      final query = Supabase.instance.client
+          .from('question_reports')
+          .select();
+      final rows = status == 'all'
+          ? await query.order('created_at', ascending: false).limit(50)
+          : await query
+              .eq('status', status)
+              .order('created_at', ascending: false)
+              .limit(50);
+      return List<Map<String, dynamic>>.from(rows as List);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<String?> resolveQuestionReport({
+    required String reportId,
+    required String status,
+    String adminNote = '',
+  }) async {
+    if (!AppConfig.hasSupabase || !_isAdmin) return 'Admin sign-in required';
+    try {
+      await Supabase.instance.client.from('question_reports').update({
+        'status': status,
+        'admin_note': adminNote,
+        'resolved_by': Supabase.instance.client.auth.currentUser?.id,
+        'resolved_at': DateTime.now().toIso8601String(),
+      }).eq('id', reportId);
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  Future<String?> adminPublishQuestion(Map<String, dynamic> payload) async {
+    if (!AppConfig.hasSupabase || !_isAdmin) return 'Admin sign-in required';
+    try {
+      await Supabase.instance.client.from('questions').insert(payload);
+      _topicsCacheBySlug.remove(payload['exam_slug'] as String? ?? '');
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  Future<({List<Map<String, dynamic>> questions, String? error})>
+      adminGenerateMcqs({
+    required String examSlug,
+    required String sectionSlug,
+    required String topic,
+    String difficulty = 'mixed',
+    String questionFormat = 'mcq',
+    int count = 5,
+  }) async {
+    if (!AppConfig.hasSupabase || !_isAdmin) {
+      return (
+        questions: const <Map<String, dynamic>>[],
+        error: 'Admin sign-in required',
+      );
+    }
+    try {
+      final res = await Supabase.instance.client.functions.invoke(
+        'ai-generate-mcqs',
+        body: {
+          'examSlug': examSlug,
+          'sectionSlug': sectionSlug,
+          'topic': topic,
+          'difficulty': difficulty,
+          'questionFormat': questionFormat,
+          'count': count,
+        },
+      );
+      final data = res.data;
+      if (data is Map && data['questions'] is List) {
+        return (
+          questions: List<Map<String, dynamic>>.from(
+            (data['questions'] as List).whereType<Map>(),
+          ),
+          error: null,
+        );
+      }
+      return (
+        questions: const <Map<String, dynamic>>[],
+        error: 'Empty generator response',
+      );
+    } catch (e) {
+      return (questions: const <Map<String, dynamic>>[], error: e.toString());
+    }
+  }
+
+  Future<String?> adminPublishJobAlert(Map<String, dynamic> payload) async {
+    if (!AppConfig.hasSupabase || !_isAdmin) return 'Admin sign-in required';
+    try {
+      await Supabase.instance.client.from('wb_exam_alerts').insert(payload);
+      await refreshLiveContent();
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  Future<String?> adminUpdateQuestionById({
+    required String questionId,
+    required Map<String, dynamic> updates,
+  }) async {
+    if (!AppConfig.hasSupabase || !_isAdmin) return 'Admin sign-in required';
+    try {
+      await Supabase.instance.client
+          .from('questions')
+          .update(updates)
+          .eq('id', questionId);
+      return null;
+    } catch (e) {
+      return e.toString();
     }
   }
 
@@ -1480,6 +1624,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> signOut() async {
     _isGuest = false;
+    _isAdmin = false;
     _profileCompleted = false;
     _recentQuickQuestionIds.clear();
     final prefs = await SharedPreferences.getInstance();
@@ -1508,6 +1653,7 @@ class AppState extends ChangeNotifier {
     }
 
     _isGuest = false;
+    _isAdmin = false;
     _profileCompleted = false;
     _userName = 'WB Aspirant';
     _userDistrict = 'Kolkata';

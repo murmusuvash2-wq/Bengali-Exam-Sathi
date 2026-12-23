@@ -4,6 +4,7 @@ import 'core/services/ota_update_service.dart';
 import 'core/services/supabase_service.dart';
 import 'core/theme/theme.dart';
 import 'data/models/exam_models.dart';
+import 'features/admin/in_app_admin_screen.dart';
 import 'features/ai_sathi/ai_sathi_screen.dart';
 import 'features/alerts/settings_screen.dart';
 import 'features/alerts/wb_alerts_screen.dart';
@@ -297,6 +298,27 @@ class _AppLeftDrawer extends StatelessWidget {
                 },
               ),
             const Divider(),
+            if (state.isAdmin)
+              ListTile(
+                leading: const Icon(
+                  Icons.admin_panel_settings_rounded,
+                  color: AppColors.bengalIndigo,
+                ),
+                title: Text(state.tr('অ্যাডমিন স্টুডিও', 'Admin Studio')),
+                subtitle: Text(
+                  state.tr(
+                    'প্রশ্ন যোগ ও রিপোর্ট রিভিউ',
+                    'Add questions & review reports',
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    smoothRoute(const InAppAdminScreen()),
+                  );
+                },
+              ),
             ListTile(
               leading: const Icon(Icons.analytics_outlined),
               title: Text(state.tr('বিগত বছরের কাটঅফ', 'WB Cutoff Archive')),
