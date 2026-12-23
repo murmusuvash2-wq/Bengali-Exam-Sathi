@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'core/services/ota_update_service.dart';
 import 'core/services/supabase_service.dart';
 import 'core/theme/theme.dart';
-import 'data/models/exam_models.dart';
 import 'features/admin/in_app_admin_screen.dart';
 import 'features/ai_sathi/ai_sathi_screen.dart';
 import 'features/alerts/settings_screen.dart';
