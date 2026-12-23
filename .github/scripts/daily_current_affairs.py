@@ -28,8 +28,9 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 FORCE_REGENERATE = os.environ.get("FORCE_REGENERATE", "false").strip().lower() == "true"
 
 GEMINI_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
     "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
 ]
 
 RSS_FEEDS = [

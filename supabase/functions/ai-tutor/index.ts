@@ -72,25 +72,41 @@ Deno.serve(async (req) => {
       });
     }
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 1200 },
-        }),
+    const models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+    let data: Record<string, unknown> = {};
+    let ok = false;
+    let lastStatus = 500;
+    for (const model of models) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts }],
+            generationConfig: { temperature: 0.4, maxOutputTokens: 1200 },
+          }),
+        }
+      );
+      lastStatus = res.status;
+      data = await res.json();
+      if (res.ok) {
+        ok = true;
+        break;
       }
-    );
-
-    const data = await res.json();
-    if (!res.ok) {
-      return jsonResponse({ error: data?.error?.message || 'Gemini API error' }, res.status);
+      if (res.status !== 404 && res.status !== 503 && res.status !== 429) {
+        break;
+      }
     }
 
+    if (!ok) {
+      const errObj = data?.error as { message?: string } | undefined;
+      return jsonResponse({ error: errObj?.message || 'Gemini API error' }, lastStatus);
+    }
+
+    const candidates = data?.candidates as Array<{ content?: { parts?: Array<{ text?: string }> } }> | undefined;
     const reply =
-      data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('\n').trim() ||
+      candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('\n').trim() ||
       'No response generated.';
 
     return jsonResponse({ reply });
